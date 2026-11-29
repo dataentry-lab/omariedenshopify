@@ -15,8 +15,8 @@
         "slide1": {
           "type": "slide",
           "settings": {
-            "image": "shopify://shop_images/White-friday-MOBILE-EXTRA.png",
-            "mobile_image": "shopify://shop_images/White-friday-MOVILE.png",
+            "image": "shopify://shop_images/White_friday_2560_x_720_3_1.png",
+            "mobile_image": "shopify://shop_images/White_friday_590_x_890_1.png",
             "top_subtitle": "",
             "title": "",
             "subtitle": "",
