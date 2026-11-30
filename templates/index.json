@@ -15,13 +15,12 @@
         "slide1": {
           "type": "slide",
           "settings": {
-            "image": "shopify://shop_images/White_friday_2560_x_720_3_2.png",
-            "mobile_image": "shopify://shop_images/White_friday_590_x_890_2.png",
+            "image": "shopify://shop_images/DSC00529.jpg",
             "top_subtitle": "",
-            "title": "",
-            "subtitle": "",
+            "title": "The Icons Reimagined",
+            "subtitle": "Explore the newest arrivals from the fashion's most revered houses, crafted for the season ahead.",
             "button_label": "Explore",
-            "button_url": "shopify://collections/white-friday"
+            "button_url": "shopify://collections/new-in"
           }
         }
       },
