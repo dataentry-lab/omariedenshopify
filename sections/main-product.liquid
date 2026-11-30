@@ -142,7 +142,7 @@
                 <span data-product-price>{% render 'sar' %}{{ current.price | money_without_currency }}</span>
                 <span data-product-compare class="_strikeThrough_1tn6c_30" style="text-decoration:line-through;opacity:.6;margin-inline-start:8px;{% unless current.compare_at_price > current.price %}display:none;{% endunless %}">{% render 'sar' %}{{ current.compare_at_price | money_without_currency }}</span>
               </p>
-              {%- if product.tags contains 'extra-20' -%}
+              {%- if product.tags contains 'extra-20' and settings.extra20_off_never_true -%}
                 <p class="od-pdp__extra20">{{ 'products.product.extra_20_included' | t }}</p>
               {%- endif -%}
               {%- unless settings.cur_enabled == false -%}

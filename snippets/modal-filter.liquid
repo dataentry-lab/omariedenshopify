@@ -170,7 +170,7 @@
       for value in filter.values reversed
         assign vhead = value.value | downcase | slice: 0, 5
         assign v_low = value.value | downcase
-        if vhead == 'sale:' or v_low == 'extra-20'
+        if vhead == 'sale:'
           assign sale_n = sale_n | plus: 1
           if value.active
             assign pn = value.value | downcase | remove: 'sale:'
@@ -203,7 +203,7 @@
         assign sale_tiers = sale_tiers | append: tn | append: ','
       endif
     endfor
-    if collection.all_tags contains 'extra-20'
+    if collection.all_tags contains 'extra-20' and settings.extra20_off_never_true
       assign sale_tiers = sale_tiers | append: 'extra-20,'
     endif
     if sale_tiers != ''
@@ -470,7 +470,7 @@
           {%- for value in sale_filter.values reversed -%}
             {%- assign vhead = value.value | downcase | slice: 0, 5 -%}
             {%- assign v_low = value.value | downcase -%}
-            {%- if vhead == 'sale:' or v_low == 'extra-20' -%}
+            {%- if vhead == 'sale:' -%}
               {%- assign pn = value.value | downcase | remove: 'sale:' -%}
               {%- assign vlabel = 'collections.filter.percent_off' | t: n: pn -%}
               {%- if v_low == 'extra-20' -%}{%- assign vlabel = 'collections.filter.extra_20' | t -%}{%- endif -%}
