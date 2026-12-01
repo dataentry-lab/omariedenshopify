@@ -716,5 +716,17 @@
       "qar": "Qatari riyal",
       "usd": "US dollar"
     }
+  },
+  "shopify": {
+    "checkout": {
+      "contact": {
+        "address2_label": "National address (short code, e.g. ABCD1234)",
+        "optional_address2_label": "National address (short code, e.g. ABCD1234)"
+      },
+      "field_errors": {
+        "address_line2_blank": "Enter your national address short code",
+        "address_address2_blank": "Enter your national address short code"
+      }
+    }
   }
 }
