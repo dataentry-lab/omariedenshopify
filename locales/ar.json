@@ -728,5 +728,17 @@
       "qar": "ريال قطري",
       "usd": "دولار أمريكي"
     }
+  },
+  "shopify": {
+    "checkout": {
+      "contact": {
+        "address2_label": "العنوان الوطني (الرمز المختصر، مثل ABCD1234)",
+        "optional_address2_label": "العنوان الوطني (الرمز المختصر، مثل ABCD1234)"
+      },
+      "field_errors": {
+        "address_line2_blank": "أدخل الرمز المختصر لعنوانك الوطني",
+        "address_address2_blank": "أدخل الرمز المختصر لعنوانك الوطني"
+      }
+    }
   }
 }
