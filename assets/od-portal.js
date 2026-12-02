@@ -20,10 +20,10 @@
     keep: 'Keep', ret: 'Return', exch: 'Exchange', paid: 'Paid {p}', qty: 'Qty',
     reason: 'Reason', note: 'Anything to add? (optional)',
     reasons: { too_small: 'Too small', too_big: 'Too big', not_as_described: 'Not as described', damaged: 'Damaged or faulty', wrong_item: 'Wrong item received', changed_mind: 'Changed my mind', colour: 'Colour', style: 'Style', other: 'Other' },
-    choose: 'Choose a new size, colour or piece', change: 'Change', youGet: 'You receive',
+    choose: 'Choose a new size or colour', change: 'Change', youGet: 'You receive',
     cont: 'Continue', needOne: 'Choose Return or Exchange for at least one piece.', needPick: 'Choose what you would like instead for each exchange.', needReason: 'Choose a reason for each return.',
-    exchanging: 'Exchanging {n}', exchangingSub: 'Paid {p} · choose a new size, colour or piece',
-    color: 'Color', size: 'Size', onlyStock: 'Only sizes in stock are shown.', noStock: 'No other size or colour of this piece is in stock. You can choose a similar piece below.',
+    exchanging: 'Exchanging {n}', exchangingSub: 'Paid {p} · choose a new size or colour',
+    color: 'Color', size: 'Size', onlyStock: 'Only sizes in stock are shown.', noStock: 'No other size or colour of this piece is in stock right now. You can return it instead.',
     selectSize: 'Select a size', exchangeThis: 'Exchange for this',
     toPay: '+ {p} to pay', back: '{p} back to you', same: 'Same price',
     payNote: 'You pay the difference of {p} by payment link after you send the request. Our driver collects your piece and brings the new one once it is paid.',
@@ -44,10 +44,10 @@
     keep: 'احتفاظ', ret: 'إرجاع', exch: 'استبدال', paid: 'المدفوع {p}', qty: 'الكمية',
     reason: 'السبب', note: 'هل تريد إضافة شيء؟ (اختياري)',
     reasons: { too_small: 'صغير', too_big: 'كبير', not_as_described: 'غير مطابق للوصف', damaged: 'تالف أو معيب', wrong_item: 'وصلتني قطعة خاطئة', changed_mind: 'غيرت رأيي', colour: 'اللون', style: 'التصميم', other: 'سبب آخر' },
-    choose: 'اختر مقاسًا أو لونًا أو قطعة جديدة', change: 'تغيير', youGet: 'ستستلم',
+    choose: 'اختر مقاسًا أو لونًا جديدًا', change: 'تغيير', youGet: 'ستستلم',
     cont: 'متابعة', needOne: 'اختر إرجاعًا أو استبدالًا لقطعة واحدة على الأقل.', needPick: 'اختر البديل لكل استبدال.', needReason: 'اختر سببًا لكل إرجاع.',
-    exchanging: 'استبدال {n}', exchangingSub: 'المدفوع {p} · اختر مقاسًا أو لونًا أو قطعة جديدة',
-    color: 'اللون', size: 'المقاس', onlyStock: 'نعرض المقاسات المتوفرة فقط.', noStock: 'لا يتوفر مقاس أو لون آخر من هذه القطعة. يمكنك اختيار قطعة مشابهة بالأسفل.',
+    exchanging: 'استبدال {n}', exchangingSub: 'المدفوع {p} · اختر مقاسًا أو لونًا جديدًا',
+    color: 'اللون', size: 'المقاس', onlyStock: 'نعرض المقاسات المتوفرة فقط.', noStock: 'لا يتوفر حاليًا مقاس أو لون آخر من هذه القطعة. يمكنك إرجاعها بدلًا من ذلك.',
     selectSize: 'اختر المقاس', exchangeThis: 'استبدال بهذه القطعة',
     toPay: '+ {p} للدفع', back: '{p} تُعاد لك', same: 'السعر نفسه',
     payNote: 'تدفع الفرق {p} عبر رابط دفع بعد إرسال الطلب. يستلم مندوبنا قطعتك ويسلّمك الجديدة بعد الدفع.',
@@ -173,10 +173,9 @@
   function loadPdp(pid) {
     var it = item(S.cur);
     view.innerHTML = '<div class="od-rx-pdp"><div class="od-skel" style="aspect-ratio:3/4"></div><div><span class="od-skel" style="display:block;height:24px;margin-bottom:12px"></span><span class="od-skel" style="display:block;height:120px"></span></div></div>';
-    api('/product?order=' + encodeURIComponent(S.order.id) + '&line=' + encodeURIComponent(S.cur) + (pid ? '&pid=' + encodeURIComponent(pid) : '')).then(function (j) {
+    api('/product?order=' + encodeURIComponent(S.order.id) + '&line=' + encodeURIComponent(S.cur)).then(function (j) {
       if (j.error) { view.innerHTML = errBox(j.error); return; }
-      if (j.same) S.similar = j.similar || [];
-      S.pdp = j.product; S.pdpSame = j.same;
+      S.pdp = j.product; S.pdpSame = true; S.similar = [];
       var p = S.pdp, colOpt = (p.options || []).filter(function (o) { return isColour(o.name); })[0];
       var av = p.variants.filter(function (v) { return v.available && v.id !== it.variantId; });
       S.pdpSel = {};
@@ -206,6 +205,7 @@
     var inCol = av.filter(function (v) { return !colOpt || val(v, colOpt.name) === S.pdpSel.color; });
     var sizes = sizeOpt ? sizeOpt.values.filter(function (s) { return inCol.some(function (v) { return val(v, sizeOpt.name) === s; }); }) : [];
     if (sizeOpt && sizes.indexOf(S.pdpSel.size) < 0) S.pdpSel.size = null;
+    if (sizeOpt && sizes.length === 1) S.pdpSel.size = sizes[0];
     var chosen = inCol.filter(function (v) { return !sizeOpt || val(v, sizeOpt.name) === S.pdpSel.size; })[0];
     if (sizeOpt && !S.pdpSel.size) chosen = null;
     var show = chosen || inCol[0] || av[0] || p.variants[0];
@@ -242,18 +242,10 @@
       h += '<p class="od-rx__note">' + esc(d > 0 ? fmt(T.payNote, { p: sar0(d) }) : d < 0 ? fmt(T.backNote, { p: sar0(d) }) : T.sameNote) + '</p>';
     }
     h += '</div></div></div>';
-    var sims = (S.similar || []);
-    if (sims.length || !S.pdpSame) {
-      h += '<section class="od-rx-sim"><div class="od-rx-sim__head"><h2>' + esc(T.similar) + '</h2><span>' + esc(T.similarSub) + '</span></div><div class="od-rx-sim__row">';
-      if (!S.pdpSame) h += simCard({ id: '', title: it.title, vendor: it.vendor, image: it.image, price: it.paid, diff: 0, self: true });
-      sims.forEach(function (s) { h += simCard(s); });
-      h += '</div></section>';
-    }
     view.innerHTML = h;
     view.querySelectorAll('[data-rx-gal]').forEach(function (b) { b.onclick = function () { S.galIdx = +b.getAttribute('data-rx-gal'); renderExchange(); }; });
     view.querySelectorAll('[data-rx-col]').forEach(function (b) { b.onclick = function () { S.pdpSel.color = b.getAttribute('data-rx-col'); S.pdpSel.size = null; S.galIdx = 0; renderExchange(); }; });
     view.querySelectorAll('[data-rx-size]').forEach(function (b) { b.onclick = function () { S.pdpSel.size = b.getAttribute('data-rx-size'); renderExchange(); }; });
-    view.querySelectorAll('[data-rx-sim]').forEach(function (b) { b.onclick = function () { S.galIdx = 0; loadPdp(b.getAttribute('data-rx-sim') || null); }; });
     var take = view.querySelector('[data-rx-take]');
     if (take) take.onclick = function () {
       if (!chosen) return;
