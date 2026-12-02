@@ -112,3 +112,6 @@
 .od-rx-det ._SizeList_1fx6h_113 { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; }
 .od-rx-det ._SizeList_1fx6h_113 ._SizeButton_j1gah_30 { max-width: none; }
 @media (max-width: 600px) { .od-rx-sim__head { flex-direction: column; gap: 4px; } .od-rx-sim__head h2 { font-size: 21px; } }
+
+/* 2 Dec: size boxes like the product page (5 per row from 992px) */
+@media (min-width: 992px) { .od-rx-det ._SizeList_1fx6h_113 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } }

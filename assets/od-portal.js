@@ -66,6 +66,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(s, o) { return String(s).replace(/\{(\w)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
   function sar(n) { return 'SAR ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function rial(n) { return '<span class="_sar_1ef42_1"></span> ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function sar0(n) { return 'SAR ' + Math.round(Math.abs(n)).toLocaleString('en-US'); }
   function date(iso) { try { return new Date(iso).toLocaleDateString(RTL ? 'ar-SA' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return iso; } }
   function img(u, w) { if (!u) return ''; return u + (u.indexOf('?') > -1 ? '&' : '?') + 'width=' + (w || 400); }
@@ -224,7 +225,7 @@
     h += '<div class="_ProductDetails_1fx6h_36 od-rx-det"><div class="undefined _Grid_1fx6h_59"><div>' +
       '<div class="_ProductBrand_1fx6h_141"><h2>' + esc(p.vendor) + '</h2></div>' +
       '<div class="_ProductTitle_1fx6h_156"><h1>' + esc(p.title) + '</h1></div>' +
-      '<div class="_ProductPrice_1fx6h_203"><p><span>' + esc(sar(price)) + '</span>' + (show && show.compare && show.compare > price ? '<span class="_strikeThrough_1tn6c_30" style="text-decoration:line-through;opacity:.6;margin-inline-start:8px">' + esc(sar(show.compare)) + '</span>' : '') + '</p>' +
+      '<div class="_ProductPrice_1fx6h_203"><p><span>' + rial(price) + '</span>' + (show && show.compare && show.compare > price ? ' <span class="_strikeThrough_1tn6c_30" style="text-decoration:line-through;opacity:.6;margin-inline-start:8px">' + rial(show.compare) + '</span>' : '') + '</p>' +
       '<span class="od-rx__diff">' + esc(diffLabel(d)) + '</span></div></div>';
     if (!av.length) {
       h += '<p class="od-rx__note">' + esc(T.noStock) + '</p>';
