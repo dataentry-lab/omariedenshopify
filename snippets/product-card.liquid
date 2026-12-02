@@ -226,6 +226,8 @@
   Theme setting sale_filter_cards (Collections), off = the attribute is not printed and nothing is hidden.
 {%- endcomment -%}
 {%- if wrap_class != blank -%}<div class="{{ wrap_class }}">{%- endif -%}
+{%- comment -%} 2 Dec 2026: every sold-out card (whole product or colour) goes to the end of the listing, also under a Shopify sort such as price {%- endcomment -%}
+{%- if late_colours and settings.soldout_colours_last != false and sold_out -%}{%- assign late = true -%}{%- endif -%}
 <div class="_new_in_trend_card_13l1w_130 od-card{% if rtl %} od-card--rtl{% endif %}{% if sold_out %} is-sold-out{% endif %}{% if late %} od-card--late{% endif %}" data-product-card data-od-card data-product-id="{{ product.id }}" data-handle="{{ product.handle }}" data-color-index="{{ color_index }}" data-color-value="{{ card_colour_value | escape }}"{% if colour %} data-card-colour="{{ colour | escape }}"{% endif %}{% if settings.sale_filter_cards != false %} data-sale-pct="{{ card_pct }}" data-sale-tier="{{ card_tier }}"{% endif %}>
   <div class="od-card__media">
     <a href="{{ card_url }}" class="od-card__link" data-card-image-link data-card-url="{{ product.url }}" aria-label="{{ product.title | escape }}">
