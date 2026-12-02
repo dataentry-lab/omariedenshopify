@@ -15,7 +15,11 @@
     assign t_title = st.title_ar
   endif
   assign close_url = st.close_url | default: routes.root_url
-  assign login_url = routes.account_login_url | append: '?return_to=' | append: request.path
+  comment
+    Shopify docs (themes/sign-in): /customer_authentication/login?return_to=<relative path> signs the customer in and brings them back here with the storefront session (routes.account_login_url ends on the hosted account page).
+  endcomment
+  assign rx_path = request.path | url_encode
+  assign login_url = '/customer_authentication/login?return_to=' | append: rx_path
 -%}
 {{ 'od-portal.css' | asset_url | stylesheet_tag }}
 <div class="od-rx" data-rx-root data-rx-proxy="{{ st.proxy_path | default: '/apps/returns' }}" data-rx-rtl="{{ rtl }}" data-rx-close="{{ close_url }}">
