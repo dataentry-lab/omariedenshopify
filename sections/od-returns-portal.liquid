@@ -1,4 +1,5 @@
 {%- comment -%}
+  Sign-in link: /customer_authentication/login?return_to=<path> (Shopify docs themes/sign-in) brings the customer back here signed in.
   2 Dec 2026: Returns and exchanges portal (page template "returns-portal", /pages/returns-portal).
   layout/theme.liquid hides the shop header, breadcrumbs and footer on this template.
   Data comes from the Cloudflare program omarieden-returns through the Shopify App Proxy (/apps/returns/...),
@@ -15,9 +16,6 @@
     assign t_title = st.title_ar
   endif
   assign close_url = st.close_url | default: routes.root_url
-  comment
-    Shopify docs (themes/sign-in): /customer_authentication/login?return_to=<relative path> signs the customer in and brings them back here with the storefront session (routes.account_login_url ends on the hosted account page).
-  endcomment
   assign rx_path = request.path | url_encode
   assign login_url = '/customer_authentication/login?return_to=' | append: rx_path
 -%}
