@@ -31,7 +31,7 @@
     sameNote: 'No charge. Our driver collects your piece and brings the new one.',
     similar: 'Or exchange for a similar piece', similarSub: 'Same category, in stock',
     review: 'Review your request', sendBack: 'You send back', receive: 'You receive', refund: 'Refund to your original payment', toPayTotal: 'Difference to pay', pickup: 'Our driver collects the pieces from your address in the Al Khobar area. Outside the area we will email you the return instructions.',
-    send: 'Send request', sending: 'Sending', done: 'Request sent', doneSub: 'Request {r}. We will email you once it is reviewed.', doneEx: 'Your exchange is booked. We will be in touch to arrange the pickup.', payLink: 'A payment link for the difference has been emailed to you.', payLater: 'We will email you a payment link for the difference.',
+    send: 'Send request', sending: 'Sending', done: 'Request sent', doneSub: 'Request {r}. We have emailed you a copy and will let you know once it is reviewed.', doneEx: 'Your exchange is booked. We will be in touch to arrange the pickup.', payLink: 'A payment link for the difference has been emailed to you.', payLater: 'We will email you a payment link for the difference.',
     testNote: 'Test mode: nothing was created in Shopify.', home: 'Back to the store', another: 'Start another request',
     err: { login: 'Please sign in again.', closed: 'This order can no longer be returned.', not_yours: 'This order is not on your account.', unavailable: 'That size has just sold out. Choose another.', rate: 'Too many requests. Please try again in an hour.', server: 'Something went wrong. Please try again.', not_returnable: 'This piece can no longer be returned.', off: 'Returns online are paused. Please contact us.', signature: 'Please reload the page.' }
   };
@@ -55,7 +55,7 @@
     sameNote: 'بدون رسوم. يستلم مندوبنا قطعتك ويسلّمك الجديدة.',
     similar: 'أو استبدلها بقطعة مشابهة', similarSub: 'من الفئة نفسها، متوفرة',
     review: 'راجع طلبك', sendBack: 'ستُرجع', receive: 'ستستلم', refund: 'المبلغ المسترد إلى وسيلة الدفع الأصلية', toPayTotal: 'الفرق المطلوب دفعه', pickup: 'يستلم مندوبنا القطع من عنوانك داخل منطقة الخبر. خارج المنطقة نرسل لك تعليمات الإرجاع بالبريد.',
-    send: 'إرسال الطلب', sending: 'جارٍ الإرسال', done: 'تم إرسال الطلب', doneSub: 'رقم الطلب {r}. سنراسلك بالبريد بعد مراجعته.', doneEx: 'تم حجز الاستبدال. سنتواصل معك لترتيب الاستلام.', payLink: 'أرسلنا لك رابط دفع الفرق بالبريد.', payLater: 'سنرسل لك رابط دفع الفرق بالبريد.',
+    send: 'إرسال الطلب', sending: 'جارٍ الإرسال', done: 'تم إرسال الطلب', doneSub: 'رقم الطلب {r}. أرسلنا لك نسخة بالبريد وسنبلغك بعد مراجعته.', doneEx: 'تم حجز الاستبدال. سنتواصل معك لترتيب الاستلام.', payLink: 'أرسلنا لك رابط دفع الفرق بالبريد.', payLater: 'سنرسل لك رابط دفع الفرق بالبريد.',
     testNote: 'وضع التجربة: لم يُنشأ أي شيء في Shopify.', home: 'العودة إلى المتجر', another: 'طلب جديد',
     err: { login: 'سجّل الدخول مرة أخرى.', closed: 'لم يعد بالإمكان إرجاع هذا الطلب.', not_yours: 'هذا الطلب ليس في حسابك.', unavailable: 'نفد هذا المقاس للتو. اختر مقاسًا آخر.', rate: 'طلبات كثيرة. حاول بعد ساعة.', server: 'حدث خطأ. حاول مرة أخرى.', not_returnable: 'لم يعد بالإمكان إرجاع هذه القطعة.', off: 'الإرجاع عبر الموقع متوقف مؤقتًا. تواصل معنا.', signature: 'أعد تحميل الصفحة.' }
   };
@@ -290,7 +290,7 @@
     view.querySelector('[data-rx-send]').onclick = function (e) {
       if (S.busy) return; S.busy = true; e.target.textContent = T.sending; e.target.disabled = true;
       var items = acts.map(function (it) { var c = S.ch[it.fli]; return { fli: it.fli, qty: 1, action: c.action, reason: c.reason, note: c.note || '', variant: c.pick ? c.pick.variant : null, product: c.pick ? c.pick.product : null }; });
-      api('/submit', { method: 'POST', body: JSON.stringify({ order: S.order.id, items: items }) }).then(function (j) {
+      api('/submit', { method: 'POST', body: JSON.stringify({ order: S.order.id, items: items, locale: RTL ? 'ar' : 'en' }) }).then(function (j) {
         S.busy = false;
         if (!j.ok) return renderReview(j.error || 'server');
         S.result = j; go('done');
