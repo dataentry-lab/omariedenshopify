@@ -153,11 +153,13 @@
 
   <body class="template-{{ request.page_type | handle }}{% if template.suffix %} template-{{ request.page_type | handle }}-{{ template.suffix | handle }}{% endif %}" {% if rtl %}dir="rtl"{% endif %} data-dark-header="{{ dark_header }}">
     {%- if settings.body_start_scripts != blank -%}{{ settings.body_start_scripts }}{%- endif -%}
+    {%- comment -%} 2 Dec 2026: the returns and exchanges portal (template page.returns-portal) has its own top bar: no shop header, breadcrumbs or footer {%- endcomment -%}
+    {%- assign rx_portal = false -%}{%- if request.page_type == 'page' and template.suffix == 'returns-portal' -%}{%- assign rx_portal = true -%}{%- endif -%}
     <div id="root">
-      {%- sections 'header-group' -%}
+      {%- unless rx_portal -%}{%- sections 'header-group' -%}{%- endunless -%}
       <main id="MainContent">
         {%- comment -%} no breadcrumbs on the home page or on pages with the transparent header (about, contact, faqs), client 7 Sep {%- endcomment -%}
-        {%- unless request.page_type == 'index' or request.page_type == 'password' or request.page_type == '404' or dark_header -%}
+        {%- unless request.page_type == 'index' or request.page_type == 'password' or request.page_type == '404' or dark_header or rx_portal -%}
           {%- liquid
             assign crumbs_overlay = false
             if request.page_type == 'blog' or request.page_type == 'article'
@@ -173,7 +175,7 @@
         {{ content_for_layout }}
         <div data-od-toaster style="position: fixed; z-index: 9999; inset: 16px; pointer-events: none;"></div>
       </main>
-      {%- sections 'footer-group' -%}
+      {%- unless rx_portal -%}{%- sections 'footer-group' -%}{%- endunless -%}
       <button type="button" aria-label="{{ 'general.accessibility.back_to_top' | t }}" class="_backToTop_wlu9t_30" data-back-to-top>
         <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path fill="none" d="M0 0h24v24H0V0z"></path><path d="m4 12 1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"></path></svg>
       </button>

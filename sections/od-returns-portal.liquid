@@ -1,0 +1,64 @@
+{%- comment -%}
+  2 Dec 2026: Returns and exchanges portal (page template "returns-portal", /pages/returns-portal).
+  layout/theme.liquid hides the shop header, breadcrumbs and footer on this template.
+  Data comes from the Cloudflare program omarieden-returns through the Shopify App Proxy (/apps/returns/...),
+  which tells the program who is signed in. Script: assets/od-portal.js, styles: assets/od-portal.css.
+{%- endcomment -%}
+{%- liquid
+  assign rtl = false
+  if request.locale.iso_code == 'ar'
+    assign rtl = true
+  endif
+  assign st = section.settings
+  assign t_title = st.title
+  if rtl and st.title_ar != blank
+    assign t_title = st.title_ar
+  endif
+  assign close_url = st.close_url | default: routes.root_url
+  assign login_url = routes.account_login_url | append: '?return_to=' | append: request.path
+-%}
+{{ 'od-portal.css' | asset_url | stylesheet_tag }}
+<div class="od-rx" data-rx-root data-rx-proxy="{{ st.proxy_path | default: '/apps/returns' }}" data-rx-rtl="{{ rtl }}" data-rx-close="{{ close_url }}">
+  <header class="od-rx__bar">
+    <div class="od-rx__barin">
+      <button type="button" class="od-rx__icon" data-rx-back aria-label="{% if rtl %}رجوع{% else %}Back{% endif %}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="od-rx__head">
+        <h1 class="od-rx__title">{{ t_title }}</h1>
+        <p class="od-rx__sub" data-rx-sub></p>
+      </div>
+      <a class="od-rx__icon" href="{{ close_url }}" aria-label="{% if rtl %}إغلاق{% else %}Close{% endif %}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
+    </div>
+    <div class="od-rx__steps" data-rx-steps hidden></div>
+    <div class="od-rx__ctx" data-rx-ctx hidden></div>
+  </header>
+
+  <main class="od-rx__main">
+    {%- if customer -%}
+      <div data-rx-view>
+        <div class="od-rx__loading"><span class="od-skel" style="display:block;height:96px;margin-bottom:12px"></span><span class="od-skel" style="display:block;height:96px"></span></div>
+      </div>
+    {%- else -%}
+      <div class="od-rx__gate">
+        <h2 class="od-rx__h2">{% if rtl %}سجّل الدخول للمتابعة{% else %}Sign in to continue{% endif %}</h2>
+        <p class="od-rx__p">{% if rtl %}لطلب إرجاع أو استبدال، سجّل الدخول بالبريد الإلكتروني الذي استخدمته في طلبك. سنرسل لك رمزًا للدخول.{% else %}To return or exchange a piece, sign in with the email you used for your order. We'll send you a code.{% endif %}</p>
+        <a class="od-rx__btn" href="{{ login_url }}">{% if rtl %}تسجيل الدخول{% else %}Sign in{% endif %}</a>
+        <p class="od-rx__fine">{% if rtl %}لا تحتاج إلى حساب مسبق، الرمز يصل إلى بريدك.{% else %}No account needed beforehand, the code comes to your email.{% endif %}</p>
+      </div>
+    {%- endif -%}
+  </main>
+</div>
+{%- if customer -%}
+  <script src="{{ 'od-portal.js' | asset_url }}" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Returns portal",
+  "settings": [
+    { "type": "text", "id": "title", "label": "Title", "default": "Returns & exchanges" },
+    { "type": "text", "id": "title_ar", "label": "Title (Arabic)", "default": "الإرجاع والاستبدال" },
+    { "type": "text", "id": "close_url", "label": "Close (x) opens", "info": "Empty = home page." },
+    { "type": "text", "id": "proxy_path", "label": "App proxy path", "default": "/apps/returns", "info": "Only change if the app proxy in Shopify is changed." }
+  ]
+}
+{% endschema %}

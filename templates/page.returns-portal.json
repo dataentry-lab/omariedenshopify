@@ -1,0 +1,6 @@
+{
+  "sections": {
+    "main": { "type": "od-returns-portal", "settings": {} }
+  },
+  "order": ["main"]
+}
