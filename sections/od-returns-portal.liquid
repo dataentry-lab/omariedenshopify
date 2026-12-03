@@ -31,20 +31,19 @@
       <a class="od-rx__icon" href="{{ close_url }}" aria-label="{% if rtl %}إغلاق{% else %}Close{% endif %}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
     </div>
     <div class="od-rx__steps" data-rx-steps hidden></div>
-    <div class="od-rx__ctx" data-rx-ctx hidden></div>
   </header>
 
   <main class="od-rx__main">
     {%- if customer -%}
       <div data-rx-view>
-        <div class="od-rx__loading"><span class="od-skel" style="display:block;height:96px;margin-bottom:12px"></span><span class="od-skel" style="display:block;height:96px"></span></div>
+        <div class="od-rx__loading"><span class="od-skel" style="display:block;height:34px;width:60%;margin-bottom:24px"></span><span class="od-skel" style="display:block;height:102px;margin-bottom:10px"></span><span class="od-skel" style="display:block;height:102px"></span></div>
       </div>
     {%- else -%}
       <div class="od-rx__gate">
         <h2 class="od-rx__h2">{% if rtl %}سجّل الدخول للمتابعة{% else %}Sign in to continue{% endif %}</h2>
-        <p class="od-rx__p">{% if rtl %}لطلب إرجاع أو استبدال، سجّل الدخول بالبريد الإلكتروني الذي استخدمته في طلبك. سنرسل لك رمزًا للدخول.{% else %}To return or exchange a piece, sign in with the email you used for your order. We'll send you a code.{% endif %}</p>
+        <p class="od-rx__p">{% if rtl %}لإرجاع قطعة أو استبدالها، سجّل الدخول بالبريد الإلكتروني المستخدم في طلبك، وسنرسل لك رمز دخول لمرة واحدة.{% else %}To return or exchange a piece, sign in with the email address used for your order. We will send you a one-time code.{% endif %}</p>
         <a class="od-rx__btn" href="{{ login_url }}">{% if rtl %}تسجيل الدخول{% else %}Sign in{% endif %}</a>
-        <p class="od-rx__fine">{% if rtl %}لا تحتاج إلى حساب مسبق، الرمز يصل إلى بريدك.{% else %}No account needed beforehand, the code comes to your email.{% endif %}</p>
+        <p class="od-rx__fine">{% if rtl %}لا تحتاج إلى كلمة مرور. يصلك الرمز عبر البريد الإلكتروني.{% else %}No password needed. Your code arrives by email.{% endif %}</p>
       </div>
     {%- endif -%}
   </main>

@@ -1,313 +1,389 @@
-/* Omarieden returns and exchanges portal (2 Dec 2026). Page: sections/od-returns-portal.liquid.
+/* Omarieden returns and exchanges portal. Page: sections/od-returns-portal.liquid.
    Talks to the Cloudflare program omarieden-returns through the Shopify App Proxy (/apps/returns/...).
-   Steps: orders -> pieces (keep / return / exchange) -> exchange picker (product page look) -> review -> done. */
+   v2 (3 Dec 2026): three steps (your order -> your pieces -> review) + done. The new size / colour is
+   picked in a side drawer (same look as the quick view). Panels open in place, no full redraws. */
 (function () {
   var root = document.querySelector('[data-rx-root]');
   if (!root) return;
   var RTL = root.getAttribute('data-rx-rtl') === 'true';
   var PROXY = root.getAttribute('data-rx-proxy') || '/apps/returns';
+  var HOME = root.getAttribute('data-rx-close') || '/';
   var view = root.querySelector('[data-rx-view]');
   var subEl = root.querySelector('[data-rx-sub]');
   var stepsEl = root.querySelector('[data-rx-steps]');
-  var ctxEl = root.querySelector('[data-rx-ctx]');
 
   var EN = {
-    steps: ['Order', 'Pieces', 'Exchange', 'Review'],
-    pickOrder: 'Choose an order', pickOrderSub: 'Orders you can still return or exchange are shown first.',
-    until: 'Returnable until {d}', closed: 'Return window closed', notShipped: 'Not shipped yet', nothingLeft: 'Already returned',
-    noOrders: 'You have no orders to return yet.', select: 'Select',
-    pieces: 'What would you like to do?', piecesSub: 'Choose for each piece. Pieces you keep stay with you.',
-    keep: 'Keep', ret: 'Return', exch: 'Exchange', paid: 'Paid {p}', qty: 'Qty',
-    reason: 'Reason', note: 'Anything to add? (optional)',
-    reasons: { too_small: 'Too small', too_big: 'Too big', not_as_described: 'Not as described', damaged: 'Damaged or faulty', wrong_item: 'Wrong item received', changed_mind: 'Changed my mind', colour: 'Colour', style: 'Style', other: 'Other' },
-    choose: 'Choose a new size or colour', change: 'Change', youGet: 'You receive',
-    cont: 'Continue', needOne: 'Choose Return or Exchange for at least one piece.', needPick: 'Choose what you would like instead for each exchange.', needReason: 'Choose a reason for each return.',
-    exchanging: 'Exchanging {n}', exchangingSub: 'Paid {p} · choose a new size or colour',
-    color: 'Color', size: 'Size', onlyStock: 'Only sizes in stock are shown.', noStock: 'No other size or colour of this piece is in stock right now. You can return it instead.',
-    selectSize: 'Select a size', exchangeThis: 'Exchange for this',
-    toPay: '+ {p} to pay', back: '{p} back to you', same: 'Same price',
-    payNote: 'You pay the difference of {p} by payment link after you send the request. Our driver collects your piece and brings the new one once it is paid.',
-    backNote: 'The difference of {p} is refunded to your original payment once we receive your piece.',
-    sameNote: 'No charge. Our driver collects your piece and brings the new one.',
-    similar: 'Or exchange for a similar piece', similarSub: 'Same category, in stock',
-    review: 'Review your request', sendBack: 'You send back', receive: 'You receive', refund: 'Refund to your original payment', toPayTotal: 'Difference to pay', pickup: 'Our driver collects the pieces from your address in the Al Khobar area. Outside the area we will email you the return instructions.',
-    send: 'Send request', sending: 'Sending', done: 'Request sent', doneSub: 'Request {r}. We have emailed you a copy and will let you know once it is reviewed.', doneEx: 'Your exchange is booked. We will be in touch to arrange the pickup.', payLink: 'A payment link for the difference has been emailed to you.', payLater: 'We will email you a payment link for the difference.',
-    testNote: 'Test mode: nothing was created in Shopify.', home: 'Back to the store', another: 'Start another request',
-    err: { login: 'Please sign in again.', closed: 'This order can no longer be returned.', not_yours: 'This order is not on your account.', unavailable: 'That size has just sold out. Choose another.', rate: 'Too many requests. Please try again in an hour.', server: 'Something went wrong. Please try again.', not_returnable: 'This piece can no longer be returned.', off: 'Returns online are paused. Please contact us.', signature: 'Please reload the page.' }
+    steps: ['Your order', 'Your pieces', 'Review'],
+    orderOf: 'Order {n}', stepOf: 'Step {i} of 3',
+    pickOrder: 'Which order is this about?', pickOrderSub: 'Pieces can be returned or exchanged within 30 days of delivery.',
+    until: 'Eligible until {d}', closed: 'Return period has ended', notShipped: 'Not yet shipped', nothingLeft: 'Already returned',
+    piece: '{n} piece', pieces_n: '{n} pieces',
+    noOrders: 'There are no orders to return on your account yet.',
+    pieces: 'What would you like to do?', piecesSub: 'Choose for each piece. Anything you keep stays with you.',
+    keep: 'Keep', ret: 'Return', exch: 'Exchange',
+    why: 'Tell us why', note: 'Add a note for our team (optional)',
+    reasons: { too_small: 'Too small', too_big: 'Too large', not_as_described: 'Not as pictured', damaged: 'Arrived damaged', wrong_item: 'Wrong piece received', changed_mind: 'Changed my mind', other: 'Other' },
+    choose: 'Choose your new size or colour', edit: 'Edit', newPiece: 'Your new piece',
+    reviewBtn: 'Review request',
+    needOne: 'Choose Return or Exchange for at least one piece.', needReason: 'Tell us why, so we can help.', needPick: 'Choose your new size or colour.',
+    drwEyebrow: 'Exchange', drwTitle: 'Choose your new piece', drwFor: 'In place of {v} · paid {p}',
+    color: 'Colour', size: 'Size', onlyStock: 'Showing what is available now.',
+    noStock: 'This piece is not available in another size or colour at the moment. You are welcome to return it instead.',
+    selectSize: 'Select a size', confirm: 'Confirm my selection', close: 'Close',
+    toPay: 'Difference of {p}', back: '{p} back to you', same: 'No difference to pay',
+    payNote: 'A difference of {p}, paid securely by link once you send your request. We collect your piece and deliver the new one together.',
+    backNote: '{p} will be refunded to your original payment method once your piece is with us.',
+    sameNote: 'No difference to pay. We collect your piece and deliver the new one together.',
+    review: 'Review your request', returning: 'Returning', inExchange: 'In exchange for',
+    refund: 'Refund to your original payment', toPayTotal: 'Difference to pay', none: 'None',
+    pickup: 'Complimentary collection from your address in Al Khobar. Outside Al Khobar, we will email you the return instructions.',
+    send: 'Submit request', sending: 'Submitting',
+    done: 'Your request is with us', doneRef: 'Reference {r}. A confirmation is on its way to your inbox.',
+    doneRet: 'We will let you know as soon as your return has been reviewed.',
+    doneEx: 'We will be in touch shortly to arrange the collection and delivery of your new piece.',
+    payLink: 'The payment link for the difference is in your inbox.', payLater: 'We will email you a secure payment link for the difference.',
+    testNote: 'Test mode: nothing was created in Shopify.', home: 'Continue shopping', another: 'Start another request',
+    err: { login: 'Please sign in again.', closed: 'The return period for this order has ended.', not_yours: 'This order is not on your account.', unavailable: 'That size has just sold out. Please choose another.', rate: 'Too many requests. Please try again in an hour.', server: 'Something went wrong. Please try again.', not_returnable: 'This piece can no longer be returned.', off: 'Online returns are paused for now. Please contact us.', signature: 'Please reload the page.', not_allowed: 'Exchanges are for another size or colour of the same piece.' }
   };
   var AR = {
-    steps: ['الطلب', 'القطع', 'الاستبدال', 'المراجعة'],
-    pickOrder: 'اختر الطلب', pickOrderSub: 'تظهر أولًا الطلبات التي يمكنك إرجاعها أو استبدالها.',
-    until: 'يمكن الإرجاع حتى {d}', closed: 'انتهت مدة الإرجاع', notShipped: 'لم يُشحن بعد', nothingLeft: 'تم إرجاعه',
-    noOrders: 'لا توجد لديك طلبات للإرجاع حاليًا.', select: 'اختيار',
-    pieces: 'ماذا تريد أن تفعل؟', piecesSub: 'اختر لكل قطعة. القطع التي تحتفظ بها تبقى معك.',
-    keep: 'احتفاظ', ret: 'إرجاع', exch: 'استبدال', paid: 'المدفوع {p}', qty: 'الكمية',
-    reason: 'السبب', note: 'هل تريد إضافة شيء؟ (اختياري)',
-    reasons: { too_small: 'صغير', too_big: 'كبير', not_as_described: 'غير مطابق للوصف', damaged: 'تالف أو معيب', wrong_item: 'وصلتني قطعة خاطئة', changed_mind: 'غيرت رأيي', colour: 'اللون', style: 'التصميم', other: 'سبب آخر' },
-    choose: 'اختر مقاسًا أو لونًا جديدًا', change: 'تغيير', youGet: 'ستستلم',
-    cont: 'متابعة', needOne: 'اختر إرجاعًا أو استبدالًا لقطعة واحدة على الأقل.', needPick: 'اختر البديل لكل استبدال.', needReason: 'اختر سببًا لكل إرجاع.',
-    exchanging: 'استبدال {n}', exchangingSub: 'المدفوع {p} · اختر مقاسًا أو لونًا جديدًا',
-    color: 'اللون', size: 'المقاس', onlyStock: 'نعرض المقاسات المتوفرة فقط.', noStock: 'لا يتوفر حاليًا مقاس أو لون آخر من هذه القطعة. يمكنك إرجاعها بدلًا من ذلك.',
-    selectSize: 'اختر المقاس', exchangeThis: 'استبدال بهذه القطعة',
-    toPay: '+ {p} للدفع', back: '{p} تُعاد لك', same: 'السعر نفسه',
-    payNote: 'تدفع الفرق {p} عبر رابط دفع بعد إرسال الطلب. يستلم مندوبنا قطعتك ويسلّمك الجديدة بعد الدفع.',
-    backNote: 'يُعاد الفرق {p} إلى وسيلة الدفع الأصلية بعد استلام قطعتك.',
-    sameNote: 'بدون رسوم. يستلم مندوبنا قطعتك ويسلّمك الجديدة.',
-    similar: 'أو استبدلها بقطعة مشابهة', similarSub: 'من الفئة نفسها، متوفرة',
-    review: 'راجع طلبك', sendBack: 'ستُرجع', receive: 'ستستلم', refund: 'المبلغ المسترد إلى وسيلة الدفع الأصلية', toPayTotal: 'الفرق المطلوب دفعه', pickup: 'يستلم مندوبنا القطع من عنوانك داخل منطقة الخبر. خارج المنطقة نرسل لك تعليمات الإرجاع بالبريد.',
-    send: 'إرسال الطلب', sending: 'جارٍ الإرسال', done: 'تم إرسال الطلب', doneSub: 'رقم الطلب {r}. أرسلنا لك نسخة بالبريد وسنبلغك بعد مراجعته.', doneEx: 'تم حجز الاستبدال. سنتواصل معك لترتيب الاستلام.', payLink: 'أرسلنا لك رابط دفع الفرق بالبريد.', payLater: 'سنرسل لك رابط دفع الفرق بالبريد.',
-    testNote: 'وضع التجربة: لم يُنشأ أي شيء في Shopify.', home: 'العودة إلى المتجر', another: 'طلب جديد',
-    err: { login: 'سجّل الدخول مرة أخرى.', closed: 'لم يعد بالإمكان إرجاع هذا الطلب.', not_yours: 'هذا الطلب ليس في حسابك.', unavailable: 'نفد هذا المقاس للتو. اختر مقاسًا آخر.', rate: 'طلبات كثيرة. حاول بعد ساعة.', server: 'حدث خطأ. حاول مرة أخرى.', not_returnable: 'لم يعد بالإمكان إرجاع هذه القطعة.', off: 'الإرجاع عبر الموقع متوقف مؤقتًا. تواصل معنا.', signature: 'أعد تحميل الصفحة.' }
+    steps: ['طلبك', 'قطعك', 'المراجعة'],
+    orderOf: 'الطلب {n}', stepOf: 'الخطوة {i} من 3',
+    pickOrder: 'أي طلب تودّ إرجاع قطعه أو استبدالها؟', pickOrderSub: 'يمكن إرجاع القطع أو استبدالها خلال 30 يومًا من الاستلام.',
+    until: 'متاح حتى {d}', closed: 'انتهت مدة الإرجاع', notShipped: 'لم يُشحن بعد', nothingLeft: 'تم إرجاعه',
+    piece: 'قطعة واحدة', pieces_n: '{n} قطع',
+    noOrders: 'لا توجد في حسابك طلبات قابلة للإرجاع حاليًا.',
+    pieces: 'ماذا تودّ أن تفعل؟', piecesSub: 'اختر لكل قطعة على حدة. ما تحتفظ به يبقى معك.',
+    keep: 'احتفاظ', ret: 'إرجاع', exch: 'استبدال',
+    why: 'أخبرنا بالسبب', note: 'أضف ملاحظة لفريقنا (اختياري)',
+    reasons: { too_small: 'المقاس صغير', too_big: 'المقاس كبير', not_as_described: 'مختلفة عن الصور', damaged: 'وصلت تالفة', wrong_item: 'وصلتني قطعة أخرى', changed_mind: 'غيّرت رأيي', other: 'سبب آخر' },
+    choose: 'اختر مقاسك أو لونك الجديد', edit: 'تعديل', newPiece: 'قطعتك الجديدة',
+    reviewBtn: 'مراجعة الطلب',
+    needOne: 'اختر الإرجاع أو الاستبدال لقطعة واحدة على الأقل.', needReason: 'أخبرنا بالسبب لنتمكّن من خدمتك.', needPick: 'اختر مقاسك أو لونك الجديد.',
+    drwEyebrow: 'استبدال', drwTitle: 'اختر قطعتك الجديدة', drwFor: 'بدلًا من {v} · المدفوع {p}',
+    color: 'اللون', size: 'المقاس', onlyStock: 'نعرض المتوفّر حاليًا فقط.',
+    noStock: 'هذه القطعة غير متوفرة حاليًا بمقاس أو لون آخر. يسعدنا أن تُرجعها بدلًا من ذلك.',
+    selectSize: 'اختر المقاس', confirm: 'تأكيد اختياري', close: 'إغلاق',
+    toPay: 'فرق {p}', back: '{p} تُعاد إليك', same: 'لا يوجد فرق للدفع',
+    payNote: 'فرق {p} يُدفع عبر رابط آمن بعد إرسال طلبك. نستلم قطعتك ونسلّمك الجديدة في الزيارة نفسها.',
+    backNote: 'يُعاد {p} إلى وسيلة الدفع الأصلية فور وصول قطعتك إلينا.',
+    sameNote: 'لا يوجد فرق للدفع. نستلم قطعتك ونسلّمك الجديدة في الزيارة نفسها.',
+    review: 'راجع طلبك', returning: 'ستُرجع', inExchange: 'بدلًا منها',
+    refund: 'المبلغ المُعاد إلى وسيلة الدفع الأصلية', toPayTotal: 'الفرق المطلوب', none: 'لا يوجد',
+    pickup: 'نستلم القطع من عنوانك في الخبر مجانًا. خارج الخبر، نرسل لك تعليمات الإرجاع عبر البريد الإلكتروني.',
+    send: 'إرسال الطلب', sending: 'جارٍ الإرسال',
+    done: 'وصلنا طلبك', doneRef: 'رقم الطلب {r}. أرسلنا تأكيدًا إلى بريدك الإلكتروني.',
+    doneRet: 'سنبلغك فور مراجعة طلب الإرجاع.',
+    doneEx: 'سنتواصل معك قريبًا لترتيب استلام قطعتك وتسليم الجديدة.',
+    payLink: 'رابط دفع الفرق في بريدك الإلكتروني.', payLater: 'سنرسل لك رابط دفع آمنًا للفرق عبر البريد الإلكتروني.',
+    testNote: 'وضع التجربة: لم يُنشأ أي شيء في Shopify.', home: 'متابعة التسوق', another: 'طلب جديد',
+    err: { login: 'سجّل الدخول مرة أخرى.', closed: 'انتهت مدة الإرجاع لهذا الطلب.', not_yours: 'هذا الطلب ليس في حسابك.', unavailable: 'نفد هذا المقاس للتو. اختر مقاسًا آخر.', rate: 'طلبات كثيرة. حاول مرة أخرى بعد ساعة.', server: 'حدث خطأ. حاول مرة أخرى.', not_returnable: 'لم يعد بالإمكان إرجاع هذه القطعة.', off: 'الإرجاع عبر الموقع متوقف مؤقتًا. تواصل معنا.', signature: 'أعد تحميل الصفحة.', not_allowed: 'الاستبدال متاح بمقاس أو لون آخر من القطعة نفسها.' }
   };
   var T = RTL ? AR : EN;
+  var REASON_ORDER = ['too_small', 'too_big', 'not_as_described', 'damaged', 'wrong_item', 'changed_mind', 'other'];
 
-  var S = { step: 'orders', orders: null, order: null, ch: {}, cur: null, pdp: null, pdpSel: {}, busy: false };
+  var S = { step: 'orders', orders: null, order: null, ch: {}, cur: null, pdp: null, sel: {}, busy: false };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(s, o) { return String(s).replace(/\{(\w)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
-  function sar(n) { return 'SAR ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function rial(n) { return ((window.OD && OD.SAR) || 'SAR ') + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function sar0(n) { return 'SAR ' + Math.round(Math.abs(n)).toLocaleString('en-US'); }
-  function date(iso) { try { return new Date(iso).toLocaleDateString(RTL ? 'ar-SA' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return iso; } }
+  function num(n) { return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function sar(n) { return 'SAR ' + num(n); }
+  function rial(n) { return ((window.OD && OD.SAR) || 'SAR ') + num(n); }
+  function date(iso, y) { try { var o = { day: 'numeric', month: 'short' }; if (y) o.year = 'numeric'; return new Date(iso).toLocaleDateString(RTL ? 'ar-SA-u-nu-latn' : 'en-GB', o); } catch (e) { return iso; } }
   function img(u, w) { if (!u) return ''; return u + (u.indexOf('?') > -1 ? '&' : '?') + 'width=' + (w || 400); }
   function isColour(n) { return /colou?r|اللون|لون/i.test(n || ''); }
-  function optText(opts) { return (opts || []).map(function (o) { return o.value; }).join(' / '); }
+  function optText(opts) { return (opts || []).map(function (o) { return o.value; }).join(' · '); }
   function swatch(v) { return (window.OD && OD.swatchColor) ? OD.swatchColor(v) : String(v).toLowerCase(); }
+  function thumb(u, cls, w) { return u ? '<img class="' + cls + '" src="' + esc(img(u, w || 160)) + '" alt="" loading="lazy">' : '<span class="' + cls + ' od-rx__ph"></span>'; }
+  function item(fli) { return (S.order.items || []).filter(function (i) { return i.fli === fli; })[0]; }
+  function diff(d) { d = Math.round(d * 100) / 100; return d; }
 
   function api(path, opts) {
     return fetch(PROXY + path, Object.assign({ credentials: 'same-origin', headers: { 'accept': 'application/json', 'content-type': 'application/json' } }, opts || {}))
-      .then(function (r) { return r.json().catch(function () { return { error: 'server' }; }).then(function (j) { if (r.status === 401 && j.error === 'login') j.error = 'login'; return j; }); })
+      .then(function (r) { return r.json().catch(function () { return { error: 'server' }; }); })
       .catch(function () { return { error: 'server' }; });
   }
+  function errText(code) { return T.err[code] || T.err.server; }
 
-  function errBox(code) { return '<p class="od-rx__err" role="alert">' + esc(T.err[code] || T.err.server) + '</p>'; }
-
+  /* ---------- header ---------- */
   function bar() {
-    var idx = { orders: 0, pieces: 1, exchange: 2, review: 3, done: 4 }[S.step];
-    subEl.textContent = S.order ? (S.order.name + (idx < 4 ? ' · ' + (RTL ? 'الخطوة ' : 'Step ') + (idx + 1) + (RTL ? ' من 4' : ' of 4') : '')) : '';
-    if (S.step === 'done') { stepsEl.hidden = true; } else {
-      stepsEl.hidden = false;
-      stepsEl.innerHTML = '<div class="od-rx__rail">' + T.steps.map(function (s, i) { return '<span class="' + (i <= idx ? 'is-on' : '') + '"></span>'; }).join('') + '</div><div class="od-rx__labels">' + T.steps.map(function (s, i) { return '<span class="' + (i === idx ? 'is-cur' : '') + '">' + esc(s) + '</span>'; }).join('') + '</div>';
+    var idx = { orders: 0, pieces: 1, review: 2, done: 3 }[S.step];
+    var bits = [];
+    if (S.order) bits.push(fmt(T.orderOf, { n: S.order.name }));
+    if (idx < 3) bits.push(fmt(T.stepOf, { i: idx + 1 }));
+    subEl.textContent = bits.join(' · ');
+    if (S.step === 'done') { stepsEl.hidden = true; return; }
+    stepsEl.hidden = false;
+    if (!stepsEl.firstChild) {
+      stepsEl.innerHTML = '<div class="od-rx__rail">' + T.steps.map(function (s) { return '<div class="od-rx__railstep"><span></span><em>' + esc(s) + '</em></div>'; }).join('') + '</div>';
     }
-    if (S.step === 'exchange' && S.cur) {
-      var it = item(S.cur);
-      ctxEl.hidden = false;
-      ctxEl.innerHTML = '<div class="od-rx__ctxin">' + (it.image ? '<img src="' + esc(img(it.image, 120)) + '" alt="">' : '<span class="od-rx__ph"></span>') + '<div><b>' + esc(fmt(T.exchanging, { n: it.name })) + '</b><span>' + esc(fmt(T.exchangingSub, { p: sar(it.paid) })) + '</span></div></div>';
-    } else { ctxEl.hidden = true; ctxEl.innerHTML = ''; }
+    stepsEl.querySelectorAll('.od-rx__railstep').forEach(function (el, i) { el.classList.toggle('is-on', i <= idx); el.classList.toggle('is-cur', i === idx); });
   }
 
-  function item(fli) { return (S.order.items || []).filter(function (i) { return i.fli === fli; })[0]; }
-
-  function go(step) { S.step = step; render(); window.scrollTo(0, 0); }
-
-  function render() {
-    bar();
-    view.className = S.step === 'exchange' ? '' : 'od-rx__narrow';
-    if (S.step === 'orders') return renderOrders();
-    if (S.step === 'pieces') return renderPieces();
-    if (S.step === 'exchange') return renderExchange();
-    if (S.step === 'review') return renderReview();
-    if (S.step === 'done') return renderDone();
+  /* ---------- view switch with a soft fade ---------- */
+  function show(html, after) {
+    var box = document.createElement('div');
+    box.className = 'od-rx-v';
+    box.innerHTML = html;
+    view.innerHTML = '';
+    view.appendChild(box);
+    if (after) after(box);
+    var top = root.getBoundingClientRect().top + window.pageYOffset;
+    if (window.pageYOffset > top + 4) window.scrollTo({ top: top, behavior: 'smooth' });
   }
+  function go(step) { S.step = step; bar(); ({ orders: renderOrders, pieces: renderPieces, review: renderReview, done: renderDone })[step](); }
 
-  // ----- step 1: orders -----
+  /* ---------- step 1: orders ---------- */
   function loadOrders() {
     api('/orders').then(function (j) {
-      if (j.error) { view.innerHTML = errBox(j.error); return; }
+      if (j.error) { show('<p class="od-rx__err" role="alert">' + esc(errText(j.error)) + '</p>'); return; }
       S.orders = j.orders || [];
       var want = new URLSearchParams(location.search).get('order');
       if (want) { var o = S.orders.filter(function (x) { return x.name.replace('#', '') === want.replace('#', '') && x.open; })[0]; if (o) { S.order = o; return go('pieces'); } }
-      render();
+      go('orders');
     });
   }
   function renderOrders() {
-    var list = S.orders || [];
-    var h = '<h2 class="od-rx__h2">' + esc(T.pickOrder) + '</h2><p class="od-rx__p">' + esc(T.pickOrderSub) + '</p>';
+    var list = (S.orders || []).slice().sort(function (a, b) { return (b.open ? 1 : 0) - (a.open ? 1 : 0); });
+    var h = '<h2 class="od-rx__h2">' + esc(T.pickOrder) + '</h2><p class="od-rx__p od-rx__p--mut">' + esc(T.pickOrderSub) + '</p>';
     if (!list.length) h += '<p class="od-rx__p">' + esc(T.noOrders) + '</p>';
-    list.slice().sort(function (a, b) { return (b.open ? 1 : 0) - (a.open ? 1 : 0); }).forEach(function (o) {
-      var first = (o.items || [])[0];
+    list.forEach(function (o) {
+      var items = o.items || [], n = items.length;
       var st = o.open ? fmt(T.until, { d: date(o.until) }) : (o.why === 'not_shipped' ? T.notShipped : o.why === 'nothing_left' ? T.nothingLeft : T.closed);
-      h += '<div class="od-rx__card' + (o.open ? '' : ' is-off') + '">' + (first && first.image ? '<img class="od-rx__thumb" src="' + esc(img(first.image, 160)) + '" alt="">' : '<span class="od-rx__thumb od-rx__ph"></span>') +
-        '<div class="od-rx__cardtx"><b>' + esc(o.name) + '</b> · ' + esc(date(o.date)) + '<span>' + (o.items && o.items.length ? o.items.length + (RTL ? ' قطع · ' : (o.items.length === 1 ? ' piece · ' : ' pieces · ')) : '') + esc(st) + '</span></div>' +
-        (o.open ? '<button type="button" class="od-rx__btn od-rx__btn--sm" data-rx-order="' + esc(o.id) + '">' + esc(T.select) + '</button>' : '') + '</div>';
+      var pics = items.slice(0, 3).map(function (it) { return thumb(it.image, 'od-rx__ostack-i', 120); }).join('');
+      h += '<button type="button" class="od-rx__order' + (o.open ? '' : ' is-off') + '"' + (o.open ? ' data-rx-order="' + esc(o.id) + '"' : ' disabled') + '>' +
+        '<span class="od-rx__ostack">' + (pics || '<span class="od-rx__ostack-i od-rx__ph"></span>') + '</span>' +
+        '<span class="od-rx__otx"><b>' + esc(fmt(T.orderOf, { n: o.name })) + '</b><span>' + esc(date(o.date, true)) + (n ? ' · ' + esc(n === 1 ? T.piece : fmt(T.pieces_n, { n: n })) : '') + '</span><em class="' + (o.open ? 'is-ok' : '') + '">' + esc(st) + '</em></span>' +
+        (o.open ? '<svg class="od-rx__chev" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '') + '</button>';
     });
-    view.innerHTML = h;
-    view.querySelectorAll('[data-rx-order]').forEach(function (b) { b.onclick = function () { S.order = S.orders.filter(function (o) { return o.id === b.getAttribute('data-rx-order'); })[0]; S.ch = {}; go('pieces'); }; });
+    show(h, function (box) {
+      box.querySelectorAll('[data-rx-order]').forEach(function (b) { b.onclick = function () { S.order = S.orders.filter(function (o) { return o.id === b.getAttribute('data-rx-order'); })[0]; S.ch = {}; go('pieces'); }; });
+    });
   }
 
-  // ----- step 2: pieces -----
-  function renderPieces(msg) {
-    var h = '<h2 class="od-rx__h2">' + esc(T.pieces) + '</h2><p class="od-rx__p">' + esc(T.piecesSub) + '</p>';
+  /* ---------- step 2: pieces ---------- */
+  function renderPieces() {
+    var h = '<h2 class="od-rx__h2">' + esc(T.pieces) + '</h2><p class="od-rx__p od-rx__p--mut">' + esc(T.piecesSub) + '</p>';
     S.order.items.forEach(function (it) {
-      var c = S.ch[it.fli] || { action: 'keep' };
-      h += '<div class="od-rx__piece"><div class="od-rx__card od-rx__card--flat">' + (it.image ? '<img class="od-rx__thumb" src="' + esc(img(it.image, 160)) + '" alt="">' : '<span class="od-rx__thumb od-rx__ph"></span>') +
-        '<div class="od-rx__cardtx"><small>' + esc(it.vendor) + '</small><b>' + esc(it.title) + '</b><span>' + esc(optText(it.options)) + ' · ' + esc(fmt(T.paid, { p: sar(it.paid) })) + '</span></div></div>' +
-        '<div class="od-rx__seg" role="group">' + ['keep', 'return'].concat(it.exchangeable ? ['exchange'] : []).map(function (a) { return '<button type="button" data-rx-act="' + a + '" data-rx-fli="' + esc(it.fli) + '" class="' + (c.action === a ? 'is-on' : '') + '" aria-pressed="' + (c.action === a) + '">' + esc(a === 'keep' ? T.keep : a === 'return' ? T.ret : T.exch) + '</button>'; }).join('') + '</div>';
-      if (c.action === 'return') {
-        h += '<div class="od-rx__more"><label class="od-rx__lbl">' + esc(T.reason) + '<select data-rx-reason="' + esc(it.fli) + '"><option value="">-</option>' + Object.keys(T.reasons).map(function (k) { return '<option value="' + k + '"' + (c.reason === k ? ' selected' : '') + '>' + esc(T.reasons[k]) + '</option>'; }).join('') + '</select></label>' +
-          '<label class="od-rx__lbl">' + esc(T.note) + '<textarea rows="2" maxlength="300" data-rx-note="' + esc(it.fli) + '">' + esc(c.note || '') + '</textarea></label></div>';
-      }
-      if (c.action === 'exchange') {
-        h += '<div class="od-rx__more">' + (c.pick ? '<div class="od-rx__picked">' + (c.pick.image ? '<img src="' + esc(img(c.pick.image, 120)) + '" alt="">' : '') + '<div><small>' + esc(T.youGet) + '</small><b>' + esc(c.pick.vendor + ' · ' + c.pick.title) + '</b><span>' + esc(c.pick.variantTitle) + ' · ' + esc(diffLabel(c.pick.price - it.paid)) + '</span></div><button type="button" class="od-rx__link" data-rx-pick="' + esc(it.fli) + '">' + esc(T.change) + '</button></div>' :
-          '<button type="button" class="od-rx__btn od-rx__btn--line" data-rx-pick="' + esc(it.fli) + '">' + esc(T.choose) + '</button>') +
-          '<label class="od-rx__lbl">' + esc(T.reason) + '<select data-rx-reason="' + esc(it.fli) + '"><option value="">-</option>' + Object.keys(T.reasons).map(function (k) { return '<option value="' + k + '"' + (c.reason === k ? ' selected' : '') + '>' + esc(T.reasons[k]) + '</option>'; }).join('') + '</select></label></div>';
-      }
-      h += '</div>';
+      var c = S.ch[it.fli] || (S.ch[it.fli] = { action: 'keep' });
+      var acts = ['keep', 'return'].concat(it.exchangeable ? ['exchange'] : []);
+      h += '<div class="od-rx__piece" data-rx-piece="' + esc(it.fli) + '">' +
+        '<div class="od-rx__pc">' + thumb(it.image, 'od-rx__thumb') + '<div class="od-rx__pctx"><small>' + esc(it.vendor) + '</small><b>' + esc(it.title) + '</b><span>' + esc(optText(it.options)) + '</span><span>' + rial(it.paid) + '</span></div></div>' +
+        '<div class="od-rx__seg" role="radiogroup">' + acts.map(function (a) { return '<button type="button" role="radio" data-rx-act="' + a + '" aria-checked="' + (c.action === a) + '" class="' + (c.action === a ? 'is-on' : '') + '">' + esc(a === 'keep' ? T.keep : a === 'return' ? T.ret : T.exch) + '</button>'; }).join('') + '</div>' +
+        '<div class="od-rx__more' + (c.action !== 'keep' ? ' is-open' : '') + '"><div class="od-rx__morein" data-rx-more></div></div></div>';
     });
-    h += (msg ? '<p class="od-rx__err" role="alert">' + esc(msg) + '</p>' : '') + '<div class="od-rx__actions"><button type="button" class="od-rx__btn" data-rx-next>' + esc(T.cont) + '</button></div>';
-    view.innerHTML = h;
-    view.querySelectorAll('[data-rx-act]').forEach(function (b) { b.onclick = function () { var f = b.getAttribute('data-rx-fli'); var c = S.ch[f] || {}; c.action = b.getAttribute('data-rx-act'); S.ch[f] = c; renderPieces(); }; });
-    view.querySelectorAll('[data-rx-reason]').forEach(function (s) { s.onchange = function () { S.ch[s.getAttribute('data-rx-reason')].reason = s.value; }; });
-    view.querySelectorAll('[data-rx-note]').forEach(function (s) { s.oninput = function () { S.ch[s.getAttribute('data-rx-note')].note = s.value; }; });
-    view.querySelectorAll('[data-rx-pick]').forEach(function (b) { b.onclick = function () { S.cur = b.getAttribute('data-rx-pick'); S.pdp = null; go('exchange'); loadPdp(); }; });
-    view.querySelector('[data-rx-next]').onclick = function () {
-      var acts = Object.keys(S.ch).filter(function (f) { return S.ch[f].action !== 'keep'; });
-      if (!acts.length) return renderPieces(T.needOne);
-      if (acts.some(function (f) { return !S.ch[f].reason; })) return renderPieces(T.needReason);
-      if (acts.some(function (f) { return S.ch[f].action === 'exchange' && !S.ch[f].pick; })) return renderPieces(T.needPick);
-      go('review');
-    };
-  }
-  function diffLabel(d) { d = Math.round(d * 100) / 100; return d > 0 ? fmt(T.toPay, { p: sar0(d) }) : d < 0 ? fmt(T.back, { p: sar0(d) }) : T.same; }
-
-  // ----- step 3: exchange picker (product page look) -----
-  function loadPdp(pid) {
-    var it = item(S.cur);
-    view.innerHTML = '<div class="od-rx-pdp"><div class="od-skel" style="aspect-ratio:3/4"></div><div><span class="od-skel" style="display:block;height:24px;margin-bottom:12px"></span><span class="od-skel" style="display:block;height:120px"></span></div></div>';
-    api('/product?order=' + encodeURIComponent(S.order.id) + '&line=' + encodeURIComponent(S.cur)).then(function (j) {
-      if (j.error) { view.innerHTML = errBox(j.error); return; }
-      S.pdp = j.product; S.pdpSame = true; S.similar = [];
-      var p = S.pdp, colOpt = (p.options || []).filter(function (o) { return isColour(o.name); })[0];
-      var av = p.variants.filter(function (v) { return v.available && v.id !== it.variantId; });
-      S.pdpSel = {};
-      var cur = (it.options || []).filter(function (o) { return colOpt && o.name === colOpt.name; })[0];
-      if (colOpt) {
-        var colsAv = colOpt.values.filter(function (c) { return av.some(function (v) { return val(v, colOpt.name) === c; }); });
-        S.pdpSel.color = j.same && cur && colsAv.indexOf(cur.value) > -1 ? cur.value : colsAv[0];
-      }
-      renderExchange();
+    h += '<div class="od-rx__actions"><p class="od-rx__err" role="alert" data-rx-msg></p><button type="button" class="od-rx__btn" data-rx-next>' + esc(T.reviewBtn) + '</button></div>';
+    show(h, function (box) {
+      box.querySelectorAll('[data-rx-piece]').forEach(function (p) { fillMore(p); bindPiece(p); });
+      box.querySelector('[data-rx-next]').onclick = next;
     });
   }
-  function val(v, name) { var o = (v.options || []).filter(function (x) { return x.name === name; })[0]; return o ? o.value : null; }
-
-  function renderExchange() {
-    var it = item(S.cur), p = S.pdp;
-    if (!p) return;
-    var colOpt = (p.options || []).filter(function (o) { return isColour(o.name); })[0];
-    var sizeOpt = (p.options || []).filter(function (o) { return !isColour(o.name) && !(o.values.length === 1 && o.values[0] === 'Default Title'); })[0];
-    var currentVariant = S.pdpSame ? (it.options || []) : [];
-    var av = p.variants.filter(function (v) {
-      if (!v.available) return false;
-      if (S.pdpSame && currentVariant.length && currentVariant.every(function (o) { return val(v, o.name) === o.value; })) return false;
-      return true;
-    });
-    var cols = colOpt ? colOpt.values.filter(function (c) { return av.some(function (v) { return val(v, colOpt.name) === c; }); }) : [];
-    if (colOpt && cols.indexOf(S.pdpSel.color) < 0) S.pdpSel.color = cols[0];
-    var inCol = av.filter(function (v) { return !colOpt || val(v, colOpt.name) === S.pdpSel.color; });
-    var sizes = sizeOpt ? sizeOpt.values.filter(function (s) { return inCol.some(function (v) { return val(v, sizeOpt.name) === s; }); }) : [];
-    if (sizeOpt && sizes.indexOf(S.pdpSel.size) < 0) S.pdpSel.size = null;
-    if (sizeOpt && sizes.length === 1) S.pdpSel.size = sizes[0];
-    var chosen = inCol.filter(function (v) { return !sizeOpt || val(v, sizeOpt.name) === S.pdpSel.size; })[0];
-    if (sizeOpt && !S.pdpSel.size) chosen = null;
-    var show = chosen || inCol[0] || av[0] || p.variants[0];
-    var price = show ? show.price : 0, d = Math.round((price - it.paid) * 100) / 100;
-
-    // gallery: photos of the chosen colour first
-    var colourAlt = null;
-    if (show && show.media) { var m0 = p.media.filter(function (m) { return m.id === show.media; })[0]; colourAlt = m0 ? m0.alt : null; }
-    var gal = p.media.filter(function (m) { return colourAlt && m.alt === colourAlt; });
-    if (!gal.length) gal = p.media.slice();
-    var mainIdx = S.galIdx && S.galIdx < gal.length ? S.galIdx : 0;
-
-    var h = '<div class="od-rx-pdp">';
-    h += '<div class="od-rx-gal"><div class="od-rx-gal__thumbs">' + gal.map(function (m, i) { return '<button type="button" class="' + (i === mainIdx ? 'is-on' : '') + '" data-rx-gal="' + i + '"><img src="' + esc(img(m.url, 160)) + '" alt=""></button>'; }).join('') + '</div>' +
-      '<div class="od-rx-gal__main">' + (gal[mainIdx] ? '<img src="' + esc(img(gal[mainIdx].url, 1000)) + '" alt="' + esc(gal[mainIdx].alt) + '">' : '<span class="od-rx__ph"></span>') + '</div></div>';
-    h += '<div class="_ProductDetails_1fx6h_36 od-rx-det"><div class="undefined _Grid_1fx6h_59"><div>' +
-      '<div class="_ProductBrand_1fx6h_141"><h2>' + esc(p.vendor) + '</h2></div>' +
-      '<div class="_ProductTitle_1fx6h_156"><h1>' + esc(p.title) + '</h1></div>' +
-      '<div class="_ProductPrice_1fx6h_203"><p><span>' + rial(price) + '</span>' + (show && show.compare && show.compare > price ? ' <span class="_strikeThrough_1tn6c_30" style="text-decoration:line-through;opacity:.6;margin-inline-start:8px">' + rial(show.compare) + '</span>' : '') + '</p>' +
-      '<span class="od-rx__diff">' + esc(diffLabel(d)) + '</span></div></div>';
-    if (!av.length) {
-      h += '<p class="od-rx__note">' + esc(T.noStock) + '</p>';
+  function fillMore(p) {
+    var fli = p.getAttribute('data-rx-piece'), it = item(fli), c = S.ch[fli];
+    var inner = p.querySelector('[data-rx-more]');
+    if (c.action === 'keep') return;
+    var h = '<p class="od-rx__lbl">' + esc(T.why) + '</p><div class="od-rx__chips">' + REASON_ORDER.map(function (k) { return '<button type="button" class="od-rx__chip' + (c.reason === k ? ' is-on' : '') + '" data-rx-reason="' + k + '" aria-pressed="' + (c.reason === k) + '">' + esc(T.reasons[k]) + '</button>'; }).join('') + '</div>';
+    if (c.action === 'exchange') {
+      if (c.pick) {
+        var d = diff(c.pick.price - it.paid);
+        h += '<div class="od-rx__picked">' + thumb(c.pick.image, 'od-rx__picked-i', 120) + '<div><small>' + esc(T.newPiece) + '</small><b>' + esc(c.pick.variantTitle) + '</b><span>' + esc(d > 0 ? fmt(T.toPay, { p: sar(d) }) : d < 0 ? fmt(T.back, { p: sar(-d) }) : T.same) + '</span></div><button type="button" class="od-rx__link" data-rx-pick>' + esc(T.edit) + '</button></div>';
+      } else {
+        h += '<button type="button" class="od-rx__btn od-rx__btn--line" data-rx-pick>' + esc(T.choose) + '</button>';
+      }
     } else {
-      if (colOpt) {
-        h += '<div class="_ColorSection_1fx6h_79"><div class="_Title_1fx6h_88"><h3>' + esc(T.color) + ':<span>' + esc(S.pdpSel.color || '') + '</span></h3></div><div class="_ColorList_1fx6h_79">' +
-          cols.map(function (c) { return '<label title="' + esc(c) + '" class="_colorButton_a8uha_30 _colorsCircle_1fx6h_542" data-rx-col="' + esc(c) + '" role="button" tabindex="0"><div class="' + (c === S.pdpSel.color ? '_selected_a8uha_45' : 'undefined') + '"><span class="_circle_a8uha_38" style="background:' + esc(swatch(c)) + '"></span></div></label>'; }).join('') + '</div></div>';
-      }
-      if (sizeOpt) {
-        h += '<div class="_SizeSection_1fx6h_113"><div class="_Title_1fx6h_88"><h3>' + esc(T.size) + ':<span>' + esc(S.pdpSel.size || '') + '</span></h3></div><div class="_SizeList_1fx6h_113">' +
-          sizes.map(function (s) { return '<label class="_SizeButton_j1gah_30" data-rx-size="' + esc(s) + '" role="button" tabindex="0"><div class="_wrapper_j1gah_59 ' + (s === S.pdpSel.size ? '_selected_j1gah_66' : '') + '"><span class="_square_j1gah_39">' + esc(s) + '</span></div></label>'; }).join('') + '</div></div>';
-      }
-      h += '<div class="_ProductWeight_1fx6h_172"><p>' + esc(T.onlyStock) + '</p></div>';
-      h += '<div class="_CartSection_1fx6h_74"><div class="_WishlsitAndCart_1fx6h_74"><button type="button" class="_btn_1f12h_30 od-rx-go" data-rx-take' + (chosen ? '' : ' disabled') + '>' + esc(chosen ? T.exchangeThis : T.selectSize) + '</button></div></div>';
-      h += '<p class="od-rx__note">' + esc(d > 0 ? fmt(T.payNote, { p: sar0(d) }) : d < 0 ? fmt(T.backNote, { p: sar0(d) }) : T.sameNote) + '</p>';
+      h += '<textarea class="od-rx__ta" rows="2" maxlength="300" placeholder="' + esc(T.note) + '" data-rx-note>' + esc(c.note || '') + '</textarea>';
     }
-    h += '</div></div></div>';
-    view.innerHTML = h;
-    view.querySelectorAll('[data-rx-gal]').forEach(function (b) { b.onclick = function () { S.galIdx = +b.getAttribute('data-rx-gal'); renderExchange(); }; });
-    view.querySelectorAll('[data-rx-col]').forEach(function (b) { b.onclick = function () { S.pdpSel.color = b.getAttribute('data-rx-col'); S.pdpSel.size = null; S.galIdx = 0; renderExchange(); }; });
-    view.querySelectorAll('[data-rx-size]').forEach(function (b) { b.onclick = function () { S.pdpSel.size = b.getAttribute('data-rx-size'); renderExchange(); }; });
-    var take = view.querySelector('[data-rx-take]');
-    if (take) take.onclick = function () {
-      if (!chosen) return;
-      var c = S.ch[S.cur] || { action: 'exchange' };
-      c.action = 'exchange';
-      c.pick = { product: p.id, variant: chosen.id, title: p.title, vendor: p.vendor, variantTitle: optText(chosen.options), price: chosen.price, image: (gal[0] || {}).url || null };
-      S.ch[S.cur] = c;
-      go('pieces');
-    };
+    inner.innerHTML = h;
   }
-  function simCard(s) {
-    return '<button type="button" class="od-rx-sim__card' + (s.self ? ' is-self' : '') + '" data-rx-sim="' + esc(s.id) + '">' + (s.image ? '<img src="' + esc(img(s.image, 500)) + '" alt="">' : '<span class="od-rx__ph"></span>') +
-      '<small>' + esc(s.vendor) + '</small><b>' + esc(s.title) + '</b><span class="od-rx-sim__price">' + esc(sar(s.price)) + '</span><span class="od-rx-sim__diff">' + esc(s.self ? (RTL ? 'القطعة نفسها' : 'Same piece') : diffLabel(s.diff)) + '</span></button>';
+  function bindPiece(p) {
+    var fli = p.getAttribute('data-rx-piece');
+    p.addEventListener('click', function (e) {
+      var c = S.ch[fli], b;
+      if ((b = e.target.closest('[data-rx-act]'))) {
+        var a = b.getAttribute('data-rx-act');
+        if (a === c.action) return;
+        c.action = a;
+        p.querySelectorAll('[data-rx-act]').forEach(function (x) { var on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-checked', on); });
+        var more = p.querySelector('.od-rx__more');
+        if (a === 'keep') { more.classList.remove('is-open'); }
+        else { fillMore(p); requestAnimationFrame(function () { more.classList.add('is-open'); }); }
+        msg('');
+        return;
+      }
+      if ((b = e.target.closest('[data-rx-reason]'))) {
+        c.reason = b.getAttribute('data-rx-reason');
+        p.querySelectorAll('[data-rx-reason]').forEach(function (x) { var on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
+        msg('');
+        return;
+      }
+      if (e.target.closest('[data-rx-pick]')) { openDrawer(fli); }
+    });
+    p.addEventListener('input', function (e) { if (e.target.hasAttribute('data-rx-note')) S.ch[fli].note = e.target.value; });
+  }
+  function msg(t) { var m = view.querySelector('[data-rx-msg]'); if (m) m.textContent = t; }
+  function next() {
+    var acts = Object.keys(S.ch).filter(function (f) { return S.ch[f].action !== 'keep'; });
+    var bad = function (f, t) { msg(t); var el = view.querySelector('[data-rx-piece="' + f + '"]'); if (el) { el.classList.remove('is-shake'); void el.offsetWidth; el.classList.add('is-shake'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
+    if (!acts.length) return msg(T.needOne);
+    var f1 = acts.filter(function (f) { return !S.ch[f].reason; })[0];
+    if (f1) return bad(f1, T.needReason);
+    var f2 = acts.filter(function (f) { return S.ch[f].action === 'exchange' && !S.ch[f].pick; })[0];
+    if (f2) return bad(f2, T.needPick);
+    go('review');
+  }
+  function refreshPiece(fli) { var p = view.querySelector('[data-rx-piece="' + fli + '"]'); if (p) fillMore(p); msg(''); }
+
+  /* ---------- exchange drawer ---------- */
+  var drw, shade, lastFocus;
+  function buildDrawer() {
+    if (drw) return;
+    shade = document.createElement('div'); shade.className = 'od-rx-shade';
+    drw = document.createElement('aside'); drw.className = 'od-rx-drw'; drw.setAttribute('role', 'dialog'); drw.setAttribute('aria-modal', 'true'); drw.setAttribute('aria-labelledby', 'od-rx-drw-t');
+    drw.innerHTML = '<div class="od-rx-drw__head"><div><small>' + esc(T.drwEyebrow) + '</small><h2 id="od-rx-drw-t">' + esc(T.drwTitle) + '</h2></div><button type="button" class="od-rx__icon" data-rx-x aria-label="' + esc(T.close) + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div><div class="od-rx-drw__body" data-rx-db></div><div class="od-rx-drw__foot" data-rx-df></div>';
+    root.appendChild(shade); root.appendChild(drw);
+    shade.onclick = closeDrawer;
+    drw.querySelector('[data-rx-x]').onclick = closeDrawer;
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && drw.classList.contains('is-open')) closeDrawer(); });
+    drw.addEventListener('click', onDrawerClick);
+  }
+  function openDrawer(fli) {
+    buildDrawer();
+    lastFocus = document.activeElement;
+    S.cur = fli; S.pdp = null; S.sel = {}; S.gal = 0;
+    var it = item(fli);
+    var body = drw.querySelector('[data-rx-db]');
+    body.innerHTML = '<p class="od-rx-drw__for">' + esc(fmt(T.drwFor, { v: optText(it.options), p: sar(it.paid) })) + '</p><span class="od-skel od-rx-drw__sk1"></span><span class="od-skel od-rx-drw__sk2"></span><span class="od-skel od-rx-drw__sk3"></span>';
+    drw.querySelector('[data-rx-df]').innerHTML = '';
+    document.documentElement.classList.add('od-rx-lock');
+    requestAnimationFrame(function () { shade.classList.add('is-open'); drw.classList.add('is-open'); drw.querySelector('[data-rx-x]').focus({ preventScroll: true }); });
+    var prev = S.ch[fli] && S.ch[fli].pick;
+    api('/product?order=' + encodeURIComponent(S.order.id) + '&line=' + encodeURIComponent(fli)).then(function (j) {
+      if (S.cur !== fli) return;
+      if (j.error) { body.innerHTML = '<p class="od-rx__err" role="alert">' + esc(errText(j.error)) + '</p>'; return; }
+      S.pdp = j.product;
+      var colOpt = colourOpt();
+      if (prev) { (prev.options || []).forEach(function (o) { if (colOpt && o.name === colOpt.name) S.sel.color = o.value; else S.sel.size = o.value; }); }
+      else if (colOpt) { var cur = (it.options || []).filter(function (o) { return o.name === colOpt.name; })[0]; if (cur) S.sel.color = cur.value; }
+      paintDrawer(true);
+    });
+  }
+  function closeDrawer() {
+    if (!drw) return;
+    drw.classList.remove('is-open'); shade.classList.remove('is-open');
+    document.documentElement.classList.remove('od-rx-lock');
+    S.cur = null;
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  }
+  function colourOpt() { return (S.pdp.options || []).filter(function (o) { return isColour(o.name); })[0]; }
+  function sizeOpt() { return (S.pdp.options || []).filter(function (o) { return !isColour(o.name) && !(o.values.length === 1 && o.values[0] === 'Default Title'); })[0]; }
+  function val(v, name) { var o = (v.options || []).filter(function (x) { return x.name === name; })[0]; return o ? o.value : null; }
+  function state() {
+    var it = item(S.cur), p = S.pdp, colOpt = colourOpt(), szOpt = sizeOpt(), mine = it.options || [];
+    var av = p.variants.filter(function (v) { return v.available && !(mine.length && mine.every(function (o) { return val(v, o.name) === o.value; })); });
+    var cols = colOpt ? colOpt.values.filter(function (c) { return av.some(function (v) { return val(v, colOpt.name) === c; }); }) : [];
+    if (colOpt && cols.indexOf(S.sel.color) < 0) S.sel.color = cols[0];
+    var inCol = av.filter(function (v) { return !colOpt || val(v, colOpt.name) === S.sel.color; });
+    var sizes = szOpt ? szOpt.values.filter(function (s) { return inCol.some(function (v) { return val(v, szOpt.name) === s; }); }) : [];
+    if (szOpt && sizes.indexOf(S.sel.size) < 0) S.sel.size = null;
+    if (szOpt && sizes.length === 1) S.sel.size = sizes[0];
+    var chosen = szOpt ? (S.sel.size ? inCol.filter(function (v) { return val(v, szOpt.name) === S.sel.size; })[0] : null) : inCol[0];
+    var showV = chosen || inCol[0] || av[0] || p.variants[0];
+    var alt = null;
+    if (showV && showV.media) { var m0 = p.media.filter(function (m) { return m.id === showV.media; })[0]; alt = m0 ? m0.alt : null; }
+    var gal = p.media.filter(function (m) { return alt && m.alt === alt; });
+    if (!gal.length) gal = p.media.slice();
+    return { it: it, p: p, colOpt: colOpt, szOpt: szOpt, av: av, cols: cols, sizes: sizes, chosen: chosen, showV: showV, gal: gal };
+  }
+  function paintDrawer(first) {
+    var z = state(), it = z.it, p = z.p, body = drw.querySelector('[data-rx-db]'), foot = drw.querySelector('[data-rx-df]');
+    var price = z.showV ? z.showV.price : 0, d = diff(price - it.paid);
+    var keepScroll = body.scrollTop;
+    var h = '<p class="od-rx-drw__for">' + esc(fmt(T.drwFor, { v: optText(it.options), p: sar(it.paid) })) + '</p>';
+    h += '<div class="od-rx-drw__gal">' + (z.gal.length ? z.gal.map(function (m) { return '<img src="' + esc(img(m.url, 700)) + '" alt="' + esc(m.alt || '') + '">'; }).join('') : '<span class="od-rx__ph"></span>') + '</div>';
+    h += '<div class="_ProductDetails_1fx6h_36 od-rx-det"><div class="_ProductBrand_1fx6h_141"><h2>' + esc(p.vendor) + '</h2></div><div class="_ProductTitle_1fx6h_156"><h1>' + esc(p.title) + '</h1></div>' +
+      '<div class="_ProductPrice_1fx6h_203"><p><span>' + rial(price) + '</span>' + (z.showV && z.showV.compare && z.showV.compare > price ? ' <span class="od-rx-det__was">' + rial(z.showV.compare) + '</span>' : '') + '</p></div>';
+    if (!z.av.length) {
+      h += '<p class="od-rx__note">' + esc(T.noStock) + '</p></div>';
+      body.innerHTML = h; foot.innerHTML = ''; return;
+    }
+    if (z.colOpt) {
+      h += '<div class="_ColorSection_1fx6h_79"><div class="_Title_1fx6h_88"><h3>' + esc(T.color) + ': <span>' + esc(S.sel.color || '') + '</span></h3></div><div class="_ColorList_1fx6h_79">' +
+        z.cols.map(function (c) { return '<button type="button" title="' + esc(c) + '" aria-label="' + esc(c) + '" aria-pressed="' + (c === S.sel.color) + '" class="_colorButton_a8uha_30 _colorsCircle_1fx6h_542 od-rx-sw" data-rx-col="' + esc(c) + '"><div class="' + (c === S.sel.color ? '_selected_a8uha_45' : '') + '"><span class="_circle_a8uha_38" style="background:' + esc(swatch(c)) + '"></span></div></button>'; }).join('') + '</div></div>';
+    }
+    if (z.szOpt) {
+      h += '<div class="_SizeSection_1fx6h_113"><div class="_Title_1fx6h_88"><h3>' + esc(T.size) + ': <span>' + esc(S.sel.size || '') + '</span></h3></div><div class="_SizeList_1fx6h_113">' +
+        z.sizes.map(function (s) { return '<button type="button" class="_SizeButton_j1gah_30 od-rx-sz" aria-pressed="' + (s === S.sel.size) + '" data-rx-size="' + esc(s) + '"><div class="_wrapper_j1gah_59 ' + (s === S.sel.size ? '_selected_j1gah_66' : '') + '"><span class="_square_j1gah_39">' + esc(s) + '</span></div></button>'; }).join('') + '</div></div>';
+    }
+    h += '<p class="od-rx-drw__hint">' + esc(T.onlyStock) + '</p></div>';
+    body.innerHTML = h;
+    if (!first) body.scrollTop = keepScroll;
+    foot.innerHTML = '<button type="button" class="od-rx__btn od-rx__btn--full" data-rx-take' + (z.chosen ? '' : ' disabled') + '>' + esc(z.chosen ? T.confirm : T.selectSize) + '</button>' +
+      '<p class="od-rx-drw__note">' + esc(d > 0 ? fmt(T.payNote, { p: sar(d) }) : d < 0 ? fmt(T.backNote, { p: sar(-d) }) : T.sameNote) + '</p>';
+    S._z = z;
+  }
+  function onDrawerClick(e) {
+    var b;
+    if (!S.pdp) return;
+    if ((b = e.target.closest('[data-rx-col]'))) { var c = b.getAttribute('data-rx-col'); if (c !== S.sel.color) { S.sel.color = c; S.sel.size = null; paintDrawer(); drw.querySelector('.od-rx-drw__gal').scrollLeft = 0; } return; }
+    if ((b = e.target.closest('[data-rx-size]'))) { S.sel.size = b.getAttribute('data-rx-size'); paintDrawer(); return; }
+    if (e.target.closest('[data-rx-take]')) {
+      var z = S._z; if (!z || !z.chosen) return;
+      var fli = S.cur, ch = S.ch[fli];
+      ch.action = 'exchange';
+      ch.pick = { product: z.p.id, variant: z.chosen.id, title: z.p.title, vendor: z.p.vendor, options: z.chosen.options, variantTitle: optText(z.chosen.options), price: z.chosen.price, image: (z.gal[0] || {}).url || null };
+      closeDrawer();
+      setTimeout(function () { refreshPiece(fli); }, 120);
+    }
   }
 
-  // ----- step 4: review -----
-  function renderReview(msg) {
+  /* ---------- step 3: review ---------- */
+  function renderReview(err) {
     var acts = S.order.items.filter(function (i) { return S.ch[i.fli] && S.ch[i.fli].action !== 'keep'; });
-    var net = 0, anyEx = false;
+    var net = 0;
     var h = '<h2 class="od-rx__h2">' + esc(T.review) + '</h2>';
     acts.forEach(function (it) {
       var c = S.ch[it.fli];
-      h += '<div class="od-rx__rev"><div class="od-rx__card od-rx__card--flat">' + (it.image ? '<img class="od-rx__thumb" src="' + esc(img(it.image, 160)) + '" alt="">' : '') + '<div class="od-rx__cardtx"><small>' + esc(T.sendBack) + ' · ' + esc(T.reasons[c.reason] || '') + '</small><b>' + esc(it.title) + '</b><span>' + esc(optText(it.options)) + ' · ' + esc(sar(it.paid)) + '</span></div></div>';
+      h += '<div class="od-rx__rev"><div class="od-rx__pc">' + thumb(it.image, 'od-rx__thumb od-rx__thumb--s') + '<div class="od-rx__pctx"><small>' + esc(T.returning) + ' · ' + esc(T.reasons[c.reason] || '') + '</small><b>' + esc(it.title) + '</b><span>' + esc(optText(it.options)) + '</span></div></div>';
       if (c.action === 'exchange') {
-        var d = c.pick.price - it.paid; net += d; anyEx = true;
-        h += '<div class="od-rx__card od-rx__card--flat od-rx__card--in">' + (c.pick.image ? '<img class="od-rx__thumb" src="' + esc(img(c.pick.image, 160)) + '" alt="">' : '') + '<div class="od-rx__cardtx"><small>' + esc(T.receive) + '</small><b>' + esc(c.pick.vendor + ' · ' + c.pick.title) + '</b><span>' + esc(c.pick.variantTitle) + ' · ' + esc(diffLabel(d)) + '</span></div></div>';
+        var d = diff(c.pick.price - it.paid); net += d;
+        h += '<div class="od-rx__pc od-rx__pc--in">' + thumb(c.pick.image, 'od-rx__thumb od-rx__thumb--s') + '<div class="od-rx__pctx"><small>' + esc(T.inExchange) + '</small><b>' + esc(c.pick.title) + '</b><span>' + esc(c.pick.variantTitle) + '</span></div></div>';
       } else net -= it.paid;
       h += '</div>';
     });
     var pay = net > 0 ? net : 0, refund = net < 0 ? -net : 0;
-    h += '<div class="od-rx__sum">' + (refund > 0 ? '<p><span>' + esc(T.refund) + '</span><b>' + esc(sar(refund)) + '</b></p>' : '') + (pay > 0 ? '<p><span>' + esc(T.toPayTotal) + '</span><b>' + esc(sar(pay)) + '</b></p>' : '') + '<small>' + esc(T.pickup) + '</small></div>';
-    h += (msg ? errBox(msg) : '') + '<div class="od-rx__actions"><button type="button" class="od-rx__btn" data-rx-send>' + esc(T.send) + '</button></div>';
-    view.innerHTML = h;
-    view.querySelector('[data-rx-send]').onclick = function (e) {
-      if (S.busy) return; S.busy = true; e.target.textContent = T.sending; e.target.disabled = true;
-      var items = acts.map(function (it) { var c = S.ch[it.fli]; return { fli: it.fli, qty: 1, action: c.action, reason: c.reason, note: c.note || '', variant: c.pick ? c.pick.variant : null, product: c.pick ? c.pick.product : null }; });
-      api('/submit', { method: 'POST', body: JSON.stringify({ order: S.order.id, items: items, locale: RTL ? 'ar' : 'en' }) }).then(function (j) {
-        S.busy = false;
-        if (!j.ok) return renderReview(j.error || 'server');
-        S.result = j; go('done');
-      });
-    };
+    h += '<div class="od-rx__sum">' +
+      (refund > 0 ? '<p><span>' + esc(T.refund) + '</span><b>' + rial(refund) + '</b></p>' : '<p><span>' + esc(T.toPayTotal) + '</span><b>' + (pay > 0 ? rial(pay) : esc(T.none)) + '</b></p>') +
+      '<small>' + esc(T.pickup) + '</small></div>';
+    h += '<div class="od-rx__actions"><p class="od-rx__err" role="alert" data-rx-msg>' + (err ? esc(errText(err)) : '') + '</p><button type="button" class="od-rx__btn" data-rx-send>' + esc(T.send) + '</button></div>';
+    show(h, function (box) {
+      box.querySelector('[data-rx-send]').onclick = function (e) {
+        var btn = e.currentTarget;
+        if (S.busy) return; S.busy = true; btn.disabled = true; btn.classList.add('is-busy'); btn.textContent = T.sending;
+        var items = acts.map(function (it) { var c = S.ch[it.fli]; return { fli: it.fli, qty: 1, action: c.action, reason: c.reason, note: c.note || '', variant: c.pick ? c.pick.variant : null, product: c.pick ? c.pick.product : null }; });
+        api('/submit', { method: 'POST', body: JSON.stringify({ order: S.order.id, items: items, locale: RTL ? 'ar' : 'en' }) }).then(function (j) {
+          S.busy = false;
+          if (!j.ok) return renderReview(j.error || 'server');
+          S.result = j; go('done');
+        });
+      };
+    });
   }
 
-  // ----- step 5: done -----
+  /* ---------- done ---------- */
   function renderDone() {
     var j = S.result || {}, ex = j.plan && j.plan.exchanges > 0;
-    var h = '<div class="od-rx__done"><h2 class="od-rx__h2">' + esc(T.done) + '</h2><p class="od-rx__p">' + esc(fmt(T.doneSub, { r: j.ref || '' })) + '</p>' +
-      (ex ? '<p class="od-rx__p">' + esc(T.doneEx) + '</p>' : '') +
-      (j.plan && j.plan.difference > 0 ? '<p class="od-rx__p">' + esc(j.invoice === 'sent' ? T.payLink : T.payLater) + '</p>' : '') +
+    var h = '<div class="od-rx__done"><span class="od-rx__tick"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+      '<h2 class="od-rx__h2">' + esc(T.done) + '</h2><p class="od-rx__p od-rx__p--mut">' + esc(fmt(T.doneRef, { r: j.ref || '' })) + ' ' + esc(ex ? T.doneEx : T.doneRet) + '</p>' +
+      (j.plan && j.plan.difference > 0 ? '<p class="od-rx__p od-rx__p--mut">' + esc(j.invoice === 'sent' ? T.payLink : T.payLater) + '</p>' : '') +
       (j.test ? '<p class="od-rx__fine">' + esc(T.testNote) + '</p>' : '') +
-      '<div class="od-rx__actions od-rx__actions--c"><a class="od-rx__btn" href="' + esc(root.getAttribute('data-rx-close') || '/') + '">' + esc(T.home) + '</a><button type="button" class="od-rx__link" data-rx-again>' + esc(T.another) + '</button></div></div>';
-    view.innerHTML = h;
-    view.querySelector('[data-rx-again]').onclick = function () { S.order = null; S.ch = {}; S.result = null; go('orders'); loadOrders(); };
+      '<div class="od-rx__donebtns"><a class="od-rx__btn" href="' + esc(HOME) + '">' + esc(T.home) + '</a><button type="button" class="od-rx__link" data-rx-again>' + esc(T.another) + '</button></div></div>';
+    show(h, function (box) { box.querySelector('[data-rx-again]').onclick = function () { S.order = null; S.ch = {}; S.result = null; go('orders'); }; });
   }
 
   root.querySelector('[data-rx-back]').onclick = function () {
-    if (S.step === 'exchange') return go('pieces');
+    if (drw && drw.classList.contains('is-open')) return closeDrawer();
     if (S.step === 'review') return go('pieces');
     if (S.step === 'pieces') { S.order = null; return go('orders'); }
-    location.href = root.getAttribute('data-rx-close') || '/';
+    location.href = HOME;
   };
 
   if (view) loadOrders();
