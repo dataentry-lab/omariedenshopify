@@ -98,19 +98,19 @@
         "s1": {
           "type": "step",
           "settings": {
-            "title": "Sign in to your account",
-            "title_ar": "سجّل الدخول إلى حسابك",
-            "text": "Open Orders and choose the order with the item you want to send back.",
-            "text_ar": "افتح الطلبات واختر الطلب الذي يحتوي على القطعة التي تريد إرجاعها."
+            "title": "Tap Start and sign in",
+            "title_ar": "اضغط ابدأ وسجّل الدخول",
+            "text": "Use the email address from your order. We send you a one-time code, no password needed.",
+            "text_ar": "استخدم البريد الإلكتروني المسجّل في طلبك، وسيصلك رمز دخول لمرة واحدة دون الحاجة إلى كلمة مرور."
           }
         },
         "s2": {
           "type": "step",
           "settings": {
-            "title": "Tap Request return",
-            "title_ar": "اضغط طلب إرجاع",
-            "text": "Select the items and a reason, within 30 days of delivery.",
-            "text_ar": "اختر القطع والسبب، خلال 30 يوماً من التوصيل."
+            "title": "Choose return or exchange",
+            "title_ar": "اختر الإرجاع أو الاستبدال",
+            "text": "Pick the order, then for each piece choose to return it or exchange it for another size or colour, within 30 days of delivery.",
+            "text_ar": "اختر الطلب، ثم حدّد لكل قطعة الإرجاع أو الاستبدال بمقاس أو لون آخر، خلال 30 يوماً من التوصيل."
           }
         },
         "s3": {
@@ -125,10 +125,10 @@
         "s4": {
           "type": "step",
           "settings": {
-            "title": "Refund within 6 working days",
-            "title_ar": "الاسترداد خلال 6 أيام عمل",
-            "text": "Processed once the item reaches us, to the original payment method or store credit.",
-            "text_ar": "يُعالج بعد وصول القطعة إلينا، إلى وسيلة الدفع الأصلية أو كرصيد في المتجر."
+            "title": "Refund or new piece",
+            "title_ar": "الاسترداد أو القطعة الجديدة",
+            "text": "Refunds are processed within 6 working days of the piece reaching us, to the original payment method or store credit. Exchanges are sent as soon as your piece is back.",
+            "text_ar": "يُعالج الاسترداد خلال 6 أيام عمل من وصول القطعة إلينا، إلى وسيلة الدفع الأصلية أو كرصيد في المتجر. ونرسل القطعة البديلة فور استلام قطعتك."
           }
         }
       },
@@ -138,7 +138,10 @@
         "s3",
         "s4"
       ],
-      "settings": {}
+      "settings": {
+        "box_label": "Start a return or exchange",
+        "box_label_ar": "ابدأ الإرجاع أو الاستبدال"
+      }
     },
     "policy": {
       "type": "od-policy-text",

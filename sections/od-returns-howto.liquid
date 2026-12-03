@@ -1,4 +1,6 @@
 {%- comment -%}
+  3 Dec 2026: empty "After sign-in, open" setting = the button opens our returns and exchange page /pages/returns-portal
+  (it has its own sign-in step), and the order + email fields are hidden. A filled setting keeps the old form.
   Returns & Refunds page (28 Oct 2026): "How to request a return" = one centred column, numbered steps (circled number,
   title, one line) separated by hairlines, then a sandstone "Start a return" box (order number + email + button).
   The form sends the customer to sign in (one-time code) and on to the hosted account page where every order has its
@@ -26,15 +28,21 @@
     assign l_btn = st.button_label_ar | default: l_btn
     assign note = st.note_ar | default: note
   endif
-  assign return_to = st.return_to | default: routes.account_url
-  assign login_url = routes.account_login_url
-  if login_url contains '?'
-    assign login_url = login_url | append: '&return_to=' | append: return_to
+  assign use_portal = false
+  if st.return_to == blank
+    assign use_portal = true
+    assign login_url = routes.root_url | append: '/pages/returns-portal' | replace: '//', '/'
   else
-    assign login_url = login_url | append: '?return_to=' | append: return_to
-  endif
-  if customer
-    assign login_url = return_to
+    assign return_to = st.return_to
+    assign login_url = routes.account_login_url
+    if login_url contains '?'
+      assign login_url = login_url | append: '&return_to=' | append: return_to
+    else
+      assign login_url = login_url | append: '?return_to=' | append: return_to
+    endif
+    if customer
+      assign login_url = return_to
+    endif
   endif
 -%}
 <section class="od-blk od-rhow" id="od-rhow-{{ section.id }}" style="--od-blk-bg: {{ st.bg | default: 'transparent' }}; --od-blk-text: {{ st.text_color }}; --od-rhow-box: {{ st.box_bg }}; --od-rtn-btn: {{ st.button_color }}; --od-rtn-btn-text: {{ st.button_text_color }}; padding-top: {{ st.pad_top }}px; padding-bottom: {{ st.pad_bottom }}px;">
@@ -65,8 +73,10 @@
         <div class="od-rhow__box">
           {%- if box_label != blank -%}<p class="od-blk__eyebrow od-rhow__boxlabel">{{ box_label }}</p>{%- endif -%}
           <form class="od-rhow__form" action="{{ login_url }}" method="get" data-returns-form data-go="{{ login_url | escape }}">
+            {%- unless use_portal -%}
             <label class="od-rhow__field"><span class="visually-hidden">{{ l_order }}</span><input type="text" name="order" inputmode="numeric" autocomplete="off" placeholder="{{ l_order | escape }}" data-returns-order></label>
             <label class="od-rhow__field"><span class="visually-hidden">{{ l_email }}</span><input type="email" name="email" autocomplete="email" placeholder="{{ l_email | escape }}"></label>
+            {%- endunless -%}
             <button type="submit" class="od-blk__btn od-blk__btn--solid od-rhow__btn">{{ l_btn }}</button>
           </form>
           {%- if note != blank -%}<p class="od-rhow__note">{{ note }}</p>{%- endif -%}
@@ -109,7 +119,7 @@
     { "type": "text", "id": "button_label_ar", "label": "Button (Arabic)", "default": "ابدأ" },
     { "type": "text", "id": "note", "label": "Line under the form (optional)" },
     { "type": "text", "id": "note_ar", "label": "Line under the form (Arabic)" },
-    { "type": "text", "id": "return_to", "label": "After sign-in, open", "info": "Empty = the Shopify account page with the orders and their Request return button." },
+    { "type": "text", "id": "return_to", "label": "After sign-in, open", "info": "Empty = our Returns and exchanges page (/pages/returns-portal). Fill in an address to use the old order + email form instead." },
     { "type": "header", "content": "Colours and spacing" },
     { "type": "color", "id": "bg", "label": "Background" },
     { "type": "color", "id": "text_color", "label": "Text", "default": "#551c25" },
