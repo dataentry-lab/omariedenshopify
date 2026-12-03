@@ -22,9 +22,9 @@
         "cat_returns": {
           "type": "category",
           "settings": {
-            "title": "Returns & Refunds",
+            "title": "Returns & Exchanges",
             "icon_asset": "icons_return.png",
-            "title_ar": "الإرجاع والاسترداد"
+            "title_ar": "الإرجاع والاستبدال"
           }
         },
         "cat_payments": {
@@ -70,9 +70,9 @@
           "settings": {
             "category": "orders",
             "question": "Can I cancel my order after it has been shipped?",
-            "answer": "<p>Once an order has been prepared or shipped, cancellation is no longer possible. However, you may use the Free Return Service after delivery</p>",
+            "answer": "<p>Once an order has been prepared or shipped, it can no longer be cancelled. After delivery you can return or exchange it free of charge through our <a href=\"/pages/returns\">Returns &amp; Exchanges</a> page.</p>",
             "question_ar": "هل يمكن إلغاء الطلب بعد شحنه؟",
-            "answer_ar": "<p>لا يمكن إلغاء الطلب بعد أن يتم تجهيزه أو شحنه. ولكن يمكنك الاستفادة من خدمة الإرجاع المجاني بعد استلام الطلب</p>"
+            "answer_ar": "<p>لا يمكن إلغاء الطلب بعد تجهيزه أو شحنه. وبعد الاستلام يمكنك إرجاعه أو استبداله مجانًا من صفحة <a href=\"/ar/pages/returns\">الإرجاع والاستبدال</a>.</p>"
           }
         },
         "o5": {
@@ -90,9 +90,9 @@
           "settings": {
             "category": "orders",
             "question": "How long does it take to receive a refund?",
-            "answer": "<p>Once returned items are received and quality-checked, refunds will be processed using the original payment method. Please allow 7–14 working days for processing and bank confirmation</p>",
+            "answer": "<p>Once your return reaches us and passes the quality check, the refund is processed within 6 working days to your original payment method. It may take up to 30 working days to appear, depending on your bank.</p>",
             "question_ar": "كم يستغرق استرداد المبلغ بعد الإرجاع؟",
-            "answer_ar": "<p>بعد استلام المنتج المرتجع وفحصه، سيتم استرداد المبلغ باستخدام نفس طريقة الدفع الأصلية. يرجى السماح من 7 إلى 14 يوم عمل لإتمام عملية الاسترداد وتأكيدها من البنك</p>"
+            "answer_ar": "<p>بعد وصول المرتجع إلينا وفحصه، يُعالج الاسترداد خلال 6 أيام عمل إلى وسيلة الدفع الأصلية، وقد يستغرق ظهوره ما يصل إلى 30 يوم عمل بحسب البنك.</p>"
           }
         },
         "d1": {
@@ -150,9 +150,9 @@
           "settings": {
             "category": "returns-refunds",
             "question": "How can I return an item?",
-            "answer": "<p>You can submit a return request by logging into your account, going to My Orders, selecting the order you want to return, and choosing the Return option. Fill in the required details and submit the request</p>",
+            "answer": "<p>Go to our <a href=\"/pages/returns\">Returns &amp; Exchanges</a> page and tap Start. Sign in with the email used for your order (you get a one-time code, no password), choose the order, then for each piece choose Keep, Return (with a reason) or Exchange. Review and send: you get a confirmation email right away. In the Al Khobar area our driver collects the pieces from your address.</p>",
             "question_ar": "كيف يمكنني إرجاع منتج؟",
-            "answer_ar": "<p>يمكنك طلب إرجاع المنتج من خلال تسجيل الدخول إلى حسابك، ثم الذهاب إلى طلباتي</p><p>واختيار الطلب الذي ترغب بإرجاعه، ثم اختيار إرجاع  وملء تفاصيل الإرجاع وإرسال الطلب</p>"
+            "answer_ar": "<p>انتقل إلى صفحة <a href=\"/ar/pages/returns\">الإرجاع والاستبدال</a> واضغط «ابدأ». سجّل الدخول بالبريد الإلكتروني المستخدم في طلبك (يصلك رمز لمرة واحدة دون كلمة مرور)، واختر الطلب، ثم حدّد لكل قطعة: الاحتفاظ بها أو إرجاعها مع ذكر السبب أو استبدالها. راجع طلبك وأرسله، وستصلك رسالة تأكيد فورًا. وداخل منطقة الخبر يستلم مندوبنا القطع من عنوانك.</p>"
           }
         },
         "r2": {
@@ -222,7 +222,7 @@
             "question": "Can I receive my refund as store credit?",
             "answer": "<p>Yes. You may choose to receive your refund as Omarieden store credit, which is valid for 24 months and can be used for purchases on the website.</p>",
             "question_ar": "هل يمكن استلام المبلغ كرصيد في المتجر؟",
-            "answer_ar": "<p>نعم، يمكنك اختيار استلام المبلغ كـ رصيد في متجر</p><p>ويمكن استخدامه للشراء من الموقع</p>"
+            "answer_ar": "<p>نعم، يمكنك اختيار استلام المبلغ كرصيد في متجر Omarieden، وهو صالح لمدة 24 شهرًا ويمكن استخدامه للشراء من الموقع.</p>"
           }
         },
         "r9": {
@@ -231,8 +231,8 @@
             "category": "returns-refunds",
             "question": "Are shipping fees refundable?",
             "answer": "<p>Shipping fees are refunded only if the item is faulty, incorrect, or damaged. Otherwise, handling charges may apply.</p>",
-            "question_ar": "كم مدة صلاحية رصيد المتجر؟",
-            "answer_ar": "<p>رصيد المتجر صالح لمدة 24 شهرًا ويمكن استخدامه في أي عملية شراء على الموقع</p>"
+            "question_ar": "هل تُرد رسوم الشحن؟",
+            "answer_ar": "<p>تُرد رسوم الشحن فقط إذا كان المنتج معيبًا أو خاطئًا أو تالفًا، وإلا فقد تُطبّق رسوم معالجة.</p>"
           }
         },
         "p1": {
@@ -324,6 +324,16 @@
             "question_ar": "هل قد يفرض البنك رسومًا إضافية؟",
             "answer_ar": "<p>قد يفرض البنك أو جهة إصدار البطاقة رسوم معاملات دولية أو تحويل عملة. هذه الرسوم يحددها البنك ولا يتحكم بها موقع</p>"
           }
+        },
+        "r10": {
+          "type": "question",
+          "settings": {
+            "category": "returns-refunds",
+            "question": "Can I exchange an item?",
+            "answer": "<p>Yes, within 30 days of delivery you can exchange a piece for another size or colour of the same item, from the sizes and colours in stock. Request it on our <a href=\"/pages/returns\">Returns &amp; Exchanges</a> page. If the new piece costs more, we email you a secure link to pay the difference; if it costs less, we refund the difference. The new piece is sent once your returned piece reaches us and is checked.</p>",
+            "question_ar": "هل يمكنني استبدال منتج؟",
+            "answer_ar": "<p>نعم، خلال 30 يومًا من الاستلام يمكنك استبدال القطعة بمقاس أو لون آخر من القطعة نفسها، من المقاسات والألوان المتوفرة. اطلب ذلك من صفحة <a href=\"/ar/pages/returns\">الإرجاع والاستبدال</a>. إذا كان سعر القطعة الجديدة أعلى نرسل لك رابط دفع آمنًا بالفرق، وإذا كان أقل نرد الفرق. ونرسل القطعة الجديدة بعد وصول القطعة المُعادة إلينا وفحصها.</p>"
+          }
         }
       },
       "block_order": [
@@ -343,6 +353,7 @@
         "d4",
         "d5",
         "r1",
+        "r10",
         "r2",
         "r3",
         "r4",
