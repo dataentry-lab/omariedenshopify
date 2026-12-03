@@ -17,7 +17,7 @@
     orderOf: 'Order {n}', stepOf: 'Step {i} of 3',
     pickOrder: 'Which order is this about?', pickOrderSub: 'Pieces can be returned or exchanged within 30 days of delivery.',
     until: 'Eligible until {d}', closed: 'Return period has ended', notShipped: 'Not yet shipped', nothingLeft: 'Already returned',
-    piece: '{n} piece', pieces_n: '{n} pieces',
+    piece: '1 piece', pieces_n: '{n} pieces',
     noOrders: 'There are no orders to return on your account yet.',
     pieces: 'What would you like to do?', piecesSub: 'Choose for each piece. Anything you keep stays with you.',
     keep: 'Keep', ret: 'Return', exch: 'Exchange',
