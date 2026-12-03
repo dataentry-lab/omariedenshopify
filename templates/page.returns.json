@@ -36,8 +36,8 @@
           "settings": {
             "question": "Can I exchange for another size or colour?",
             "question_ar": "هل يمكنني الاستبدال بمقاس أو لون آخر؟",
-            "answer": "<p>Yes. Request a return for the item and place a new order for the size you need, or visit the boutique and we exchange it on the spot.</p>",
-            "answer_ar": "<p>نعم. اطلب إرجاع القطعة واطلب المقاس الجديد، أو زر المتجر ونستبدلها لك فوراً.</p>"
+            "answer": "<p>Yes, for another size or colour of the same piece, within 30 days of delivery. Tap Start on this page, choose Exchange and pick the size or colour you want from what is in stock. If the new piece costs more we send you a payment link for the difference, and if it costs less we refund the difference. You can also exchange it in the boutique.</p>",
+            "answer_ar": "<p>نعم، بمقاس أو لون آخر من القطعة نفسها خلال 30 يوماً من التوصيل. اضغط «ابدأ» في هذه الصفحة، واختر الاستبدال، ثم حدّد المقاس أو اللون المتوفر الذي تريده. إذا كان سعر القطعة الجديدة أعلى نرسل لك رابط دفع بالفرق، وإذا كان أقل نرد لك الفرق. ويمكنك أيضاً الاستبدال في المتجر.</p>"
           }
         },
         "q3": {
@@ -54,8 +54,8 @@
           "settings": {
             "question": "What about sale and Privé items?",
             "question_ar": "ماذا عن قطع التخفيضات وبريفيه؟",
-            "answer": "<p>Sale items can be returned within the same 14 days. Privé pre-orders and made-to-order pieces are final sale unless faulty.</p>",
-            "answer_ar": "<p>يمكن إرجاع قطع التخفيضات خلال 14 يوماً. الطلبات المسبقة وقطع بريفيه المصنوعة حسب الطلب نهائية ما لم يكن بها عيب.</p>"
+            "answer": "<p>Sale items can be returned or exchanged within the same 30 days, although some sale items may have restricted returns. Privé pre-orders and made-to-order pieces are final sale unless faulty.</p>",
+            "answer_ar": "<p>يمكن إرجاع قطع التخفيضات أو استبدالها خلال المدة نفسها وهي 30 يوماً، وقد تخضع بعض قطع التخفيضات لشروط إرجاع محدودة. الطلبات المسبقة وقطع بريفيه المصنوعة حسب الطلب نهائية ما لم يكن بها عيب.</p>"
           }
         },
         "q5": {
@@ -72,8 +72,8 @@
           "settings": {
             "question": "How long does the refund take?",
             "question_ar": "كم يستغرق الاسترداد؟",
-            "answer": "<p>5 to 7 working days after the item reaches us, back to the payment method you used.</p>",
-            "answer_ar": "<p>من 5 إلى 7 أيام عمل بعد وصول القطعة إلينا، إلى وسيلة الدفع التي استخدمتها.</p>"
+            "answer": "<p>Within 6 working days of the item reaching us, back to the payment method you used or as store credit. Your bank may take up to 30 working days to show it.</p>",
+            "answer_ar": "<p>خلال 6 أيام عمل من وصول القطعة إلينا، إلى وسيلة الدفع التي استخدمتها أو كرصيد في المتجر. وقد يستغرق ظهور المبلغ لدى البنك ما يصل إلى 30 يوم عمل.</p>"
           }
         }
       },
