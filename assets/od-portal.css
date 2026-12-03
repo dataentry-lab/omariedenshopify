@@ -78,6 +78,7 @@
 .od-rx__pctx small { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--m); margin-bottom: 2px; }
 .od-rx__pctx b { display: block; font-weight: 400; }
 .od-rx__pctx span { display: block; color: var(--mut); font-size: 13px; }
+.od-rx__pctx span span { display: inline; color: inherit; font-size: inherit; }
 .od-rx__seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 16px; }
 .od-rx__seg button { min-height: 44px; background: #fff; border: 1px solid var(--line); color: var(--m); font-size: 14px; cursor: pointer; border-radius: 0; transition: border-color .2s, background .2s; }
 .od-rx__seg button:hover { border-color: var(--m); }
@@ -170,3 +171,5 @@ html.od-rx-lock { overflow: hidden; }
   .od-rx *, .od-rx-drw, .od-rx-shade { animation: none !important; transition: none !important; }
 }
 [dir="rtl"] .od-rx__icon svg { transform: scaleX(-1); }
+.od-rx__sum b, .od-rx-det ._ProductPrice_1fx6h_203 span { white-space: nowrap; }
+.od-rx__sum b > span, .od-rx__pctx span span { display: inline-block !important; vertical-align: baseline; }
