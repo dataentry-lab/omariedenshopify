@@ -148,7 +148,7 @@
         "r1": {
           "type": "question",
           "settings": {
-            "category": "returns-refunds",
+            "category": "returns-exchanges",
             "question": "How can I return an item?",
             "answer": "<p>Go to our <a href=\"/pages/returns\">Returns &amp; Exchanges</a> page and tap Start. Sign in with the email used for your order (you get a one-time code, no password), choose the order, then for each piece choose Keep, Return (with a reason) or Exchange. Review and send: you get a confirmation email right away. In the Al Khobar area our driver collects the pieces from your address.</p>",
             "question_ar": "كيف يمكنني إرجاع منتج؟",
@@ -158,7 +158,7 @@
         "r2": {
           "type": "question",
           "settings": {
-            "category": "returns-refunds",
+            "category": "returns-exchanges",
             "question": "What is the return period?",
             "answer": "<p>Items can be returned within 30 days from the delivery date</p>",
             "question_ar": "ما هي مدة الإرجاع؟",
@@ -168,7 +168,7 @@
         "r3": {
           "type": "question",
           "settings": {
-            "category": "returns-refunds",
+            "category": "returns-exchanges",
             "question": "Are there items that cannot be returned?",
             "answer": "<p>Yes. The following items cannot be returned:</p><ul><li>Hosiery</li><li>Lingerie</li><li>Swimwear</li><li>Face masks (unless faulty or damaged on delivery)</li><li>Made-to-measure or personalized items (unless defective)</li></ul>",
             "question_ar": "هل هناك منتجات لا يمكن إرجاعها؟",
@@ -178,7 +178,7 @@
         "r4": {
           "type": "question",
           "settings": {
-            "category": "returns-refunds",
+            "category": "returns-exchanges",
             "question": "What condition must items be in to be returned",
             "answer": "<p>Items must be unworn, unused, undamaged, and with all original tags attached, including original packaging such as boxes, dust bags, or cases</p>",
             "question_ar": "ما هي حالة المنتج المطلوبة لقبول الإرجاع؟",
@@ -188,7 +188,7 @@
         "r5": {
           "type": "question",
           "settings": {
-            "category": "returns-refunds",
+            "category": "returns-exchanges",
             "question": "When will I receive my refund?",
             "answer": "<p>Once your return reaches the warehouse, please allow up to 6 working days for processing.</p>",
             "question_ar": "متى يتم معالجة طلب الاسترجاع؟",
@@ -198,7 +198,7 @@
         "r6": {
           "type": "question",
           "settings": {
-            "category": "returns-refunds",
+            "category": "returns-exchanges",
             "question": "How will my refund be issued?",
             "answer": "<p>Refunds will be issued to the original payment method or via bank transfer, unless store credit is selected</p>",
             "question_ar": "كيف سيتم استرجاع المبلغ؟",
@@ -208,7 +208,7 @@
         "r7": {
           "type": "question",
           "settings": {
-            "category": "returns-refunds",
+            "category": "returns-exchanges",
             "question": "How long does it take for the refund to appear in my account?",
             "answer": "<p>After approval, refunds may take up to 30 working days to appear depending on your bank or payment provider.</p>",
             "question_ar": "كم يستغرق وصول المبلغ إلى حسابي؟",
@@ -218,7 +218,7 @@
         "r8": {
           "type": "question",
           "settings": {
-            "category": "returns-refunds",
+            "category": "returns-exchanges",
             "question": "Can I receive my refund as store credit?",
             "answer": "<p>Yes. You may choose to receive your refund as Omarieden store credit, which is valid for 24 months and can be used for purchases on the website.</p>",
             "question_ar": "هل يمكن استلام المبلغ كرصيد في المتجر؟",
@@ -228,7 +228,7 @@
         "r9": {
           "type": "question",
           "settings": {
-            "category": "returns-refunds",
+            "category": "returns-exchanges",
             "question": "Are shipping fees refundable?",
             "answer": "<p>Shipping fees are refunded only if the item is faulty, incorrect, or damaged. Otherwise, handling charges may apply.</p>",
             "question_ar": "هل تُرد رسوم الشحن؟",
@@ -328,7 +328,7 @@
         "r10": {
           "type": "question",
           "settings": {
-            "category": "returns-refunds",
+            "category": "returns-exchanges",
             "question": "Can I exchange an item?",
             "answer": "<p>Yes, within 30 days of delivery you can exchange a piece for another size or colour of the same item, from the sizes and colours in stock. Request it on our <a href=\"/pages/returns\">Returns &amp; Exchanges</a> page. If the new piece costs more, we email you a secure link to pay the difference; if it costs less, we refund the difference. The new piece is sent once your returned piece reaches us and is checked.</p>",
             "question_ar": "هل يمكنني استبدال منتج؟",
