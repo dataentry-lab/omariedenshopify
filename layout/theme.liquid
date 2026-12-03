@@ -200,6 +200,7 @@
     <script src="{{ 'theme.js' | asset_url }}" defer></script>
     {%- unless settings.cur_enabled == false %}<script src="{{ 'od-currency.js' | asset_url }}" defer></script>{%- endunless %}
     <script src="{{ 'od-card.js' | asset_url }}" defer></script>
+    {%- unless settings.analytics_events == false -%}<script src="{{ 'od-analytics.js' | asset_url }}" defer></script>{%- endunless -%}
     <script src="{{ 'od-cart.js' | asset_url }}" defer></script>
     <script src="{{ 'od-menu.js' | asset_url }}" defer></script>
     <script src="{{ 'od-listing.js' | asset_url }}" defer></script>

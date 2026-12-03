@@ -906,5 +906,21 @@
         "label": "Event terms page link (booking checkbox)"
       }
     ]
+  },
+  {
+    "name": "Analytics",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Google Analytics events"
+      },
+      {
+        "type": "checkbox",
+        "id": "analytics_events",
+        "label": "Publish shopper events for the analytics pixel",
+        "default": true,
+        "info": "Wishlist, filters, search, clicks and scroll. The Shopify custom pixel (Settings > Customer events) sends them to Google Analytics, only after the cookie choice allows it. No name, email or phone is ever sent."
+      }
+    ]
   }
 ]

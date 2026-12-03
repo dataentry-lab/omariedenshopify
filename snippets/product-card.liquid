@@ -228,7 +228,25 @@
 {%- if wrap_class != blank -%}<div class="{{ wrap_class }}">{%- endif -%}
 {%- comment -%} 2 Dec 2026: every sold-out card (whole product or colour) goes to the end of the listing, also under a Shopify sort such as price {%- endcomment -%}
 {%- if late_colours and settings.soldout_colours_last != false and sold_out -%}{%- assign late = true -%}{%- endif -%}
-<div class="_new_in_trend_card_13l1w_130 od-card{% if rtl %} od-card--rtl{% endif %}{% if sold_out %} is-sold-out{% endif %}{% if late %} od-card--late{% endif %}" data-product-card data-od-card data-product-id="{{ product.id }}" data-handle="{{ product.handle }}" data-color-index="{{ color_index }}" data-color-value="{{ card_colour_value | escape }}"{% if colour %} data-card-colour="{{ colour | escape }}"{% endif %}{% if settings.sale_filter_cards != false %} data-sale-pct="{{ card_pct }}" data-sale-tier="{{ card_tier }}"{% endif %}>
+{%- comment -%} 3 Dec 2026: data-an = department|group|category from the product tags, read by assets/od-analytics.js {%- endcomment -%}
+{%- liquid
+  assign an_d = ''
+  assign an_g = ''
+  assign an_c = ''
+  for t in product.tags
+    assign tp = t | split: ':'
+    if tp.size == 2
+      if tp[0] == 'dept' and an_d == ''
+        assign an_d = tp[1]
+      elsif tp[0] == 'subdept' and an_g == ''
+        assign an_g = tp[1]
+      elsif tp[0] == 'cat' and an_c == ''
+        assign an_c = tp[1]
+      endif
+    endif
+  endfor
+-%}
+<div class="_new_in_trend_card_13l1w_130 od-card{% if rtl %} od-card--rtl{% endif %}{% if sold_out %} is-sold-out{% endif %}{% if late %} od-card--late{% endif %}" data-product-card data-od-card data-an="{{ an_d }}|{{ an_g }}|{{ an_c }}" data-product-id="{{ product.id }}" data-handle="{{ product.handle }}" data-color-index="{{ color_index }}" data-color-value="{{ card_colour_value | escape }}"{% if colour %} data-card-colour="{{ colour | escape }}"{% endif %}{% if settings.sale_filter_cards != false %} data-sale-pct="{{ card_pct }}" data-sale-tier="{{ card_tier }}"{% endif %}>
   <div class="od-card__media">
     <a href="{{ card_url }}" class="od-card__link" data-card-image-link data-card-url="{{ product.url }}" aria-label="{{ product.title | escape }}">
       {%- if img -%}
