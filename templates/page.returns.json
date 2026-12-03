@@ -12,11 +12,11 @@
     "banner": {
       "type": "od-page-banner",
       "settings": {
-        "title": "Returns & Refunds",
-        "title_ar": "الإرجاع والاسترداد",
+        "title": "Returns & Exchanges",
+        "title_ar": "الإرجاع والاستبدال",
         "height": 340,
-        "subtitle": "30 days to return · Free collection · Refund within 6 working days of receipt",
-        "subtitle_ar": "30 يوماً للإرجاع · استلام مجاني · الاسترداد خلال 6 أيام عمل من الوصول"
+        "subtitle": "30 days to return or exchange · Free collection · Refund within 6 working days of receipt",
+        "subtitle_ar": "30 يوماً للإرجاع أو الاستبدال · استلام مجاني · الاسترداد خلال 6 أيام عمل من الوصول"
       }
     },
     "faq": {
@@ -140,7 +140,9 @@
       ],
       "settings": {
         "box_label": "Start a return or exchange",
-        "box_label_ar": "ابدأ الإرجاع أو الاستبدال"
+        "box_label_ar": "ابدأ الإرجاع أو الاستبدال",
+        "heading": "How to return or exchange",
+        "heading_ar": "كيف تطلب الإرجاع أو الاستبدال"
       }
     },
     "policy": {
