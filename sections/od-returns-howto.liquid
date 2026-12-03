@@ -69,7 +69,16 @@
           </li>
         {%- endfor -%}
       </ol>
-      {%- if st.show_form -%}
+      {%- if st.show_form and use_portal -%}
+        {%- comment -%} 3 Dec 2026: compact start box: title + one facts line (the "note" setting) + a small button to the portal {%- endcomment -%}
+        <div class="od-rhow__box od-rhow__box--go">
+          <div class="od-rhow__go-text">
+            {%- if box_label != blank -%}<p class="od-rhow__go-title">{{ box_label }}</p>{%- endif -%}
+            {%- if note != blank -%}<p class="od-rhow__go-note">{{ note }}</p>{%- endif -%}
+          </div>
+          <a class="od-blk__btn od-blk__btn--solid od-rhow__btn od-rhow__go-btn" href="{{ login_url }}">{{ l_btn }}<svg class="od-rhow__go-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+      {%- elsif st.show_form -%}
         <div class="od-rhow__box">
           {%- if box_label != blank -%}<p class="od-blk__eyebrow od-rhow__boxlabel">{{ box_label }}</p>{%- endif -%}
           <form class="od-rhow__form" action="{{ login_url }}" method="get" data-returns-form data-go="{{ login_url | escape }}">
