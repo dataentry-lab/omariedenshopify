@@ -39,6 +39,7 @@
   endif
   assign tier_key = 'cart.gift.tier_' | append: o_rule
 -%}
+{%- unless settings.gwp_enabled -%}{{ 'od-gwp.css' | asset_url | stylesheet_tag }}{%- endunless -%}
 <div class="od-gwpo" data-section-id="{{ section.id }}">
   {%- if st.image != blank -%}
     <div class="od-gwpo__banner">
