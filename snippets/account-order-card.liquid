@@ -23,6 +23,19 @@
     endcase
   endif
 -%}
+{%- liquid
+  assign od_can_cancel = false
+  if order.cancelled == false and order.fulfillment_status == 'unfulfilled' and order.financial_status != 'refunded' and order.financial_status != 'voided'
+    assign od_can_cancel = true
+  endif
+  assign od_can_return = false
+  if order.cancelled == false
+    if order.fulfillment_status == 'fulfilled' or order.fulfillment_status == 'partial'
+      assign od_can_return = true
+    endif
+  endif
+  assign od_portal = routes.root_url | append: '/pages/returns-portal' | replace: '//', '/'
+-%}
 <div class="_card_wyf3u_30 od-acct__order" data-acct-order="{{ order.id }}">
   <div class="_card__left_wyf3u_43">
     <div class="_imgLists_wyf3u_132">
@@ -43,11 +56,18 @@
       <div class="_separator_wyf3u_121"></div>
       <li><h4>{{ 'account.order_date' | t }}</h4><p>{{ order.created_at | date: '%d %B %Y' }}</p></li>
       <div class="_separator_wyf3u_121"></div>
-      <li><h4>{{ 'account.status' | t }}</h4><p>{{ od_status }}</p></li>
+      <li><h4>{{ 'account.status' | t }}</h4><p data-acct-status>{{ od_status }}</p></li>
     </ul>
   </div>
   <div class="_card__right_wyf3u_92">
     <button type="button" class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109" data-open-modal="order-{{ order.id }}">{{ 'account.view_order' | t }}</button>
-    <a class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109" href="{{ order.order_status_url }}" target="_blank" rel="noopener">{{ 'account.track_order' | t }}</a>
+    {%- if od_can_cancel -%}
+      <button type="button" class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109 od-acct__btn--cancel" data-open-modal="order-{{ order.id }}" data-acct-cancel-open="{{ order.id }}">{{ 'account.cancel_order' | t }}</button>
+    {%- else -%}
+      <a class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109" href="{{ order.order_status_url }}" target="_blank" rel="noopener">{{ 'account.track_order' | t }}</a>
+    {%- endif -%}
+    {%- if od_can_return -%}
+      <a class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109 od-acct__btn--return" href="{{ od_portal }}">{{ 'account.return_exchange' | t }}</a>
+    {%- endif -%}
   </div>
 </div>

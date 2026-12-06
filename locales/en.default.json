@@ -248,6 +248,38 @@
     "preorder": {
       "mixed": "Your bag has a pre-order item. In-stock pieces ship now, pre-order pieces ship as soon as they are ready."
     },
+    "gift": {
+      "tag": "Gift with Purchase",
+      "note_title": "Gift with Purchase.",
+      "see_offer": "See the offer",
+      "line_count_one": "Buy [n] [name] pieces and get a gift.",
+      "line_count_choose": "Buy [n] [name] pieces and choose your gift.",
+      "line_spend_one": "Spend SAR [n] on [name] and get a gift.",
+      "line_spend_choose": "Spend SAR [n] on [name] and choose your gift.",
+      "tier_count": "Buy [n] or more pieces",
+      "tier_spend": "Spend SAR [n] or more",
+      "locked": "Locked",
+      "unlocked": "Unlocked",
+      "chosen": "Chosen",
+      "tap_choose": "Tap to choose",
+      "worth": "worth",
+      "your_gift": "Your gift",
+      "more_count": "Add [n] more to unlock your gift.",
+      "more_spend": "Add SAR [n] more to unlock your gift.",
+      "more_next_count": "Gift unlocked. Add [n] more to choose a gift instead.",
+      "more_next_spend": "Gift unlocked. Add SAR [n] more to choose a gift instead.",
+      "unlocked_msg": "Gift unlocked.",
+      "unlocked_choose": "Gift unlocked. Choose yours.",
+      "choose_title": "Choose your [name] gift",
+      "choose_first": "Choose your gift first",
+      "choose_btn": "Choose your gift",
+      "change": "Change gift",
+      "added": "Gift added: [title]",
+      "unlocked_toast": "You unlocked a gift. Choose yours in the bag.",
+      "footer": "Gift with Purchase. Full-price pieces only, while gift stock lasts.",
+      "pieces": "Choose your pieces",
+      "offer": "[name] offer"
+    },
     "limited": {
       "title": "Limited availability.",
       "text": "Complete your purchase before your selected items sell out.",
@@ -677,7 +709,57 @@
       "refunded": "Refunded",
       "online": "Online"
     },
-    "request_return": "Request a return"
+    "request_return": "Request a return",
+    "returns": "Returns and exchanges",
+    "returns_short": "Returns",
+    "return_exchange": "Return or exchange",
+    "cancel": {
+      "title": "Cancel order {{ name }}",
+      "whole": "The whole order is cancelled: {{ n }} piece(s),",
+      "one_piece": "To cancel one piece only, contact support.",
+      "why": "Why are you cancelling?",
+      "reasons": {
+        "mistake": "Ordered by mistake",
+        "price": "Found a better price",
+        "size_colour": "Wrong size or colour",
+        "slow": "Delivery too slow",
+        "changed_mind": "Changed my mind",
+        "other": "Other"
+      },
+      "err_reason": "Choose a reason first",
+      "refund": "Your payment returns to the original payment method within 6 working days.",
+      "confirm": "I understand this can't be undone",
+      "err_tick": "Tick the box to confirm",
+      "keep": "Keep my order",
+      "done_title": "Order {{ name }} cancelled",
+      "done_text": "Your pieces are released and the refund has started. A confirmation email is on its way.",
+      "err_server": "We couldn't cancel the order. Try again, or contact support.",
+      "err_packed": "This order is already packed, so it can't be cancelled. You can return or exchange it within 30 days of delivery.",
+      "err_rate": "Too many requests. Try again in an hour.",
+      "busy": "Cancelling…"
+    },
+    "rx": {
+      "start": "Start a return or exchange",
+      "loading": "Loading your requests…",
+      "empty": "No return or exchange requests yet.",
+      "error": "We couldn't load your requests. Refresh the page to try again.",
+      "hint": "A request can be cancelled until the pickup is arranged.",
+      "exchange": "Exchange",
+      "return": "Return",
+      "for": "for",
+      "cancel": "Cancel request",
+      "cancel_sure": "Tap again to cancel this request",
+      "too_late": "This request can't be cancelled any more. Contact support.",
+      "refunded": "Refunded",
+      "st": {
+        "requested": "Requested",
+        "approved": "Approved",
+        "pickup": "Pickup arranged",
+        "complete": "Complete",
+        "cancelled": "Cancelled",
+        "declined": "Declined"
+      }
+    }
   },
   "catalogue": {
     "pages": "Pages",

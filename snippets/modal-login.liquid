@@ -20,7 +20,7 @@
         <p class="od-login__hello">{{ 'customer.login.welcome' | t }}</p>
         <p class="od-login__text">{{ 'customer.login.intro' | t }}</p>
         {%- comment -%} one link to Shopify's hosted sign-in (email + one-time code); return_to lands the customer on our My Account page {%- endcomment -%}
-        <a href="{{ routes.account_login_url }}" class="_btn_lnddl_30 _modalLogin__button_111bg_191 od-login__btn" data-login-go>{{ 'customer.login.submit' | t }}</a>
+        <a href="/customer_authentication/login?return_to={{ routes.root_url | append: '/pages/my-account' | replace: '//', '/' | url_encode }}" class="_btn_lnddl_30 _modalLogin__button_111bg_191 od-login__btn" data-login-go>{{ 'customer.login.submit' | t }}</a>
         <p class="od-login__new">{{ 'customer.login.new_here' | t }} <a href="{{ routes.account_register_url }}" class="od-login__link">{{ 'customer.login.create' | t }}</a></p>
       </div>
       {%- render 'od-circle' -%}

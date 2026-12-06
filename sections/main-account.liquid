@@ -13,6 +13,9 @@
     assign rtl = true
   endif
   assign shop_url = routes.all_products_collection_url
+  assign od_portal = routes.root_url | append: '/pages/returns-portal' | replace: '//', '/'
+  assign od_self = routes.root_url | append: '/pages/my-account' | replace: '//', '/'
+  assign od_login = '/customer_authentication/login?return_to=' | append: od_self
 -%}
 {{ 'od-account.css' | asset_url | stylesheet_tag }}
 <script src="{{ 'od-account.js' | asset_url }}" defer></script>
@@ -28,6 +31,12 @@
       <div class="_tab_dllx9_30">
         <a class="_tab__link_dllx9_30 _active_dllx9_71" href="#orders" data-acct-tab="orders" data-acct-label="{{ 'account.orders' | t | escape }}" aria-current="page">
           <h3>{{ 'account.orders' | t }}</h3>
+          <div class="_globalImg_1tf1q_38 od-acct__arrow"><img fetchpriority="auto" alt="" src="{{ 'icons_light_arrow_right.svg' | asset_url }}" width="20" height="20"></div>
+        </a>
+      </div>
+      <div class="_tab_dllx9_30">
+        <a class="_tab__link_dllx9_30" href="#returns" data-acct-tab="returns" data-acct-label="{{ 'account.returns' | t | escape }}">
+          <h3>{{ 'account.returns' | t }}</h3>
           <div class="_globalImg_1tf1q_38 od-acct__arrow"><img fetchpriority="auto" alt="" src="{{ 'icons_light_arrow_right.svg' | asset_url }}" width="20" height="20"></div>
         </a>
       </div>
@@ -80,6 +89,15 @@
               <span data-acct-more-label>{{ 'account.load_more' | t }}</span>
             </a>
           {%- endif -%}
+        </div>
+      </div>
+
+      {%- comment -%} RETURNS AND EXCHANGES: filled by od-account.js from /apps/returns/account (Cloudflare program omarieden-returns) {%- endcomment -%}
+      <div class="od-acct__panel" data-acct-panel="returns" hidden>
+        <div class="od-acct-rx" data-acct-rx data-url="/apps/returns" data-portal="{{ od_portal }}">
+          <a class="_btn_lnddl_30 od-acct-rx__start" href="{{ od_portal }}">{{ 'account.rx.start' | t }}</a>
+          <div class="od-acct-rx__list" data-acct-rx-list><p class="od-acct-rx__msg">{{ 'account.rx.loading' | t }}</p></div>
+          <p class="od-acct-rx__hint">{{ 'account.rx.hint' | t }}</p>
         </div>
       </div>
 
@@ -179,6 +197,9 @@
       <a class="_active_16lzy_77" href="#orders" data-acct-tab="orders" data-acct-label="{{ 'account.orders' | t | escape }}" aria-current="page">
         <li><div class="_globalImg_1tf1q_38"><img fetchpriority="auto" alt="" src="{{ 'icons_light_order.svg' | asset_url }}" width="24" height="24"></div><span>{{ 'account.orders' | t }}</span></li>
       </a>
+      <a href="#returns" data-acct-tab="returns" data-acct-label="{{ 'account.returns' | t | escape }}">
+        <li><div class="_globalImg_1tf1q_38"><img fetchpriority="auto" alt="" src="{{ 'icons_light_returns.svg' | asset_url }}" width="24" height="24"></div><span>{{ 'account.returns_short' | t }}</span></li>
+      </a>
       <a href="#wishlists" data-acct-tab="wishlists" data-acct-label="{{ 'account.wishlists' | t | escape }}">
         <li><div class="_globalImg_1tf1q_38"><img fetchpriority="auto" alt="" src="{{ 'icons_light_wishlist.svg' | asset_url }}" width="24" height="24"></div><span>{{ 'account.wishlists' | t }}</span></li>
       </a>
@@ -194,6 +215,28 @@
     </ul>
   </div>
 
+  <script type="application/json" data-acct-t>
+    {
+      "locale": {{ request.locale.iso_code | json }},
+      "cancelled": {{ 'account.statuses.cancelled' | t | json }},
+      "err": {{ 'account.cancel.err_server' | t | json }},
+      "err_packed": {{ 'account.cancel.err_packed' | t | json }},
+      "err_rate": {{ 'account.cancel.err_rate' | t | json }},
+      "busy": {{ 'account.cancel.busy' | t | json }},
+      "rx_empty": {{ 'account.rx.empty' | t | json }},
+      "rx_error": {{ 'account.rx.error' | t | json }},
+      "rx_exchange": {{ 'account.rx.exchange' | t | json }},
+      "rx_return": {{ 'account.rx.return' | t | json }},
+      "rx_for": {{ 'account.rx.for' | t | json }},
+      "rx_cancel": {{ 'account.rx.cancel' | t | json }},
+      "rx_cancel_sure": {{ 'account.rx.cancel_sure' | t | json }},
+      "rx_too_late": {{ 'account.rx.too_late' | t | json }},
+      "rx_refunded": {{ 'account.rx.refunded' | t | json }},
+      "st": { "REQUESTED": {{ 'account.rx.st.requested' | t | json }}, "OPEN": {{ 'account.rx.st.approved' | t | json }}, "PICKUP": {{ 'account.rx.st.pickup' | t | json }}, "CLOSED": {{ 'account.rx.st.complete' | t | json }}, "CANCELED": {{ 'account.rx.st.cancelled' | t | json }}, "DECLINED": {{ 'account.rx.st.declined' | t | json }} },
+      "steps": [{{ 'account.rx.st.requested' | t | json }}, {{ 'account.rx.st.approved' | t | json }}, {{ 'account.rx.st.pickup' | t | json }}, {{ 'account.rx.st.complete' | t | json }}]
+    }
+  </script>
+
   {%- comment -%} One hidden order drawer per order on this page (appended by Load More) {%- endcomment -%}
   <div data-acct-drawers>
     {%- for order in customer.orders -%}
@@ -207,7 +250,7 @@
 <div class="_container_1kxnl_30 _myAccountContainer_16lzy_123 od-acct od-acct--guest" data-section-id="{{ section.id }}">
   <div class="od-acct__signin">
     <h2>{{ 'account.sign_in_title' | t }}</h2>
-    <a class="_btn_lnddl_30 od-acct__signin-btn" href="{{ routes.account_login_url }}">{{ 'account.sign_in' | t }}</a>
+    <a class="_btn_lnddl_30 od-acct__signin-btn" href="{{ od_login }}">{{ 'account.sign_in' | t }}</a>
   </div>
 </div>
 {%- endif -%}

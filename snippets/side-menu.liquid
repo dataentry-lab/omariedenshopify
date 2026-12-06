@@ -92,7 +92,7 @@
         <div>
           <div class="_accountContainer_1w9c3_214">
             <ul>
-              <li class="_accountItem_1w9c3_232" {% if customer %}onclick="window.location.href='{{ routes.account_url }}'"{% else %}data-open-modal="login"{% endif %}>
+              <li class="_accountItem_1w9c3_232" {% if customer %}onclick="window.location.href='{{ routes.root_url | append: '/pages/my-account' | replace: '//', '/' }}'"{% else %}data-open-modal="login"{% endif %}>
                 <div class="_iconContainer_16tu5_35">
                   <div class="_globalImg_1tf1q_38 _icon_16tu5_30 _imgClass_1w9c3_249"><img width="24" height="24" fetchpriority="auto" alt="" src="{{ 'icons_light_profile.svg' | asset_url }}"></div>
                   <p><span>{% if customer %}{{ 'header.my_account' | t }}{% else %}{{ 'header.sign_in_or_register' | t }}{% endif %}</span></p>

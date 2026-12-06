@@ -25,9 +25,14 @@
   endif
 
   assign can_cancel = false
-  if order.cancelled == false and order.fulfillment_status != 'fulfilled'
+  if order.cancelled == false and order.fulfillment_status == 'unfulfilled' and order.financial_status != 'refunded' and order.financial_status != 'voided'
     assign can_cancel = true
   endif
+  assign od_portal = routes.root_url | append: '/pages/returns-portal' | replace: '//', '/'
+  assign od_pieces = 0
+  for line_item in order.line_items
+    assign od_pieces = od_pieces | plus: line_item.quantity
+  endfor
 
   assign tracking = ''
   for fulfillment in order.fulfillments
@@ -87,11 +92,40 @@
     <div class="_content_9316i_45 od-cartd__body od-acct-drawer__body">
       <div class="_container_3mwtq_75 od-acct-drawer__container">
         {%- if can_cancel -%}
-          <a class="_btn_lnddl_30 _returnProduct_3mwtq_54" href="{{ order.customer_url }}">{{ 'account.cancel_order' | t }}</a>
+          <button type="button" class="_btn_lnddl_30 _returnProduct_3mwtq_54" data-acct-cancel-show>{{ 'account.cancel_order' | t }}</button>
+          {%- comment -%} Cancel form (od-account.js): whole order, reason required, sent to /apps/returns/cancel {%- endcomment -%}
+          <div class="od-acct-cancel" data-acct-cancel="{{ order.id }}" data-order-name="{{ order.name | escape }}" hidden>
+            <div data-acct-cancel-form>
+              <h3 class="od-acct-cancel__title">{{ 'account.cancel.title' | t: name: order.name }}</h3>
+              <p class="od-acct-cancel__text">{{ 'account.cancel.whole' | t: n: od_pieces }} {% render 'sar' %}{{ order.total_price | money_without_currency }}. {{ 'account.cancel.one_piece' | t }}</p>
+              <p class="od-acct-cancel__label">{{ 'account.cancel.why' | t }}</p>
+              <div class="od-acct-cancel__chips" data-acct-cancel-reasons>
+                {%- assign od_reasons = 'mistake,price,size_colour,slow,changed_mind,other' | split: ',' -%}
+                {%- for r in od_reasons -%}
+                  {%- assign rk = 'account.cancel.reasons.' | append: r -%}
+                  <button type="button" class="od-acct-chip" data-reason="{{ r }}" aria-pressed="false">{{ rk | t }}</button>
+                {%- endfor -%}
+              </div>
+              <p class="od-acct-cancel__err" data-acct-err="reason" hidden>{{ 'account.cancel.err_reason' | t }}</p>
+              <div class="od-acct-cancel__note">{{ 'account.cancel.refund' | t }}</div>
+              <label class="od-acct-cancel__tick"><input type="checkbox" data-acct-cancel-tick> <span>{{ 'account.cancel.confirm' | t }}</span></label>
+              <p class="od-acct-cancel__err" data-acct-err="tick" hidden>{{ 'account.cancel.err_tick' | t }}</p>
+              <p class="od-acct-cancel__err" data-acct-err="server" hidden></p>
+              <button type="button" class="_btn_lnddl_30 _returnProduct_3mwtq_54" data-acct-cancel-go>{{ 'account.cancel_order' | t }}</button>
+              <button type="button" class="_btn_lnddl_30 od-acct-cancel__keep" data-acct-cancel-keep>{{ 'account.cancel.keep' | t }}</button>
+            </div>
+            <div data-acct-cancel-done hidden>
+              <h3 class="od-acct-cancel__title">{{ 'account.cancel.done_title' | t: name: order.name }}</h3>
+              <p class="od-acct-cancel__text">{{ 'account.cancel.done_text' | t }}</p>
+            </div>
+          </div>
         {%- endif -%}
-        {%- if order.fulfillment_status == 'fulfilled' or order.fulfillment_status == 'partial' -%}
-          <a class="_btn_lnddl_30 _returnProduct_3mwtq_54 od-acct-return" href="{{ order.customer_url }}">{{ 'account.request_return' | t }}</a>
+        {%- if order.cancelled == false -%}
+          {%- if order.fulfillment_status == 'fulfilled' or order.fulfillment_status == 'partial' -%}
+            <a class="_btn_lnddl_30 _returnProduct_3mwtq_54 od-acct-return" href="{{ od_portal }}">{{ 'account.return_exchange' | t }}</a>
+          {%- endif -%}
         {%- endif -%}
+        <div data-acct-drawer-rest>
 
         {%- for line_item in order.line_items -%}
           <div class="_container__pCard_3mwtq_92">
@@ -125,7 +159,7 @@
           <h4>{{ 'account.order_summary' | t }}</h4>
           <div class="_container__card__content_3mwtq_180">
             <ul>
-              <li><span>{{ 'account.order_status' | t }}</span><span>{{ od_status }}</span></li>
+              <li><span>{{ 'account.order_status' | t }}</span><span data-acct-status>{{ od_status }}</span></li>
               <li><span>{{ 'account.shipping_method' | t }}</span><span>{{ order.shipping_method.title | default: '-' }}</span></li>
               <li><span>{{ 'account.tracking_number' | t }}</span><span dir="ltr">{{ tracking }}</span></li>
             </ul>
@@ -165,6 +199,7 @@
               <li><span>{{ 'account.payment_status' | t }}</span><span>{{ order.financial_status_label }}</span></li>
             </ul>
           </div>
+        </div>
         </div>
       </div>
     </div>

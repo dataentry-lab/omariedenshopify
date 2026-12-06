@@ -766,6 +766,270 @@
     ]
   },
   {
+    "name": "Gift with Purchase",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "A free gift when the shopper buys enough full-price pieces of an offer. Each offer needs: its products tagged (one tag per offer), the gift products, and a matching automatic discount in Shopify (Discounts > Buy X get Y, gift 100% off) so the gift is free at checkout. Without that discount the theme takes the gift out of the bag again, so nothing is ever charged by mistake."
+      },
+      {
+        "type": "checkbox",
+        "id": "gwp_enabled",
+        "label": "Enable Gift with Purchase",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "gwp_card_tag",
+        "label": "Show the tag on product cards",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "gwp_pdp_note",
+        "label": "Show the note on the product page",
+        "default": true
+      },
+      {
+        "type": "header",
+        "content": "Offer 1"
+      },
+      {
+        "type": "checkbox",
+        "id": "gwp_1_on",
+        "label": "Offer 1 is running",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "gwp_1_name",
+        "label": "Offer name (brand)",
+        "info": "Shown in the bag, for example Oilily."
+      },
+      {
+        "type": "text",
+        "id": "gwp_1_tag",
+        "label": "Product tag of the pieces that count",
+        "default": "gwp-1",
+        "info": "Only full-price pieces with this tag count. Sale pieces never count."
+      },
+      {
+        "type": "page",
+        "id": "gwp_1_page",
+        "label": "Offer page"
+      },
+      {
+        "type": "select",
+        "id": "gwp_1_rule",
+        "label": "The shopper must",
+        "options": [
+          {
+            "value": "count",
+            "label": "Buy a number of pieces"
+          },
+          {
+            "value": "spend",
+            "label": "Spend an amount (SAR)"
+          }
+        ],
+        "default": "count"
+      },
+      {
+        "type": "number",
+        "id": "gwp_1_need",
+        "label": "Pieces or SAR needed",
+        "default": 2
+      },
+      {
+        "type": "product_list",
+        "id": "gwp_1_gifts",
+        "label": "Gift (several = the shopper chooses one)",
+        "limit": 4
+      },
+      {
+        "type": "number",
+        "id": "gwp_1_need2",
+        "label": "Second level: pieces or SAR needed",
+        "info": "Leave empty for one level. At this level the gifts below replace the first gift."
+      },
+      {
+        "type": "product_list",
+        "id": "gwp_1_gifts2",
+        "label": "Second level gift (several = the shopper chooses one)",
+        "limit": 4
+      },
+      {
+        "type": "text",
+        "id": "gwp_1_line",
+        "label": "Offer sentence (English)",
+        "info": "Optional. Left empty, the theme writes it from the rule."
+      },
+      {
+        "type": "text",
+        "id": "gwp_1_line_ar",
+        "label": "Offer sentence (Arabic)"
+      },
+      {
+        "type": "header",
+        "content": "Offer 2"
+      },
+      {
+        "type": "checkbox",
+        "id": "gwp_2_on",
+        "label": "Offer 2 is running",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "gwp_2_name",
+        "label": "Offer name (brand)",
+        "info": "Shown in the bag, for example Oilily."
+      },
+      {
+        "type": "text",
+        "id": "gwp_2_tag",
+        "label": "Product tag of the pieces that count",
+        "default": "gwp-2",
+        "info": "Only full-price pieces with this tag count. Sale pieces never count."
+      },
+      {
+        "type": "page",
+        "id": "gwp_2_page",
+        "label": "Offer page"
+      },
+      {
+        "type": "select",
+        "id": "gwp_2_rule",
+        "label": "The shopper must",
+        "options": [
+          {
+            "value": "count",
+            "label": "Buy a number of pieces"
+          },
+          {
+            "value": "spend",
+            "label": "Spend an amount (SAR)"
+          }
+        ],
+        "default": "count"
+      },
+      {
+        "type": "number",
+        "id": "gwp_2_need",
+        "label": "Pieces or SAR needed",
+        "default": 2
+      },
+      {
+        "type": "product_list",
+        "id": "gwp_2_gifts",
+        "label": "Gift (several = the shopper chooses one)",
+        "limit": 4
+      },
+      {
+        "type": "number",
+        "id": "gwp_2_need2",
+        "label": "Second level: pieces or SAR needed",
+        "info": "Leave empty for one level. At this level the gifts below replace the first gift."
+      },
+      {
+        "type": "product_list",
+        "id": "gwp_2_gifts2",
+        "label": "Second level gift (several = the shopper chooses one)",
+        "limit": 4
+      },
+      {
+        "type": "text",
+        "id": "gwp_2_line",
+        "label": "Offer sentence (English)",
+        "info": "Optional. Left empty, the theme writes it from the rule."
+      },
+      {
+        "type": "text",
+        "id": "gwp_2_line_ar",
+        "label": "Offer sentence (Arabic)"
+      },
+      {
+        "type": "header",
+        "content": "Offer 3"
+      },
+      {
+        "type": "checkbox",
+        "id": "gwp_3_on",
+        "label": "Offer 3 is running",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "gwp_3_name",
+        "label": "Offer name (brand)",
+        "info": "Shown in the bag, for example Oilily."
+      },
+      {
+        "type": "text",
+        "id": "gwp_3_tag",
+        "label": "Product tag of the pieces that count",
+        "default": "gwp-3",
+        "info": "Only full-price pieces with this tag count. Sale pieces never count."
+      },
+      {
+        "type": "page",
+        "id": "gwp_3_page",
+        "label": "Offer page"
+      },
+      {
+        "type": "select",
+        "id": "gwp_3_rule",
+        "label": "The shopper must",
+        "options": [
+          {
+            "value": "count",
+            "label": "Buy a number of pieces"
+          },
+          {
+            "value": "spend",
+            "label": "Spend an amount (SAR)"
+          }
+        ],
+        "default": "count"
+      },
+      {
+        "type": "number",
+        "id": "gwp_3_need",
+        "label": "Pieces or SAR needed",
+        "default": 2
+      },
+      {
+        "type": "product_list",
+        "id": "gwp_3_gifts",
+        "label": "Gift (several = the shopper chooses one)",
+        "limit": 4
+      },
+      {
+        "type": "number",
+        "id": "gwp_3_need2",
+        "label": "Second level: pieces or SAR needed",
+        "info": "Leave empty for one level. At this level the gifts below replace the first gift."
+      },
+      {
+        "type": "product_list",
+        "id": "gwp_3_gifts2",
+        "label": "Second level gift (several = the shopper chooses one)",
+        "limit": 4
+      },
+      {
+        "type": "text",
+        "id": "gwp_3_line",
+        "label": "Offer sentence (English)",
+        "info": "Optional. Left empty, the theme writes it from the rule."
+      },
+      {
+        "type": "text",
+        "id": "gwp_3_line_ar",
+        "label": "Offer sentence (Arabic)"
+      }
+    ]
+  },
+  {
     "name": "Collections",
     "settings": [
       {
