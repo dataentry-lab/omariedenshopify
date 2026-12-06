@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "main": {
+      "type": "od-gwp-offer",
+      "settings": {
+        "offer": "3"
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}
