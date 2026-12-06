@@ -142,7 +142,7 @@
     var on = p.want && p.want.id === g.id;
     var tag = picker ? (on ? T.chosen : T.tap_choose) : '';
     return '<' + (picker ? 'button type="button"' : 'div') + ' class="od-gwp__gift' + (on ? ' is-on' : '') + (g.ok ? '' : ' is-out') + '"' + (picker && g.ok ? ' data-gwp-pick="' + o.n + ':' + g.id + '"' : '') + (picker && !g.ok ? ' disabled' : '') + '>' +
-      (g.img ? '<img alt="" src="' + esc(g.img) + '" width="64" height="64" loading="lazy">' : '<span class="od-gwp__ph"></span>') +
+      (g.img ? '<img alt="" src="' + esc(g.img) + '" width="64" height="64">' : '<span class="od-gwp__ph"></span>') +
       '<span class="od-gwp__gt"><b>' + esc(g.title) + '</b><small>' + esc(T.worth) + ' ' + money(g.price) + '</small></span>' +
       (tag ? '<em>' + esc(tag) + '</em>' : '') + '</' + (picker ? 'button' : 'div') + '>';
   }
@@ -154,7 +154,7 @@
       /* pictures: the gift(s) still to unlock, or the one in the bag; the picker shows its own */
       var show = p.choose ? [] : o.tier === 0 ? o.g1 : (p.want ? [p.want] : (o.tier === 1 && o.need2 > 0 ? o.g2 : []));
       var pics = show.filter(function (g) { return g.img; }).slice(0, 3).map(function (g) {
-        return '<img alt="' + esc(g.title) + '" title="' + esc(g.title) + '" src="' + esc(g.img) + '" width="56" height="56" loading="lazy">';
+        return '<img alt="' + esc(g.title) + '" title="' + esc(g.title) + '" src="' + esc(g.img) + '" width="56" height="56">';
       }).join('');
       var head = '<div class="od-gwp__head">' + (pics ? '<div class="od-gwp__pics">' + pics + '</div>' : '') + '<div class="od-gwp__txt">' +
         '<p class="od-gwp__msg"><b>' + esc(T.tag) + '</b><span>' + esc(o.name || '') + ': ' + esc(message(o)) + '</span>' +
