@@ -8,7 +8,9 @@
         "title_ar": "هدية من Bobo Choses",
         "text": "<p>Buy two full-price Bobo Choses pieces and receive the Pickles tote. Buy three and choose the Pickles bag charm or the colouring book instead.</p><p>Full-price pieces only, while gift stock lasts.</p>",
         "text_ar": "<p>اشتروا قطعتين من Bobo Choses بالسعر الأصلي واحصلوا على حقيبة Pickles. ومع ثلاث قطع، اختاروا بين تعليقة الحقيبة Pickles وكتاب التلوين.</p><p>العرض على القطع بالسعر الأصلي فقط، وحتى نفاد الهدايا.</p>",
-        "collection": "gwp-bobo-choses"
+        "collection": "gwp-bobo-choses",
+        "image": "shopify://shop_images/gwp-banner-bobo-choses.png",
+        "image_mobile": "shopify://shop_images/gwp-banner-bobo-choses-mobile.png"
       }
     }
   },

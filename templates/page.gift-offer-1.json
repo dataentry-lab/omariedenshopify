@@ -8,7 +8,9 @@
         "title_ar": "هدية من Oilily",
         "text": "<p>Spend SAR 500 on full-price Oilily pieces and receive the Elephas bag charm, with our compliments.</p><p>Full-price pieces only, while gift stock lasts.</p>",
         "text_ar": "<p>تسوّقوا بقيمة 500 ريال من قطع Oilily بالسعر الأصلي واحصلوا على تعليقة الحقيبة Elephas هدية منّا.</p><p>العرض على القطع بالسعر الأصلي فقط، وحتى نفاد الهدايا.</p>",
-        "collection": "gwp-oilily"
+        "collection": "gwp-oilily",
+        "image": "shopify://shop_images/gwp-banner-oilily.png",
+        "image_mobile": "shopify://shop_images/gwp-banner-oilily-mobile.png"
       }
     }
   },
