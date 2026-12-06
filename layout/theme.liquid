@@ -69,7 +69,7 @@
     {{ 'od-round9.css' | asset_url | stylesheet_tag }}
     {{ 'od-card.css' | asset_url | stylesheet_tag }}
     {{ 'od-cart.css' | asset_url | stylesheet_tag }}
-    {%- if settings.gwp_enabled -%}{{ 'od-gwp.css' | asset_url | stylesheet_tag }}{%- endif %}
+    {%- if settings.gwp_enabled -%}{{ 'od-gwp.css' | asset_url | stylesheet_tag }}{%- unless settings.gwp_show_worth -%}<style>[data-gwp] .od-cartd-item__was,[data-gwp] [class*="_strikeThrough_"],.od-gwp__gt small{display:none!important}</style>{%- endunless -%}{%- endif %}
     {{ 'od-menu.css' | asset_url | stylesheet_tag }}
     {{ 'od-listing.css' | asset_url | stylesheet_tag }}
     {{ 'od-blocks.css' | asset_url | stylesheet_tag }}

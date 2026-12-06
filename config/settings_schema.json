@@ -791,6 +791,13 @@
         "default": true
       },
       {
+        "type": "checkbox",
+        "id": "gwp_show_worth",
+        "label": "Show what each gift is worth",
+        "info": "Shows the gift product's price as \"worth SAR x\" and as a struck price in the bag. Leave off until the gift prices are confirmed.",
+        "default": false
+      },
+      {
         "type": "header",
         "content": "Offer 1"
       },
