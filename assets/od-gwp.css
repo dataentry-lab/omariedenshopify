@@ -63,3 +63,5 @@ button[name="checkout"][data-gwp-hold] { opacity: .75; }
   .od-gwpo__title { font-size: 26px; }
   .od-gwpo__gifts { padding: 14px; }
 }
+/* the overlay breadcrumb is white (made for hero photos): not on the offer pages */
+body[class*="template-page-gift-offer"] .od-crumbs-wrap { display: none; }
