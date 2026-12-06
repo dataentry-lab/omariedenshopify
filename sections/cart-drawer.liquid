@@ -82,7 +82,6 @@
             {{ ship_block }}
           {%- endif -%}
 
-          {%- if settings.gwp_enabled -%}<div class="od-gwp" data-gwp-bag hidden></div>{%- endif -%}
           <div class="_bag__cards_1bfe0_359 od-cartd__items" data-cartd-items>
             {%- for item in cart.items -%}
               <div class="_checkoutCard_1tn6c_70 od-cartd-item" data-cartd-item data-key="{{ item.key }}" data-line="{{ forloop.index }}"{% if item.properties['_gwp'] != blank %} data-gwp{% endif %}>
@@ -139,6 +138,7 @@
               </div>
             {%- endfor -%}
           </div>
+          {%- if settings.gwp_enabled -%}<div class="od-gwp" data-gwp-bag hidden></div>{%- endif -%}
         </div>
         <div class="_shoppingBagContainer_1bfe0_86 od-cartd__empty" data-cartd-empty{% if cart.item_count > 0 %} hidden{% endif %}>
           <div class="_shoppingBagContainer__emptyCart_1bfe0_92 _noProducts_1f8fu_34 od-cartd__empty-text">

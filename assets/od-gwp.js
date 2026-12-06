@@ -151,9 +151,15 @@
     return state.offers.filter(function (o) { return o.count > 0; }).map(function (o) {
       var p = plan(o);
       var pct = Math.min(100, Math.round(100 * o.metric / Math.max(1, o.tier === 0 ? o.need : (o.need2 || o.need))));
-      var head = '<p class="od-gwp__msg"><b>' + esc(T.tag) + '</b><span>' + esc(o.name || '') + ': ' + esc(message(o)) + '</span>' +
+      /* pictures: the gift(s) still to unlock, or the one in the bag; the picker shows its own */
+      var show = p.choose ? [] : o.tier === 0 ? o.g1 : (p.want ? [p.want] : (o.tier === 1 && o.need2 > 0 ? o.g2 : []));
+      var pics = show.filter(function (g) { return g.img; }).slice(0, 3).map(function (g) {
+        return '<img alt="' + esc(g.title) + '" title="' + esc(g.title) + '" src="' + esc(g.img) + '" width="56" height="56" loading="lazy">';
+      }).join('');
+      var head = '<div class="od-gwp__head">' + (pics ? '<div class="od-gwp__pics">' + pics + '</div>' : '') + '<div class="od-gwp__txt">' +
+        '<p class="od-gwp__msg"><b>' + esc(T.tag) + '</b><span>' + esc(o.name || '') + ': ' + esc(message(o)) + '</span>' +
         (o.url && o.tier === 0 ? '<a href="' + esc(o.url) + '">' + esc(T.see_offer) + '</a>' : '') + '</p>' +
-        (o.tier === 0 || (o.tier === 1 && o.need2 > 0) ? '<div class="od-gwp__bar"><i style="width:' + pct + '%"></i></div>' : '');
+        (o.tier === 0 || (o.tier === 1 && o.need2 > 0) ? '<div class="od-gwp__bar"><i style="width:' + pct + '%"></i></div>' : '') + '</div></div>';
       var pick = p.choose ? '<p class="od-gwp__pt">' + esc(fill(T.choose_title, { name: o.name || '' })) + '</p><div class="od-gwp__list">' +
         p.list.map(function (g) { return giftHTML(o, g, p, true); }).join('') + '</div>' : '';
       return '<div class="od-gwp__box' + (p.pending ? ' is-pending' : '') + '" data-gwp-box="' + o.n + '">' + head + pick + '</div>';

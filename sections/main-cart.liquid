@@ -52,7 +52,6 @@
             {{ ship_block }}
           {%- endif -%}
 
-          {%- if settings.gwp_enabled -%}<div class="od-gwp" data-gwp-bag hidden></div>{%- endif -%}
           {%- for item in cart.items -%}
             <div class="_checkoutCard_1jlsq_60" data-line="{{ forloop.index }}"{% if item.properties['_gwp'] != blank %} data-gwp{% endif %}>
               <a class="_globalImg_1tf1q_38 _checkoutCard__pImg_1jlsq_76" href="{{ item.url }}" style="display:block">
@@ -106,6 +105,7 @@
               </div>
             </div>
           {%- endfor -%}
+          {%- if settings.gwp_enabled -%}<div class="od-gwp" data-gwp-bag hidden></div>{%- endif -%}
         </div>
       {%- else -%}
         <div class="_shoppingBagContainer_179js_169">

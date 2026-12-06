@@ -9,7 +9,7 @@
 .od-gwp-tag { display: inline-block; align-self: flex-start; margin: 4px 0 0; padding: 2px 7px; background: #e5d9c7; color: #551c25; font-size: 11px; font-weight: 500; line-height: 1.3; border-radius: 2px; }
 [data-gwp] .od-cartd-qty, [data-gwp] .od-cartd-item__actions, [data-gwp] ._incDec_58mpv_55, [data-gwp] [data-move-to-wishlist], [data-gwp] [data-line-change] { display: none !important; }
 /* progress + picker box (bag drawer, bag page) */
-.od-gwp { display: grid; gap: 10px; margin: 0 0 14px; }
+.od-gwp { display: grid; gap: 10px; margin: 14px 0; }
 .od-gwp[hidden] { display: none; }
 .od-gwp__box { padding: 10px 12px; background: #efe6d8; color: #551c25; border-radius: 3px; }
 .od-gwp__box.is-pending { outline: 1px solid #551c25; }
@@ -65,3 +65,10 @@ button[name="checkout"][data-gwp-hold] { opacity: .75; }
 }
 /* the overlay breadcrumb is white (made for hero photos): not on the offer pages */
 body[class*="template-page-gift-offer"] .od-crumbs-wrap { display: none; }
+
+/* bag box: gift picture beside the message (6 Dec) */
+.od-gwp__head { display: flex; align-items: center; gap: 12px; }
+.od-gwp__pics { display: flex; gap: 6px; flex: none; }
+.od-gwp__pics img { width: 56px; height: 56px; object-fit: cover; border-radius: 2px; background: #f1eeea; display: block; }
+.od-gwp__txt { flex: 1; min-width: 0; }
+@media (max-width: 480px) { .od-gwp__pics img { width: 44px; height: 44px; } }
