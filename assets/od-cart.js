@@ -64,12 +64,14 @@
     const poText = item.properties && item.properties[OD.poKey || 'Pre-order'];
     const poHTML = poText ? '<p class="od-po-line">' + PO_ICON + '<span>' + esc(attr('data-t-po')) + ': ' + esc(poText) + '</span></p>' : '';
     const was = item.original_line_price > item.final_line_price ? '<p class="_checkoutCard__right__details__price_1tn6c_95 _strikeThrough_1tn6c_34 od-cartd-item__was">' + money(item.original_line_price) + '</p>' : '';
-    return '<div class="_checkoutCard_1tn6c_70 od-cartd-item" data-cartd-item data-key="' + esc(item.key) + '">' +
+    const gift = item.properties && item.properties._gwp;
+    const giftHTML = gift && OD.gwp ? '<p class="od-gwp-tag">' + esc(OD.gwp.t.tag) + '</p>' : '';
+    return '<div class="_checkoutCard_1tn6c_70 od-cartd-item" data-cartd-item data-key="' + esc(item.key) + '"' + (gift ? ' data-gwp' : '') + '>' +
       '<a class="_globalImg_1tf1q_38 _checkoutCard__pImg_1tn6c_77 od-cartd-item__img" href="' + esc(item.url) + '"><img alt="' + esc(item.product_title) + '" src="' + esc(sized(item.image, 300)) + '" loading="lazy"></a>' +
       '<div class="_checkoutCard__right_1tn6c_82 od-cartd-item__right">' +
         '<div class="_checkoutCard__right__details_1tn6c_88 od-cartd-item__details">' +
           '<div class="_checkoutCard__right__details__info_1tn6c_115 od-cartd-item__info">' +
-            '<div class="_checkoutCard__right__details__info__text_1tn6c_122 od-cartd-item__text"><p>' + esc(item.vendor) + '</p><p><a href="' + esc(item.url) + '" class="od-cartd-item__link">' + esc(item.product_title) + '</a></p></div>' + optsHTML + poHTML +
+            '<div class="_checkoutCard__right__details__info__text_1tn6c_122 od-cartd-item__text"><p>' + esc(item.vendor) + '</p><p><a href="' + esc(item.url) + '" class="od-cartd-item__link">' + esc(item.product_title) + '</a></p></div>' + optsHTML + giftHTML + poHTML +
           '</div>' +
           '<div class="od-cartd-item__prices"><p class="_checkoutCard__right__details__price_1tn6c_95 null">' + money(item.final_line_price) + '</p>' + was + '</div>' +
         '</div>' +

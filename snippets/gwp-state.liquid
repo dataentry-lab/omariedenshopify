@@ -1,0 +1,96 @@
+{%- comment -%}
+  Gift with Purchase state as JSON (6 Dec 2026). The ONE place with the rules; read by assets/od-gwp.js through
+  sections/od-gwp.liquid (?section_id=od-gwp).
+  A bag line counts for an offer when: it is not a gift line (no _gwp property), its product carries the offer's tag,
+  and its size is at full price (no compare-at price above the price). Rule "count" = pieces, "spend" = their total.
+  tier 0 = nothing yet, 1 = first gift list, 2 = second gift list (replaces the first). One gift per offer per order.
+  Money is in halalas (cents).
+{%- endcomment -%}
+{%- liquid
+  assign first = true
+  assign rtl = false
+  if request.locale.iso_code contains 'ar'
+    assign rtl = true
+  endif
+-%}
+{"on":{% if settings.gwp_enabled %}true{% else %}false{% endif %},"items":{{ cart.item_count }},"offers":[
+{%- if settings.gwp_enabled -%}
+  {%- for n in (1..3) -%}
+    {%- liquid
+      assign p = 'gwp_' | append: n | append: '_'
+      assign k = p | append: 'on'
+      unless settings[k]
+        continue
+      endunless
+      assign k = p | append: 'tag'
+      assign o_tag = settings[k] | strip | downcase
+      if o_tag == blank
+        continue
+      endif
+      assign needle = '||' | append: o_tag | append: '||'
+      assign k = p | append: 'name'
+      assign o_name = settings[k]
+      assign k = p | append: 'rule'
+      assign o_rule = settings[k] | default: 'count'
+      assign k = p | append: 'need'
+      assign o_need = settings[k] | default: 2 | plus: 0
+      assign k = p | append: 'need2'
+      assign o_need2 = settings[k] | default: 0 | plus: 0
+      assign k = p | append: 'gifts'
+      assign o_g1 = settings[k]
+      assign k = p | append: 'gifts2'
+      assign o_g2 = settings[k]
+      assign k = p | append: 'page'
+      assign o_page = settings[k]
+      if o_g2 == blank or o_g2.size == 0
+        assign o_need2 = 0
+      endif
+
+      assign o_count = 0
+      assign o_spend = 0
+      for item in cart.items
+        if item.properties['_gwp'] != blank
+          continue
+        endif
+        assign tags_s = item.product.tags | join: '||' | downcase | prepend: '||' | append: '||'
+        unless tags_s contains needle
+          continue
+        endunless
+        if item.variant.compare_at_price and item.variant.compare_at_price > item.variant.price
+          continue
+        endif
+        assign o_count = o_count | plus: item.quantity
+        assign o_spend = o_spend | plus: item.final_line_price
+      endfor
+
+      assign metric = o_count
+      assign need_m = o_need
+      assign need2_m = o_need2
+      if o_rule == 'spend'
+        assign metric = o_spend
+        assign need_m = o_need | times: 100
+        assign need2_m = o_need2 | times: 100
+      endif
+      assign o_tier = 0
+      if metric >= need_m
+        assign o_tier = 1
+      endif
+      if need2_m > 0 and metric >= need2_m
+        assign o_tier = 2
+      endif
+    -%}
+    {%- unless first -%},{%- endunless -%}{%- assign first = false -%}
+    {"n":{{ n }},"name":{{ o_name | json }},"rule":{{ o_rule | json }},"need":{{ need_m }},"need2":{{ need2_m }},"count":{{ o_count }},"spend":{{ o_spend }},"metric":{{ metric }},"tier":{{ o_tier }},"url":{% if o_page != blank %}{{ o_page.url | json }}{% else %}null{% endif %},"line":{% capture o_line %}{% render 'gwp-line', n: n %}{% endcapture %}{{ o_line | strip | json }},
+    "g1":[{%- for g in o_g1 -%}{%- assign gv = g.selected_or_first_available_variant -%}{%- unless forloop.first -%},{%- endunless -%}{"id":{{ gv.id }},"title":{{ g.title | json }},"price":{{ gv.price }},"img":{% if g.featured_image %}{{ g.featured_image | image_url: width: 200 | json }}{% else %}null{% endif %},"ok":{% if gv.available %}true{% else %}false{% endif %}}{%- endfor -%}],
+    "g2":[{%- if o_need2 > 0 -%}{%- for g in o_g2 -%}{%- assign gv = g.selected_or_first_available_variant -%}{%- unless forloop.first -%},{%- endunless -%}{"id":{{ gv.id }},"title":{{ g.title | json }},"price":{{ gv.price }},"img":{% if g.featured_image %}{{ g.featured_image | image_url: width: 200 | json }}{% else %}null{% endif %},"ok":{% if gv.available %}true{% else %}false{% endif %}}{%- endfor -%}{%- endif -%}]}
+  {%- endfor -%}
+{%- endif -%}
+],"lines":[
+{%- assign first = true -%}
+{%- for item in cart.items -%}
+  {%- if item.properties['_gwp'] != blank -%}
+    {%- unless first -%},{%- endunless -%}{%- assign first = false -%}
+    {"key":{{ item.key | json }},"vid":{{ item.variant_id }},"qty":{{ item.quantity }},"final":{{ item.final_line_price }},"n":{{ item.properties['_gwp'] | plus: 0 }}}
+  {%- endif -%}
+{%- endfor -%}
+]}

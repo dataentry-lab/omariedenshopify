@@ -1,0 +1,122 @@
+{%- comment -%}
+  Gift with Purchase offer page (6 Dec 2026). One page per offer (templates/page.gift-offer-1 / -2 / -3):
+  banner, title + text, the gift banner (gifts and rules come from Theme settings > Gift with Purchase > Offer n),
+  a progress line filled by assets/od-gwp.js, then the offer's full-price pieces as normal product cards.
+{%- endcomment -%}
+{%- liquid
+  assign st = section.settings
+  assign n = st.offer | default: '1'
+  assign rtl = false
+  if request.locale.iso_code contains 'ar'
+    assign rtl = true
+  endif
+  assign p = 'gwp_' | append: n | append: '_'
+  assign k = p | append: 'on'
+  assign o_on = settings[k]
+  assign k = p | append: 'name'
+  assign o_name = settings[k]
+  assign k = p | append: 'rule'
+  assign o_rule = settings[k] | default: 'count'
+  assign k = p | append: 'need'
+  assign o_need = settings[k] | default: 2
+  assign k = p | append: 'need2'
+  assign o_need2 = settings[k] | default: 0
+  assign k = p | append: 'gifts'
+  assign o_g1 = settings[k]
+  assign k = p | append: 'gifts2'
+  assign o_g2 = settings[k]
+  assign title = st.title | default: page.title
+  if rtl and st.title_ar != blank
+    assign title = st.title_ar
+  endif
+  assign text = st.text
+  if rtl and st.text_ar != blank
+    assign text = st.text_ar
+  endif
+  assign live = false
+  if settings.gwp_enabled and o_on
+    assign live = true
+  endif
+  assign tier_key = 'cart.gift.tier_' | append: o_rule
+-%}
+<div class="od-gwpo" data-section-id="{{ section.id }}">
+  {%- if st.image != blank -%}
+    <div class="od-gwpo__banner">
+      <picture>
+        {%- if st.image_mobile != blank -%}<source media="(max-width: 767px)" srcset="{{ st.image_mobile | image_url: width: 900 }}">{%- endif -%}
+        <img src="{{ st.image | image_url: width: 2400 }}" alt="{{ title | escape }}" width="{{ st.image.width }}" height="{{ st.image.height }}" fetchpriority="high">
+      </picture>
+    </div>
+  {%- endif -%}
+  <div class="_container_1kxnl_30 od-gwpo__in">
+    <div class="od-gwpo__head">
+      <p class="od-gwpo__eyebrow">{{ 'cart.gift.tag' | t }}</p>
+      <h1 class="od-gwpo__title">{{ title }}</h1>
+      {%- if text != blank -%}<div class="od-gwpo__text">{{ text }}</div>{%- endif -%}
+    </div>
+
+    {%- if live -%}
+      <div class="od-gwpo__gifts" data-gwp-offer="{{ n }}">
+        {%- for t in (1..2) -%}
+          {%- liquid
+            if t == 1
+              assign gl = o_g1
+              assign need = o_need
+            else
+              assign gl = o_g2
+              assign need = o_need2
+            endif
+            if gl == blank or gl.size == 0 or need == 0
+              continue
+            endif
+          -%}
+          <div class="od-gwpo__tier" data-gwp-tier="{{ t }}">
+            <div class="od-gwpo__th"><p>{{ tier_key | t | replace: '[n]', need }}{% if gl.size > 1 %} · {{ 'cart.gift.choose_btn' | t }}{% endif %}</p><span data-gwp-lock>{{ 'cart.gift.locked' | t }}</span></div>
+            <div class="od-gwpo__list">
+              {%- for g in gl -%}
+                {%- assign gv = g.selected_or_first_available_variant -%}
+                <div class="od-gwpo__gift{% unless gv.available %} is-out{% endunless %}" data-gwp-gift="{{ gv.id }}">
+                  {%- if g.featured_image -%}<img src="{{ g.featured_image | image_url: width: 200 }}" alt="{{ g.title | escape }}" width="64" height="64" loading="lazy">{%- else -%}<span class="od-gwp__ph"></span>{%- endif -%}
+                  <div><b>{{ g.title }}</b><small>{{ 'cart.gift.worth' | t }} {% render 'sar' %}{{ gv.price | money_without_currency }}</small>{% assign gd = g.description | strip_html | strip | truncate: 90 %}{% if gd != blank %}<p>{{ gd }}</p>{% endif %}</div>
+                </div>
+              {%- endfor -%}
+            </div>
+          </div>
+        {%- endfor -%}
+        <div class="od-gwpo__progress"><div class="od-gwp__bar"><i data-gwp-bar style="width:0"></i></div><p data-gwp-msg>{% capture ol %}{% render 'gwp-line', n: n %}{% endcapture %}{{ ol | strip | escape }}</p></div>
+        <p class="od-gwpo__foot">{{ 'cart.gift.footer' | t }}</p>
+      </div>
+    {%- elsif request.design_mode -%}
+      <p class="od-gwpo__off">Gift with Purchase: offer {{ n }} is switched off (Theme settings > Gift with Purchase). Shoppers see the page without the gift area.</p>
+    {%- endif -%}
+
+    {%- if st.collection != blank -%}
+      <h2 class="od-gwpo__h2">{{ 'cart.gift.pieces' | t }}</h2>
+      <div class="_ProductCollection_1ajxu_41 od-listing__grid" data-product-grid data-cols="4">
+        {%- for product in st.collection.products limit: 50 -%}
+          {%- if product.compare_at_price_min > product.price_min -%}{%- continue -%}{%- endif -%}
+          {%- render 'product-card', product: product, per_colour: true -%}
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Gift offer page",
+  "tag": "section",
+  "settings": [
+    { "type": "paragraph", "content": "The gifts and the rule come from Theme settings > Gift with Purchase. Here: the banner, the texts and the collection of pieces that count." },
+    { "type": "select", "id": "offer", "label": "Offer", "options": [ { "value": "1", "label": "Offer 1" }, { "value": "2", "label": "Offer 2" }, { "value": "3", "label": "Offer 3" } ], "default": "1" },
+    { "type": "image_picker", "id": "image", "label": "Banner image" },
+    { "type": "image_picker", "id": "image_mobile", "label": "Banner image, mobile" },
+    { "type": "text", "id": "title", "label": "Title", "info": "Empty = the page title" },
+    { "type": "text", "id": "title_ar", "label": "Title (Arabic)" },
+    { "type": "richtext", "id": "text", "label": "Text" },
+    { "type": "richtext", "id": "text_ar", "label": "Text (Arabic)" },
+    { "type": "collection", "id": "collection", "label": "Pieces that count", "info": "Sale pieces in it are not shown" }
+  ],
+  "presets": [ { "name": "Gift offer page" } ]
+}
+{% endschema %}

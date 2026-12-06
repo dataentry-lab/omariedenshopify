@@ -1,0 +1,33 @@
+{%- comment -%}
+  Gift with Purchase: the offer sentence of offer n ("Buy 2 Gray Label pieces and choose your gift.").
+  Not escaped: the caller escapes. The text typed in Theme settings wins (Arabic twin on the Arabic site); else it is built from the rule.
+{%- endcomment -%}
+{%- liquid
+  assign p = 'gwp_' | append: n | append: '_'
+  assign k = p | append: 'line'
+  assign txt = settings[k]
+  if request.locale.iso_code contains 'ar'
+    assign k = p | append: 'line_ar'
+    if settings[k] != blank
+      assign txt = settings[k]
+    endif
+  endif
+  if txt == blank
+    assign k = p | append: 'name'
+    assign o_name = settings[k]
+    assign k = p | append: 'rule'
+    assign o_rule = settings[k] | default: 'count'
+    assign k = p | append: 'need'
+    assign o_need = settings[k] | default: 2
+    assign k = p | append: 'gifts'
+    assign o_g = settings[k]
+    assign key = 'cart.gift.line_' | append: o_rule
+    if o_g.size > 1
+      assign key = key | append: '_choose'
+    else
+      assign key = key | append: '_one'
+    endif
+    assign txt = key | t | replace: '[n]', o_need | replace: '[name]', o_name
+  endif
+  echo txt
+-%}

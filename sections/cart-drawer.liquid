@@ -82,9 +82,10 @@
             {{ ship_block }}
           {%- endif -%}
 
+          {%- if settings.gwp_enabled -%}<div class="od-gwp" data-gwp-bag hidden></div>{%- endif -%}
           <div class="_bag__cards_1bfe0_359 od-cartd__items" data-cartd-items>
             {%- for item in cart.items -%}
-              <div class="_checkoutCard_1tn6c_70 od-cartd-item" data-cartd-item data-key="{{ item.key }}" data-line="{{ forloop.index }}">
+              <div class="_checkoutCard_1tn6c_70 od-cartd-item" data-cartd-item data-key="{{ item.key }}" data-line="{{ forloop.index }}"{% if item.properties['_gwp'] != blank %} data-gwp{% endif %}>
                 <a class="_globalImg_1tf1q_38 _checkoutCard__pImg_1tn6c_77 od-cartd-item__img" href="{{ item.url }}">
                   {%- if item.image -%}
                     <img fetchpriority="auto" alt="{{ item.title | escape }}" src="{{ item.image | image_url: width: 300 }}" width="{{ item.image.width }}" height="{{ item.image.height }}" loading="lazy">
@@ -106,6 +107,7 @@
                           {%- endfor -%}
                         </div>
                       {%- endunless -%}
+                      {%- if item.properties['_gwp'] != blank -%}<p class="od-gwp-tag">{{ 'cart.gift.tag' | t }}</p>{%- endif -%}
                       {%- if item.properties['Pre-order'] != blank -%}
                         <p class="od-po-line">{% render 'icon-clock' %}<span>{{ 'products.preorder.badge' | t }}: {{ item.properties['Pre-order'] }}</span></p>
                       {%- endif -%}

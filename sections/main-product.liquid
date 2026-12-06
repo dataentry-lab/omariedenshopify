@@ -233,6 +233,19 @@
             {%- if lim_pdp -%}
               <div class="od-po-note od-lim-note od-lim-note--pdp" data-lim-note{% unless can_buy %} hidden{% endunless %}>{% render 'icon-clock' %}<span><b>{{ 'cart.limited.title' | t }}</b> {{ 'cart.limited.text' | t }}</span></div>
             {%- endif -%}
+            {%- comment -%} 6 Dec 2026: Gift with Purchase note (Theme settings > Gift with Purchase). Only on full-price pieces that carry an offer's tag; never on pre-order pieces. {%- endcomment -%}
+            {%- if settings.gwp_enabled and settings.gwp_pdp_note != false -%}
+              {%- capture gwp_n -%}{%- render 'gwp-offer', product: product -%}{%- endcapture -%}
+              {%- assign gwp_n = gwp_n | strip -%}
+              {%- assign gwp_full = true -%}
+              {%- if current.compare_at_price and current.compare_at_price > current.price -%}{%- assign gwp_full = false -%}{%- endif -%}
+              {%- if gwp_n != '' and po_on != true and gwp_full -%}
+                {%- capture gwp_line -%}{%- render 'gwp-line', n: gwp_n -%}{%- endcapture -%}
+                {%- assign gwp_pk = 'gwp_' | append: gwp_n | append: '_page' -%}
+                {%- assign gwp_page = settings[gwp_pk] -%}
+                <div class="od-po-note od-gwp-note">{% render 'icon-gift' %}<span><b>{{ 'cart.gift.note_title' | t }}</b> {{ gwp_line | strip | escape }}{% if gwp_page != blank %} <a href="{{ gwp_page.url }}">{{ 'cart.gift.see_offer' | t }}</a>{% endif %}</span></div>
+              {%- endif -%}
+            {%- endif -%}
             {%- if nm_any -%}{%- render 'notify-box' -%}{%- endif -%}
             <div class="_CartSection_1fx6h_74{% if po_on %} od-po-cart{% endif %}">
               <div class="_WishlsitAndCart_1fx6h_74">

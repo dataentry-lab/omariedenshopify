@@ -1,0 +1,65 @@
+/* Gift with Purchase (6 Dec 2026). Loaded only when the feature is switched on in Theme settings. */
+/* card tag, bottom-left of the photo */
+.od-card__gift { position: absolute; bottom: 8px; inset-inline-start: 8px; z-index: 3; max-width: calc(100% - 54px); padding: 3px 7px; background: #e5d9c7; color: #551c25; font-size: 10.5px; font-weight: 500; line-height: 1.25; letter-spacing: .02em; border-radius: 2px; pointer-events: none; }
+.od-card.is-sold-out .od-card__gift { display: none; }
+/* product page note */
+.od-gwp-note { margin: 0 0 16px; }
+.od-gwp-note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+/* gift line in the bag */
+.od-gwp-tag { display: inline-block; align-self: flex-start; margin: 4px 0 0; padding: 2px 7px; background: #e5d9c7; color: #551c25; font-size: 11px; font-weight: 500; line-height: 1.3; border-radius: 2px; }
+[data-gwp] .od-cartd-qty, [data-gwp] .od-cartd-item__actions, [data-gwp] ._incDec_58mpv_55, [data-gwp] [data-move-to-wishlist], [data-gwp] [data-line-change] { display: none !important; }
+/* progress + picker box (bag drawer, bag page) */
+.od-gwp { display: grid; gap: 10px; margin: 0 0 14px; }
+.od-gwp[hidden] { display: none; }
+.od-gwp__box { padding: 10px 12px; background: #efe6d8; color: #551c25; border-radius: 3px; }
+.od-gwp__box.is-pending { outline: 1px solid #551c25; }
+.od-gwp__msg { margin: 0; font-size: 12px; line-height: 1.45; }
+.od-gwp__msg b { font-weight: 500; margin-inline-end: 6px; }
+.od-gwp__msg a { color: inherit; text-decoration: underline; margin-inline-start: 6px; white-space: nowrap; }
+.od-gwp__bar { height: 3px; margin-top: 8px; background: rgba(85, 28, 37, .15); border-radius: 2px; overflow: hidden; }
+.od-gwp__bar i { display: block; height: 100%; background: #595b33; transition: width .5s cubic-bezier(.22, 1, .36, 1); }
+.od-gwp__pt { margin: 10px 0 6px; font-size: 12px; font-weight: 500; }
+.od-gwp__list { display: grid; gap: 6px; }
+.od-gwp__gift { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px; background: #fcf8f2; border: 1px solid transparent; border-radius: 3px; color: #551c25; font: inherit; text-align: start; cursor: pointer; }
+.od-gwp__gift.is-on { border-color: #551c25; }
+.od-gwp__gift.is-out { opacity: .45; cursor: default; }
+.od-gwp__gift img, .od-gwp__ph, .od-gwpo__gift img { width: 48px; height: 48px; flex: none; object-fit: cover; background: #f1eeea; border-radius: 2px; display: block; }
+.od-gwp__gt { display: grid; gap: 2px; flex: 1; min-width: 0; font-size: 12px; line-height: 1.3; }
+.od-gwp__gt b { font-weight: 500; }
+.od-gwp__gt small { font-size: 11px; opacity: .75; }
+.od-gwp__gift em { flex: none; font-style: normal; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
+.od-gwp__gift.is-on em { opacity: 1; font-weight: 500; }
+button[name="checkout"][data-gwp-hold] { opacity: .75; }
+/* offer page */
+.od-gwpo__banner img { display: block; width: 100%; height: auto; }
+.od-gwpo__in { padding-top: 36px; padding-bottom: 64px; }
+.od-gwpo__head { max-width: 640px; margin: 0 auto 28px; text-align: center; color: #551c25; }
+.od-gwpo__eyebrow { margin: 0 0 8px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #595b33; }
+.od-gwpo__title { margin: 0; font-family: "Basteleur Moonlight", serif; font-weight: 300; font-size: 32px; line-height: 1.2; }
+.od-gwpo__text { margin-top: 12px; font-size: 14px; line-height: 1.6; }
+.od-gwpo__gifts { max-width: 760px; margin: 0 auto 40px; padding: 16px 18px; background: #efe6d8; color: #551c25; border-radius: 3px; }
+.od-gwpo__tier + .od-gwpo__tier { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(85, 28, 37, .15); }
+.od-gwpo__th { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.od-gwpo__th p { margin: 0; font-size: 13px; font-weight: 500; }
+.od-gwpo__th span { flex: none; padding: 2px 8px; border: 1px solid currentColor; border-radius: 2px; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
+.od-gwpo__tier.is-open .od-gwpo__th span { background: #595b33; border-color: #595b33; color: #fcf8f2; opacity: 1; }
+.od-gwpo__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.od-gwpo__gift { display: flex; align-items: flex-start; gap: 12px; padding: 8px; background: #fcf8f2; border: 1px solid transparent; border-radius: 3px; }
+.od-gwpo__gift img, .od-gwpo__gift .od-gwp__ph { width: 64px; height: 64px; }
+.od-gwpo__gift b { display: block; font-size: 13px; font-weight: 500; line-height: 1.3; }
+.od-gwpo__gift small { display: block; margin-top: 2px; font-size: 11.5px; opacity: .75; }
+.od-gwpo__gift p { margin: 4px 0 0; font-size: 11.5px; line-height: 1.4; opacity: .85; }
+.od-gwpo__gift.is-out { opacity: .45; }
+.od-gwpo__gift.is-pick { cursor: pointer; }
+.od-gwpo__gift.is-on { border-color: #551c25; }
+.od-gwpo__progress { margin-top: 14px; }
+.od-gwpo__progress p { margin: 8px 0 0; font-size: 12.5px; }
+.od-gwpo__foot { margin: 12px 0 0; font-size: 11px; opacity: .7; }
+.od-gwpo__h2 { margin: 0 0 20px; font-family: "Basteleur Moonlight", serif; font-weight: 300; font-size: 24px; color: #551c25; text-align: center; }
+.od-gwpo__off { max-width: 760px; margin: 0 auto 32px; padding: 12px; border: 1px dashed #551c25; color: #551c25; font-size: 13px; }
+[dir="rtl"] .od-gwpo__title, [dir="rtl"] .od-gwpo__h2 { font-family: "Arabic-Regular", serif; }
+@media (max-width: 767px) {
+  .od-gwpo__in { padding-top: 24px; padding-bottom: 40px; }
+  .od-gwpo__title { font-size: 26px; }
+  .od-gwpo__gifts { padding: 14px; }
+}

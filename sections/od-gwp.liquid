@@ -1,0 +1,11 @@
+{%- comment -%}
+  Gift with Purchase lookup (6 Dec 2026). Never placed on a page: assets/od-gwp.js fetches <root>?section_id=od-gwp
+  to read where the bag stands against each offer (see snippets/gwp-state.liquid).
+{%- endcomment -%}
+<script type="application/json" data-gwp-state>{% render 'gwp-state' %}</script>
+{% schema %}
+{
+  "name": "Gift with Purchase data",
+  "settings": []
+}
+{% endschema %}
