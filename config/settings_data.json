@@ -84,6 +84,22 @@
       }
     },
     "badge_1_type": "none",
-    "badge_3_type": "none"
+    "badge_3_type": "none",
+    "gwp_1_name": "Oilily",
+    "gwp_1_tag": "vendor:Oilily",
+    "gwp_1_rule": "spend",
+    "gwp_1_need": 500,
+    "gwp_1_page": "oilily-gift",
+    "gwp_2_name": "Gray Label",
+    "gwp_2_tag": "vendor:Gray Label",
+    "gwp_2_rule": "count",
+    "gwp_2_need": 2,
+    "gwp_2_page": "gray-label-gift",
+    "gwp_3_name": "Bobo Choses",
+    "gwp_3_tag": "vendor:Bobo Choses",
+    "gwp_3_rule": "count",
+    "gwp_3_need": 2,
+    "gwp_3_page": "bobo-choses-gift",
+    "gwp_3_need2": 3
   }
 }

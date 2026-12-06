@@ -811,7 +811,7 @@
         "id": "gwp_1_tag",
         "label": "Product tag of the pieces that count",
         "default": "gwp-1",
-        "info": "Only full-price pieces with this tag count. Sale pieces never count."
+        "info": "Only full-price pieces with this tag count. Or type vendor:Brand name to count every full-price piece of that brand. Sale pieces never count."
       },
       {
         "type": "page",
@@ -890,7 +890,7 @@
         "id": "gwp_2_tag",
         "label": "Product tag of the pieces that count",
         "default": "gwp-2",
-        "info": "Only full-price pieces with this tag count. Sale pieces never count."
+        "info": "Only full-price pieces with this tag count. Or type vendor:Brand name to count every full-price piece of that brand. Sale pieces never count."
       },
       {
         "type": "page",
@@ -969,7 +969,7 @@
         "id": "gwp_3_tag",
         "label": "Product tag of the pieces that count",
         "default": "gwp-3",
-        "info": "Only full-price pieces with this tag count. Sale pieces never count."
+        "info": "Only full-price pieces with this tag count. Or type vendor:Brand name to count every full-price piece of that brand. Sale pieces never count."
       },
       {
         "type": "page",

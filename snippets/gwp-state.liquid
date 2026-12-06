@@ -1,7 +1,7 @@
 {%- comment -%}
   Gift with Purchase state as JSON (6 Dec 2026). The ONE place with the rules; read by assets/od-gwp.js through
   sections/od-gwp.liquid (?section_id=od-gwp).
-  A bag line counts for an offer when: it is not a gift line (no _gwp property), its product carries the offer's tag,
+  A bag line counts for an offer when: it is not a gift line (no _gwp property), its product carries the offer's tag (or is of the brand, when the tag setting reads "vendor:Brand name"),
   and its size is at full price (no compare-at price above the price). Rule "count" = pieces, "spend" = their total.
   tier 0 = nothing yet, 1 = first gift list, 2 = second gift list (replaces the first). One gift per offer per order.
   Money is in halalas (cents).
@@ -28,6 +28,11 @@
         continue
       endif
       assign needle = '||' | append: o_tag | append: '||'
+      assign o_vendor = ''
+      assign o_pre = o_tag | slice: 0, 7
+      if o_pre == 'vendor:'
+        assign o_vendor = o_tag | remove_first: 'vendor:' | strip
+      endif
       assign k = p | append: 'name'
       assign o_name = settings[k]
       assign k = p | append: 'rule'
@@ -52,10 +57,17 @@
         if item.properties['_gwp'] != blank
           continue
         endif
-        assign tags_s = item.product.tags | join: '||' | downcase | prepend: '||' | append: '||'
-        unless tags_s contains needle
-          continue
-        endunless
+        if o_vendor != ''
+          assign i_vendor = item.product.vendor | downcase | strip
+          if i_vendor != o_vendor
+            continue
+          endif
+        else
+          assign tags_s = item.product.tags | join: '||' | downcase | prepend: '||' | append: '||'
+          unless tags_s contains needle
+            continue
+          endunless
+        endif
         if item.variant.compare_at_price and item.variant.compare_at_price > item.variant.price
           continue
         endif

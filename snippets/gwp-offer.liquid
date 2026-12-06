@@ -1,6 +1,6 @@
 {%- comment -%}
   Gift with Purchase (6 Dec 2026). Prints the number (1 to 3) of the switched-on offer this product counts for, or nothing.
-  A product counts when it carries the offer's tag. The caller checks full price itself (sale pieces never count).
+  A product counts when it carries the offer's tag, or, when the tag setting reads "vendor:Brand name", when its brand (vendor) is that brand. The caller checks full price itself (sale pieces never count).
   Use: {%- capture gwp_n -%}{%- render 'gwp-offer', product: product -%}{%- endcapture -%}
 {%- endcomment -%}
 {%- liquid
@@ -17,8 +17,21 @@
       if o_tag == blank
         continue
       endif
-      assign needle = '||' | append: o_tag | append: '||'
-      if gwp_tags contains needle
+      assign hit = false
+      assign o_pre = o_tag | slice: 0, 7
+      if o_pre == 'vendor:'
+        assign o_vendor = o_tag | remove_first: 'vendor:' | strip
+        assign p_vendor = product.vendor | downcase | strip
+        if p_vendor == o_vendor
+          assign hit = true
+        endif
+      else
+        assign needle = '||' | append: o_tag | append: '||'
+        if gwp_tags contains needle
+          assign hit = true
+        endif
+      endif
+      if hit
         echo n
         break
       endif
