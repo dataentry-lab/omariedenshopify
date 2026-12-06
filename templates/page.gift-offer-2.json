@@ -3,7 +3,11 @@
     "main": {
       "type": "od-gwp-offer",
       "settings": {
-        "offer": "2"
+        "offer": "2",
+        "title": "A gift from Gray Label",
+        "title_ar": "هدية من Gray Label",
+        "text": "<p>Buy any two full-price Gray Label pieces and choose your gift: the pink tote, the olive backpack or the pink scrunchie.</p><p>Full-price pieces only, while gift stock lasts.</p>",
+        "text_ar": "<p>اشتروا قطعتين من Gray Label بالسعر الأصلي واختاروا هديتكم: حقيبة التوت الوردية، حقيبة الظهر الزيتية أو ربطة الشعر الوردية.</p><p>العرض على القطع بالسعر الأصلي فقط، وحتى نفاد الهدايا.</p>"
       }
     }
   },
