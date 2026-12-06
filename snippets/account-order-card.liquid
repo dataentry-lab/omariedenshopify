@@ -29,7 +29,7 @@
     assign od_can_cancel = true
   endif
   assign od_can_return = false
-  if order.cancelled == false
+  if order.cancelled == false and order.financial_status != 'refunded' and order.financial_status != 'voided'
     if order.fulfillment_status == 'fulfilled' or order.fulfillment_status == 'partial'
       assign od_can_return = true
     endif

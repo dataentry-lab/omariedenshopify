@@ -120,7 +120,7 @@
             </div>
           </div>
         {%- endif -%}
-        {%- if order.cancelled == false -%}
+        {%- if order.cancelled == false and order.financial_status != 'refunded' and order.financial_status != 'voided' -%}
           {%- if order.fulfillment_status == 'fulfilled' or order.fulfillment_status == 'partial' -%}
             <a class="_btn_lnddl_30 _returnProduct_3mwtq_54 od-acct-return" href="{{ od_portal }}">{{ 'account.return_exchange' | t }}</a>
           {%- endif -%}
