@@ -25,7 +25,7 @@
   data-t-try="{{ 'search.try' | t | escape }}"
   data-colour-param="{{ colour_param | escape }}">
   {%- comment -%} round 9: vendor list for the "Brands" line above the results (no API call, theme.js initSearch) {%- endcomment -%}
-  <script type="application/json" data-vendors>{{ shop.vendors | json }}</script>
+  <script type="application/json" data-vendors>{{ shop.vendors | join: '|||' | remove: 'Omarieden Gift|||' | remove: '|||Omarieden Gift' | split: '|||' | json }}</script>
   <script type="application/json" data-cats>[
     {%- assign first = true -%}
     {%- for dept in linklists[menu_handle].links -%}

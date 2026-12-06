@@ -11,6 +11,9 @@
   assign excluded = section.settings.exclude | default: '' | downcase | newline_to_br | split: '<br />'
   assign vendors = '' | split: ','
   for v in shop.vendors
+    if v == 'Omarieden Gift'
+      continue
+    endif
     assign v_key = v | downcase | strip
     assign skip = false
     for ex in excluded
