@@ -798,3 +798,10 @@ a.od-imgrow__media:hover .od-ratio img { transform: scale(1.03); }
   .od-rhow__go-title { font-size: 17px; }
   .od-rhow .od-rhow__go-btn { width: 100%; justify-content: center; }
 }
+
+/* Image row: buttons of one row sit on the same line (7 Dec) */
+.od-imgrow__item { display: flex; flex-direction: column; }
+.od-imgrow__body { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; }
+.od-imgrow--center .od-imgrow__body { align-items: center; }
+.od-imgrow__body .od-blk__btn { margin-top: auto; }
+.od-imgrow__text { margin-bottom: 14px; }
