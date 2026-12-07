@@ -4,15 +4,14 @@
       "type": "od-image-row",
       "blocks": {
         "oilily": { "type": "image", "settings": { "image": "shopify://shop_images/gwp-banner-oilily-mobile.png", "heading": "Oilily", "text": "Spend SAR 500 on full-price pieces and receive the Elephas bag charm.", "button_label": "Shop the offer", "link": "shopify://pages/oilily-gift" } },
-        "gray": { "type": "image", "settings": { "image": "shopify://shop_images/gwp-banner-gray-label-mobile.png", "heading": "Gray Label", "text": "Buy two full-price pieces and choose your gift.", "button_label": "Shop the offer", "link": "shopify://pages/gray-label-gift" } },
-        "bobo": { "type": "image", "settings": { "image": "shopify://shop_images/gwp-banner-bobo-choses-mobile.png", "heading": "Bobo Choses", "text": "Buy two full-price pieces and choose your gift.", "button_label": "Shop the offer", "link": "shopify://pages/bobo-choses-gift" } }
+        "gray": { "type": "image", "settings": { "image": "shopify://shop_images/gwp-banner-gray-label-mobile.png", "heading": "Gray Label", "text": "Buy two full-price pieces and choose your gift.", "button_label": "Shop the offer", "link": "shopify://pages/gray-label-gift" } }
       },
-      "block_order": ["oilily", "gray", "bobo"],
+      "block_order": ["oilily", "gray"],
       "settings": {
         "eyebrow": "Gift with Purchase",
         "heading": "Choose your gift offer",
-        "text": "<p>Three brands, three gifts. Pick an offer to see its pieces. Full-price pieces only, while gift stock lasts.</p>",
-        "per_row": 3,
+        "text": "<p>Two brands, two gifts. Pick an offer to see its pieces. Full-price pieces only, while gift stock lasts.</p>",
+        "per_row": 2,
         "per_row_mobile": "1",
         "align": "center",
         "ratio": "3-4",
