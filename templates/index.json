@@ -29,9 +29,9 @@
       ],
       "settings": {
         "autoplay_delay": 5500,
-        "desktop_video": "shopify://files/videos/gwp-home-banner-desktop-v3.mp4",
-        "mobile_video": "shopify://files/videos/gwp-home-banner-mobile.mp4",
-        "video_link": "https://omarieden.com/pages/gift-offers",
+        "desktop_video": "shopify:\/\/files\/videos\/gwp-home-banner-desktop-v4.mp4",
+        "mobile_video": "shopify:\/\/files\/videos\/gwp-home-banner-mobile.mp4",
+        "video_link": "https:\/\/omarieden.com\/pages\/gift-offers",
         "video_label": "Explore",
         "video_label_ar": "اكتشف"
       }
