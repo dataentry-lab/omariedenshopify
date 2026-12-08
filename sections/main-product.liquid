@@ -198,12 +198,12 @@
               {%- for option in product.options_with_values -%}
                 {%- if option.name == color_name -%}
                   <div class="_ColorSection_1fx6h_79" data-option-index="{{ forloop.index0 }}">
-                    <div class="_Title_1fx6h_88"><h3>{{ 'products.product.color' | t }}:<span data-option-value-label>{{ option.selected_value }}</span></h3></div>
+                    <div class="_Title_1fx6h_88"><h3>{{ 'products.product.color' | t }}:<span data-option-value-label>{{ current.options[forloop.index0] | default: option.selected_value }}</span></h3></div>
                     <div class="_ColorList_1fx6h_79">
                       {%- for value in option.values -%}
                         {%- if hid != '' -%}{%- assign hk = value | downcase | strip | remove: '|' -%}{%- assign hk = '|' | append: hk | append: '|' -%}{%- if hid contains hk -%}{%- continue -%}{%- endif -%}{%- endif -%}
                         <label title="{{ value | escape }}" class="_colorButton_a8uha_30 _colorsCircle_1fx6h_542 " data-option-value="{{ value | escape }}">
-                          <div class="{% if value == option.selected_value %}_selected_a8uha_45{% else %}undefined{% endif %}"><span class="_circle_a8uha_38" style="background: {% render 'swatch-color', value: value %};"></span></div>
+                          <div class="{% if value == current.options[hid_idx0] %}_selected_a8uha_45{% else %}undefined{% endif %}"><span class="_circle_a8uha_38" style="background: {% render 'swatch-color', value: value %};"></span></div>
                         </label>
                       {%- endfor -%}
                     </div>
