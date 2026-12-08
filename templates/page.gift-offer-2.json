@@ -10,7 +10,9 @@
         "text_ar": "<p>اشتروا قطعتين من Gray Label بالسعر الأصلي واختاروا هديتكم: حقيبة التوت الوردية، حقيبة الظهر الزيتية أو ربطة الشعر الوردية.</p><p>العرض على القطع بالسعر الأصلي فقط، وحتى نفاد الهدايا.</p>",
         "collection": "gwp-gray-label",
         "image": "shopify://shop_images/gwp-banner-gray-label.png",
-        "image_mobile": "shopify://shop_images/gwp-banner-gray-label-mobile.png"
+        "image_mobile": "shopify://shop_images/gwp-banner-gray-label-mobile.png",
+        "video": "shopify://files/videos/gwp-offer-gray-label-desktop.mp4",
+        "video_mobile": "shopify://files/videos/gwp-offer-gray-label-mobile.mp4"
       }
     }
   },
