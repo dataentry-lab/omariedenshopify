@@ -232,6 +232,7 @@
       if (kind === 'hero') {
         const slides = $$('.swiper-slide', el).length;
         opts = { slidesPerView: 1, loop: slides > 1, autoplay: slides > 1 ? { delay: parseInt(el.getAttribute('data-autoplay') || '5500', 10), disableOnInteraction: false } : false, pagination: { el: $('.swiper-pagination', el), clickable: true } };
+        if (el.getAttribute("data-effect") === "fade") { opts.effect = "fade"; opts.fadeEffect = { crossFade: true }; opts.speed = parseInt(el.getAttribute("data-speed") || "1400", 10); }
       } else if (kind === 'cards') {
         // mobile (round 6): ~2.3 cards so the third peeks in, olive dots under the row (od-carousel CSS)
         opts = { slidesPerView: 5, breakpoints: { 0: { slidesPerView: 2.3, spaceBetween: 10 }, 480: { slidesPerView: 2.3, spaceBetween: 12 }, 768: { slidesPerView: 4 }, 1024: { slidesPerView: 4 }, 1280: { slidesPerView: 5 } },

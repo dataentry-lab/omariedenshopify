@@ -3,22 +3,30 @@
   if request.locale.iso_code contains 'ar'
     assign rtl = true
   endif
+  assign fx = section.settings.effect | default: 'slide'
 -%}
-<div class="swiper sliderBorder hero_banner {% if rtl %}custom_rtl{% endif %}" dir="{% if rtl %}rtl{% else %}ltr{% endif %}" data-swiper="hero" data-autoplay="{{ section.settings.autoplay_delay | default: 5500 }}">
+<div class="swiper sliderBorder hero_banner {% if section.settings.desktop_video != blank %}od-hero--vd {% endif %}{% if section.settings.mobile_video != blank %}od-hero--vm {% endif %}{% if rtl %}custom_rtl{% endif %}{% if fx == 'fade' %} od-hero--fade{% endif %}" dir="{% if rtl %}rtl{% else %}ltr{% endif %}" data-swiper="hero" data-autoplay="{{ section.settings.autoplay_delay | default: 5500 }}" data-effect="{{ fx }}" data-speed="{{ section.settings.fade_speed | default: 1400 }}">
   <div class="swiper-wrapper">
     {%- for block in section.blocks -%}
+      {%- liquid
+        assign art = false
+        if block.settings.title == blank
+          assign art = true
+        endif
+        assign slide_url = block.settings.button_url | default: routes.all_products_collection_url
+      -%}
       <div class="swiper-slide" {{ block.shopify_attributes }}>
-        <section class="_bgBack_xwnoc_133 _bgAddCls_1pc1i_74" style="background-image: url({% if block.settings.image != blank %}{{ block.settings.image | image_url: width: 2560 }}{% else %}{{ 'images_page-banner.jpg' | asset_url }}{% endif %}); height: 500px;">
+        <section class="_bgBack_xwnoc_133 _bgAddCls_1pc1i_74{% if art %} od-hero-art{% endif %}"{% if art %} data-href="{{ slide_url }}" role="link" aria-label="{{ block.settings.button_label | default: 'Gift with Purchase' | escape }}"{% endif %} style="background-image: url({% if block.settings.image != blank %}{{ block.settings.image | image_url: width: 2560 }}{% else %}{{ 'images_page-banner.jpg' | asset_url }}{% endif %}); height: 500px;">
           {%- if block.settings.mobile_image != blank -%}
-            <style>@media (max-width: 768px){ #Slide-{{ section.id }}-{{ forloop.index }} { background-image: url({{ block.settings.mobile_image | image_url: width: 1000 }}) !important; } }</style>
+            <style>@media (max-width: 768px){ #Slide-{{ section.id }}-{{ forloop.index }} { background-image: url({{ block.settings.mobile_image | image_url: width: 1100 }}) !important; } }</style>
           {%- endif -%}
           <div class="_container_1kxnl_30 _banner_xwnoc_30 undefined" id="Slide-{{ section.id }}-{{ forloop.index }}">
             <div class="_banner__content_xwnoc_61 _addClassContent_1pc1i_30">
               {%- if block.settings.top_subtitle != blank -%}<p class="_banner__content__topsubtitle_xwnoc_103">{{ block.settings.top_subtitle }}</p>{%- endif -%}
-              <h1 class="{% if rtl %}_titleRtl_xwnoc_39{% else %}undefined{% endif %} _banner__content__title_xwnoc_67 _titleClass_1pc1i_42">{{ block.settings.title }} </h1>
+              {%- unless art -%}<h1 class="{% if rtl %}_titleRtl_xwnoc_39{% else %}undefined{% endif %} _banner__content__title_xwnoc_67 _titleClass_1pc1i_42">{{ block.settings.title }} </h1>{%- endunless -%}
               {%- if block.settings.subtitle != blank -%}<div class="_banner__content__subtitle_xwnoc_118 undefined">{{ block.settings.subtitle }}</div>{%- endif -%}
               {%- if block.settings.button_label != blank -%}
-                <button type="button" class="_btn_lnddl_30 _bannerBtn_xwnoc_30" data-href="{{ block.settings.button_url | default: routes.all_products_collection_url }}">{{ block.settings.button_label }}</button>
+                <button type="button" class="_btn_lnddl_30 _bannerBtn_xwnoc_30" data-href="{{ slide_url }}">{{ block.settings.button_label }}</button>
               {%- endif -%}
             </div>
           </div>
@@ -27,13 +35,42 @@
     {%- endfor -%}
   </div>
   <div class="swiper-pagination"></div>
+  {%- if section.settings.desktop_video != blank or section.settings.mobile_video != blank -%}
+    {%- liquid
+      assign vb = section.blocks.first
+      assign v_url = section.settings.video_link | default: vb.settings.button_url | default: routes.all_products_collection_url
+      assign v_label = section.settings.video_label
+      if rtl and section.settings.video_label_ar != blank
+        assign v_label = section.settings.video_label_ar
+      endif
+    -%}
+    <div class="od-hero-video" data-href="{{ v_url }}" role="link" aria-label="{{ v_label | default: 'Explore' | escape }}">
+      {%- if section.settings.desktop_video != blank -%}
+        <div class="od-hero-video__d">{{ section.settings.desktop_video | video_tag: autoplay: true, loop: true, muted: true, controls: false, playsinline: true, preload: 'auto', image_size: '1600x' }}</div>
+      {%- endif -%}
+      {%- if section.settings.mobile_video != blank -%}
+        <div class="od-hero-video__m">{{ section.settings.mobile_video | video_tag: autoplay: true, loop: true, muted: true, controls: false, playsinline: true, preload: 'auto', image_size: '1080x' }}</div>
+      {%- endif -%}
+      {%- if v_label != blank -%}
+        <button type="button" class="_btn_lnddl_30 _bannerBtn_xwnoc_30" data-href="{{ v_url }}">{{ v_label }}</button>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
 </div>
 
 {% schema %}
 {
   "name": "Hero slider",
   "settings": [
-    { "type": "number", "id": "autoplay_delay", "label": "Autoplay delay (ms)", "default": 5500 }
+    { "type": "number", "id": "autoplay_delay", "label": "Autoplay delay (ms)", "default": 5500 },
+    { "type": "select", "id": "effect", "label": "Change between slides", "default": "slide", "options": [ { "value": "slide", "label": "Slide" }, { "value": "fade", "label": "Fade in and out" } ] },
+    { "type": "number", "id": "fade_speed", "label": "Fade time (ms)", "default": 1400 },
+    { "type": "header", "content": "Video banner" },
+    { "type": "video", "id": "desktop_video", "label": "Desktop video", "info": "Shown instead of the slides on screens wider than 768px" },
+    { "type": "video", "id": "mobile_video", "label": "Mobile video", "info": "Shown instead of the slides on phones" },
+    { "type": "url", "id": "video_link", "label": "Video link" },
+    { "type": "text", "id": "video_label", "label": "Video button", "default": "Explore" },
+    { "type": "text", "id": "video_label_ar", "label": "Video button (Arabic)", "default": "اكتشف" }
   ],
   "blocks": [
     {
