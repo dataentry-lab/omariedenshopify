@@ -24,7 +24,9 @@
         <article class="od-imgrow__item" {{ block.shopify_attributes }}>
           {%- capture media -%}
             <div class="od-ratio od-ratio--{{ st.ratio }}">
-              {%- if b.image != blank -%}
+              {%- if b.video != blank -%}
+                {{ b.video | video_tag: autoplay: true, loop: true, muted: true, controls: false, playsinline: true, preload: 'auto', image_size: '1080x', class: 'od-imgrow__video' }}
+              {%- elsif b.image != blank -%}
                 <img src="{{ b.image | image_url: width: 1400 }}" srcset="{{ b.image | image_url: width: 700 }} 700w, {{ b.image | image_url: width: 1400 }} 1400w" sizes="(max-width: 767px) {{ 100 | divided_by: per_row_m }}vw, {{ sizes }}vw" alt="{{ b.image.alt | default: b.heading | escape }}" width="{{ b.image.width }}" height="{{ b.image.height }}" loading="lazy"{% if st.lightbox and b.link == blank %} data-od-zoom="{{ b.image | image_url: width: 2000 }}"{% endif %}>
               {%- else -%}
                 {{ 'lifestyle-2' | placeholder_svg_tag: 'od-placeholder' }}
@@ -77,6 +79,7 @@
   "blocks": [
     { "type": "image", "name": "Banner", "settings": [
       { "type": "image_picker", "id": "image", "label": "Image" },
+      { "type": "video", "id": "video", "label": "Video (replaces the image, plays on a loop, no sound)" },
       { "type": "text", "id": "heading", "label": "Heading" },
       { "type": "text", "id": "text", "label": "Subtext" },
       { "type": "text", "id": "button_label", "label": "Button label" },
