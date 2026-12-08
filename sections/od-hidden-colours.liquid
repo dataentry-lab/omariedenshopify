@@ -1,0 +1,31 @@
+{%- comment -%}
+  Hidden colours lookup (8 Dec 2026). Never placed on a page: theme.js fetches
+  /products/<handle>?section_id=od-hidden-colours for cards built in the browser (search popup, wishlist).
+{%- endcomment -%}
+{%- liquid
+  assign hc_name = settings.color_option_name | default: 'Color' | downcase | strip
+  assign hc_opt = nil
+  assign hc_idx0 = 0
+  for opt in product.options_with_values
+    assign on_d = opt.name | downcase | strip
+    if on_d == hc_name or on_d == 'color' or on_d == 'colour' or on_d == 'اللون' or on_d == 'لون'
+      assign hc_opt = opt
+      assign hc_idx0 = forloop.index0
+      break
+    endif
+  endfor
+  assign hid = ''
+  if hc_opt
+    capture hid
+      render 'hidden-colours', product: product, idx0: hc_idx0, values: hc_opt.values
+    endcapture
+    assign hid = hid | strip
+  endif
+-%}
+<script type="application/json" data-hc-json>{{ hid | remove_first: '|' | split: '|' | json }}</script>
+{% schema %}
+{
+  "name": "Hidden colours data",
+  "settings": []
+}
+{% endschema %}

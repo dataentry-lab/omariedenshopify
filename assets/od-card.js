@@ -38,7 +38,7 @@
     let color = card.getAttribute('data-color-value') || '';
     if (colorIndex < 0) { // element without the card attributes (e.g. cart "Trending now"): derive from the JSON
       colorIndex = 0;
-      (data.options || []).forEach((o, i) => { if (o && (o.name === data.color || isColourName(o.name)) && colorIndex === 0) { colorIndex = i + 1; color = (o.values && o.values[0]) || ''; } });
+      (data.options || []).forEach((o, i) => { if (o && (o.name === data.color || isColourName(o.name)) && colorIndex === 0) { colorIndex = i + 1; color = (hcVisible(o.values || [], data.hidden)[0]) || ''; } });
     }
     const s = { data, index: 0, colorIndex, color, perColour: !!data.colour };
     card._od = s;
@@ -212,7 +212,7 @@
     if (!opt || !opt.values || !opt.values.length) { box.hidden = true; return; }
     box.hidden = false;
     $('[data-qa-colour-label]', qa).textContent = Q.t('colour').replace('__NAME__', Q.color);
-    $('[data-qa-swatches]', qa).innerHTML = opt.values.map((v) => '<button type="button" class="od-qa__swatch' + (v === Q.color ? ' is-selected' : '') + '" data-qa-swatch="' + esc(v) + '" title="' + esc(v) + '" aria-label="' + esc(v) + '" aria-pressed="' + (v === Q.color) + '" style="background: ' + esc(OD.swatchColor ? OD.swatchColor(v, Q.s && Q.s.data && Q.s.data.swatches) : String(v).toLowerCase()) + ';"></button>').join('');
+    $('[data-qa-swatches]', qa).innerHTML = hcVisible(opt.values, s.data.hidden).map((v) => '<button type="button" class="od-qa__swatch' + (v === Q.color ? ' is-selected' : '') + '" data-qa-swatch="' + esc(v) + '" title="' + esc(v) + '" aria-label="' + esc(v) + '" aria-pressed="' + (v === Q.color) + '" style="background: ' + esc(OD.swatchColor ? OD.swatchColor(v, Q.s && Q.s.data && Q.s.data.swatches) : String(v).toLowerCase()) + ';"></button>').join('');
   }
 
   function buildSizes() {
@@ -529,6 +529,10 @@
   }
   /* prices: cents (products/{handle}.js) or "120.00" strings (predictive search) -> cents */
   const cents = (x) => (x == null || x === '' ? null : (typeof x === 'number' ? x : Math.round(parseFloat(String(x).replace(/[^\d.]/g, '')) * 100) || 0));
+  /* 8 Dec 2026: colours switched off for the website. data.hidden / p.hidden = lowercase colour values. */
+  const hcKey = (v) => String(v == null ? '' : v).toLowerCase().trim().replace(/\|/g, '');
+  const hcVisible = (values, hidden) => { if (!hidden || !hidden.length) return values; const out = values.filter((v) => hidden.indexOf(hcKey(v)) < 0); return out.length ? out : values; };
+  OD.hcVisible = hcVisible;
   function jsonFromProduct(p, colour, colourVariant) {
     if (!p || !Array.isArray(p.variants)) return '';
     const opts = normOptions(p);
@@ -538,7 +542,7 @@
     const media = normMedia(p, opts, ci);
     const data = {
       id: p.id, handle: p.handle, title: p.title, url: p.url || ((OD.rootUrl || '/') + 'products/' + p.handle), vendor: p.vendor || '', price: cents(p.price), compare_at_price: cents(p.compare_at_price),
-      options: opts, color: colorName, colour: colour || null, colour_variant: colourVariant || null,
+      options: opts, color: colorName, colour: colour || null, colour_variant: colourVariant || null, hidden: p.hidden || [],
       images: (p.images && p.images.length ? p.images : media.map((m) => m.src)).slice(0, 6).map((src) => ({ src: typeof src === 'string' ? src : (src.src || ''), alt: p.title })),
       media,
       variants: p.variants.map((v) => ({ id: v.id, title: v.title, option1: variantOpt(v, 0), option2: variantOpt(v, 1), option3: variantOpt(v, 2), available: !!v.available, price: cents(v.price), compare_at_price: cents(v.compare_at_price), image: v.featured_image ? (v.featured_image.src || v.featured_image) : null, media_id: v.featured_media ? v.featured_media.id : (v.featured_image && v.featured_image.id ? v.featured_image.id : null), qty: 0, tracked: false, barcode: v.barcode || '' })),
@@ -640,10 +644,13 @@
   OD.cardHTML = function (p, colour) {
     const opts = normOptions(p);
     const ci = colourIndexOf(p);
-    const values = ci > -1 ? opts[ci].values : [];
+    const allValues = ci > -1 ? opts[ci].values : [];
+    const values = hcVisible(allValues, p.hidden);
     const variants = Array.isArray(p.variants) ? p.variants : [];
     const vColour = (v) => (ci > -1 ? variantOpt(v, ci) : null);
     if (colour && values.indexOf(colour) < 0) colour = null;
+    // a product with a hidden colour is always a colour card, so it never opens on the hidden colour
+    if (!colour && values.length < allValues.length) { const fv = variants.find((v) => v.available && values.indexOf(vColour(v)) > -1); colour = fv ? vColour(fv) : values[0]; }
     const selected = colour || values[0] || '';
     const url = (p.url || ((OD.rootUrl || '/') + 'products/' + p.handle)).split('?')[0];
     let cardUrl = url, img = p.featured_image || (p.image && p.image.src) || p.image || (OD.assets && OD.assets.fallback) || '';
@@ -691,7 +698,7 @@
     if (OD.cardPerColour === false || !p) return [OD.cardHTML(p)];
     const opts = normOptions(p);
     const ci = colourIndexOf(p);
-    const values = ci > -1 ? opts[ci].values : [];
+    const values = hcVisible(ci > -1 ? opts[ci].values : [], p.hidden);
     if (values.length < 2) return [OD.cardHTML(p)];
     return values.map((v) => OD.cardHTML(p, v));
   };
@@ -707,6 +714,7 @@
       const r = await fetch((OD.rootUrl || '/') + 'products/' + handle + '.js', { headers: { Accept: 'application/json' } });
       if (!r.ok) return null;
       const p = await r.json();
+      if (OD.hcLookup) p.hidden = await OD.hcLookup(handle);
       productCache[handle] = p;
       return p;
     } catch (e) { return null; }

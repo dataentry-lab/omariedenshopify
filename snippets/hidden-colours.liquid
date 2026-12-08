@@ -1,0 +1,56 @@
+{%- comment -%}
+  8 Dec 2026: colours switched off for the website in the "Photo colours" block of the Shopify product page.
+  Params: product, idx0 (index of the colour option, 0-based), values (the colour option values).
+  Output: "|white|blue|" (lowercase colour values to hide) or nothing.
+  A colour is hidden when its name is in product metafield custom.hidden_colours, or when one of its sizes is in
+  custom.hidden_colour_variants (variant ids; this one also works on /ar, where colour names are translated).
+  Nothing is hidden when every colour would be hidden. Switch: Theme settings > Products > colour_hide.
+{%- endcomment -%}
+{%- liquid
+  assign hc_out = ''
+  if settings.colour_hide != false and values
+    assign hc_names = product.metafields.custom.hidden_colours.value
+    assign hc_ids = product.metafields.custom.hidden_colour_variants.value
+    if hc_names != blank or hc_ids != blank
+      assign hc_n = '|'
+      for hc in hc_names
+        assign hc_d = hc | downcase | strip | remove: '|'
+        assign hc_n = hc_n | append: hc_d | append: '|'
+      endfor
+      assign hc_i = '|'
+      for hc in hc_ids
+        assign hc_d = hc | strip
+        assign hc_i = hc_i | append: hc_d | append: '|'
+      endfor
+      assign hc_vis = 0
+      assign hc_out = '|'
+      for value in values
+        assign hc_d = value | downcase | strip | remove: '|'
+        assign hc_k = '|' | append: hc_d | append: '|'
+        assign hc_hide = false
+        if hc_n contains hc_k
+          assign hc_hide = true
+        else
+          for v in product.variants
+            if v.options[idx0] == value
+              assign hc_vk = '|' | append: v.id | append: '|'
+              if hc_i contains hc_vk
+                assign hc_hide = true
+                break
+              endif
+            endif
+          endfor
+        endif
+        if hc_hide
+          assign hc_out = hc_out | append: hc_d | append: '|'
+        else
+          assign hc_vis = hc_vis | plus: 1
+        endif
+      endfor
+      if hc_vis == 0 or hc_out == '|'
+        assign hc_out = ''
+      endif
+    endif
+  endif
+-%}
+{{- hc_out -}}

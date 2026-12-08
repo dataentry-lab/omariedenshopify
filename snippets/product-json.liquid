@@ -91,6 +91,20 @@
       endfor
     endif
   endif
+  comment
+    8 Dec 2026: hidden colours (snippets/hidden-colours.liquid); the caller may pass the string as "hidden"
+  endcomment
+  if format != 'map' and hidden == nil
+    assign hidden = ''
+    if colour_opt
+      if product.metafields.custom.hidden_colours.value != blank or product.metafields.custom.hidden_colour_variants.value != blank
+        capture hidden
+          render 'hidden-colours', product: product, idx0: colour_idx0, values: colour_opt.values
+        endcapture
+        assign hidden = hidden | strip
+      endif
+    endif
+  endif
 -%}
 {%- if format == 'map' -%}
 {{- media_map -}}
@@ -135,6 +149,7 @@
     "colour": {% if colour != blank %}{{ colour | json }}{% else %}null{% endif %},
     "colour_variant": {% if colour_variant != blank %}{{ colour_variant | json }}{% else %}null{% endif %},
     "swatches": {% assign sw_n = 0 %}{% assign sw_lb = '{' %}{% assign sw_rb = '}' %}{{ sw_lb }}{% if colour_opt %}{% for value in colour_opt.values %}{% if sw_n > 0 %},{% endif %}{% assign sw_n = sw_n | plus: 1 %}{{ value | json }}:{% capture sw_css %}{% render 'swatch-color', value: value %}{% endcapture %}{{ sw_css | strip | json }}{% endfor %}{% endif %}{{ sw_rb }},
+    "hidden": {{ hidden | remove_first: '|' | split: '|' | json }},
     "single": {{ product.has_only_default_variant | json }},
     "images": [{% assign n = 0 %}{% for m in product.media %}{% if m.media_type == 'image' and n < 6 %}{% if n > 0 %},{% endif %}{"src":{{ m | image_url: width: 600 | json }},"alt":{{ m.alt | default: product.title | json }}}{% assign n = n | plus: 1 %}{% endif %}{% endfor %}],
     "media": [{% assign n = 0 %}{% for m in product.media limit: 40 %}{% if m.media_type == 'image' %}{% if n > 0 %},{% endif %}{% assign n = n | plus: 1 %}{% assign mkey = '|' | append: m.id | append: ':' %}{% assign mcol = '' %}{% if media_map contains mkey %}{% assign mcol = media_map | split: mkey | last | split: '|' | first | default: '' %}{% endif %}{"id":{{ m.id | json }},"src":{{ m | image_url: width: 600 | json }},"alt":{{ m.alt | default: '' | json }},"colour":{% if mcol != '' %}{{ mcol | json }}{% else %}null{% endif %}}{% endif %}{% endfor %}],

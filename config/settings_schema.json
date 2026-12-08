@@ -64,6 +64,13 @@
         "info": "Each colour of a product becomes its own card in collections, search and sliders"
       },
       {
+        "type": "checkbox",
+        "id": "colour_hide",
+        "label": "Hide colours switched off in the product page block",
+        "default": true,
+        "info": "A colour switched off in the Photo colours block (Shopify product page) gets no card, no dot and no swatch on the website"
+      },
+      {
         "type": "image_picker",
         "id": "multi_swatch_image",
         "label": "Multicolour swatch image",

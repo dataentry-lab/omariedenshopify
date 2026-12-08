@@ -61,6 +61,55 @@
   else
     assign colours = '1' | split: ','
   endif
+  comment
+    8 Dec 2026: colours switched off for the website (snippets/hidden-colours.liquid). A product with a hidden
+    colour is always drawn as colour cards, so its card never opens on the hidden colour.
+  endcomment
+  assign hid = ''
+  assign hid_forced = false
+  if color_opt and settings.colour_hide != false
+    if product.metafields.custom.hidden_colours.value != blank or product.metafields.custom.hidden_colour_variants.value != blank
+      capture hid
+        render 'hidden-colours', product: product, idx0: color_idx0, values: color_opt.values
+      endcapture
+      assign hid = hid | strip
+    endif
+  endif
+  if hid != ''
+    assign vis_join = ''
+    for value in color_opt.values
+      assign hk = value | downcase | strip | remove: '|'
+      assign hk = '|' | append: hk | append: '|'
+      unless hid contains hk
+        assign vis_join = vis_join | append: value | append: '|~|'
+      endunless
+    endfor
+    if split
+      assign colours = vis_join | split: '|~|'
+    else
+      assign split = true
+      assign hid_forced = true
+      capture media_map
+        render 'product-json', product: product, format: 'map'
+      endcapture
+      assign media_map = media_map | strip
+      assign vis_pick = ''
+      for v in product.variants
+        if v.available
+          assign hk = v.options[color_idx0] | downcase | strip | remove: '|'
+          assign hk = '|' | append: hk | append: '|'
+          unless hid contains hk
+            assign vis_pick = v.options[color_idx0]
+            break
+          endunless
+        endif
+      endfor
+      if vis_pick == ''
+        assign vis_pick = vis_join | split: '|~|' | first
+      endif
+      assign colours = vis_pick | append: '|~|' | split: '|~|'
+    endif
+  endif
   assign short_desc = product.description | replace: '<br>', ' ' | replace: '<br/>', ' ' | replace: '<br />', ' ' | replace: '</p>', ' ' | replace: '</li>', ' ' | strip_html | strip_newlines | strip | truncate: 300
   assign material = product.metafields.custom.material.value | strip_html
   assign active_colours_d = active_colours | downcase
@@ -102,7 +151,7 @@
   endif
   if split
     assign colour = card_colour
-    if active_colours_d != blank
+    if active_colours_d != blank and hid_forced == false
       assign ck = '|' | append: colour | append: '|'
       assign ck = ck | downcase
       unless active_colours_d contains ck
@@ -313,6 +362,13 @@
         <div class="{% if rtl %}_new_in_trend_card__colorsRtl_13l1w_139{% else %}_new_in_trend_card__colorsLtr_13l1w_139{% endif %} od-card__swatches">
           {%- for value in color_opt.values -%}
             {%- liquid
+              if hid != ''
+                assign hk = value | downcase | strip | remove: '|'
+                assign hk = '|' | append: hk | append: '|'
+                if hid contains hk
+                  continue
+                endif
+              endif
               assign v_img = ''
               for variant in product.variants
                 if variant.options[color_idx0] == value and variant.featured_image
@@ -332,7 +388,7 @@
     {%- endif -%}
   </div>
 
-  {%- render 'product-json', product: product, color_name: color_name, short_desc: short_desc, material: material, colour: colour, colour_variant: colour_variant, media_map: media_map -%}
+  {%- render 'product-json', product: product, color_name: color_name, short_desc: short_desc, material: material, colour: colour, colour_variant: colour_variant, media_map: media_map, hidden: hid -%}
 </div>
 {%- if wrap_class != blank -%}</div>{%- endif -%}
 {%- endfor -%}

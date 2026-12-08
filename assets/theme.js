@@ -481,6 +481,16 @@
 
   OD.wlToggle = wlToggle; OD.wlHas = wlHas; OD.wlPaint = wlPaint; OD.wlGet = wlGet;
   /* ---------- search overlay (predictive) ---------- */
+  /* 8 Dec 2026: colours switched off for the website, for products read in the browser (search popup, wishlist) */
+  const hcCache = {};
+  function hcLookup(handle) {
+    if (!OD.colourHide || !handle) return Promise.resolve([]);
+    if (!hcCache[handle]) hcCache[handle] = fetch(OD.rootUrl + 'products/' + encodeURIComponent(handle) + '?section_id=od-hidden-colours', { headers: { Accept: 'text/html' } }).then((r) => (r.ok ? r.text() : '')).then((t) => { const m = t.match(/data-hc-json>([^<]*)</); return m ? JSON.parse(m[1]) : []; }).catch(() => []);
+    return hcCache[handle];
+  }
+  const fullProduct = (handle) => Promise.all([fetch(OD.rootUrl + 'products/' + handle + '.js', { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null), hcLookup(handle)]).then((a) => { if (a[0]) a[0].hidden = a[1] || []; return a[0]; });
+  OD.fullProduct = fullProduct;
+  OD.hcLookup = hcLookup;
   function cardHTML(p) {
     const img = p.featured_image || (p.image && p.image.src) || p.image || OD.assets.fallback;
     const price = p.price != null ? (typeof p.price === 'number' ? formatMoney(p.price) : String(p.price).replace(/[^\d.,]/g, '')) : '';
@@ -599,7 +609,7 @@
     const fullCache = {};
     const fullOf = (p) => {
       const h = p && p.handle; if (!h) return Promise.resolve(null);
-      if (!fullCache[h]) fullCache[h] = fetch(OD.rootUrl + 'products/' + h + '.js', { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (!fullCache[h]) fullCache[h] = fullProduct(h);
       return fullCache[h];
     };
     const render = (q, data, full) => {
@@ -925,7 +935,7 @@
       if (!list.length) { grid.innerHTML = ''; empty.hidden = false; return; }
       empty.hidden = true;
       grid.innerHTML = '<div class="od-skel od-skel--card"></div>'.repeat(Math.min(list.length, 6));
-      const products = await Promise.all(list.map((i) => fetch(OD.rootUrl + 'products/' + i.handle + '.js').then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+      const products = await Promise.all(list.map((i) => fullProduct(i.handle)));
       // one card per saved entry, in that entry's colour (od-card.js OD.cardHTML when loaded, else the plain card)
       grid.innerHTML = products.map((p, k) => {
         if (!p) return '';
