@@ -41,7 +41,12 @@
 -%}
 {%- unless settings.gwp_enabled -%}{{ 'od-gwp.css' | asset_url | stylesheet_tag }}{%- endunless -%}
 <div class="od-gwpo" data-section-id="{{ section.id }}">
-  {%- if st.image != blank -%}
+  {%- if st.video != blank or st.video_mobile != blank -%}
+    <div class="od-gwpo__banner od-gwpo__banner--video">
+      {%- if st.video != blank -%}{{ st.video | video_tag: autoplay: true, loop: true, muted: true, controls: false, playsinline: true, preload: 'auto', image_size: '2400x', class: 'od-gwpo__vd' }}{%- endif -%}
+      {%- if st.video_mobile != blank -%}{{ st.video_mobile | video_tag: autoplay: true, loop: true, muted: true, controls: false, playsinline: true, preload: 'auto', image_size: '1080x', class: 'od-gwpo__vm' }}{%- endif -%}
+    </div>
+  {%- elsif st.image != blank -%}
     <div class="od-gwpo__banner">
       <picture>
         {%- if st.image_mobile != blank -%}<source media="(max-width: 767px)" srcset="{{ st.image_mobile | image_url: width: 900 }}">{%- endif -%}
@@ -112,6 +117,8 @@
     { "type": "select", "id": "offer", "label": "Offer", "options": [ { "value": "1", "label": "Offer 1" }, { "value": "2", "label": "Offer 2" }, { "value": "3", "label": "Offer 3" } ], "default": "1" },
     { "type": "image_picker", "id": "image", "label": "Banner image" },
     { "type": "image_picker", "id": "image_mobile", "label": "Banner image, mobile" },
+    { "type": "video", "id": "video", "label": "Banner video (replaces the image, desktop)" },
+    { "type": "video", "id": "video_mobile", "label": "Banner video, mobile" },
     { "type": "text", "id": "title", "label": "Title", "info": "Empty = the page title" },
     { "type": "text", "id": "title_ar", "label": "Title (Arabic)" },
     { "type": "richtext", "id": "text", "label": "Text" },

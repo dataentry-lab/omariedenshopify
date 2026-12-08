@@ -72,3 +72,7 @@ body[class*="template-page-gift-offer"] .od-crumbs-wrap { display: none; }
 .od-gwp__pics img { width: 56px; height: 56px; object-fit: cover; border-radius: 2px; background: #f1eeea; display: block; }
 .od-gwp__txt { flex: 1; min-width: 0; }
 @media (max-width: 480px) { .od-gwp__pics img { width: 44px; height: 44px; } }
+.od-gwpo__banner--video video { display: block; width: 100%; height: auto; }
+.od-gwpo__vm { display: none !important; }
+@media (max-width: 767px) { .od-gwpo__vd { display: none !important; } .od-gwpo__vm { display: block !important; } }
+@media (min-width: 768px) { .od-gwpo__banner--video .od-gwpo__vd:only-child { display: block; } }
