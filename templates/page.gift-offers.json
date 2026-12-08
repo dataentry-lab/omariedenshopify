@@ -3,8 +3,8 @@
     "offers": {
       "type": "od-image-row",
       "blocks": {
-        "oilily": { "type": "image", "settings": { "image": "shopify://shop_images/gwp-banner-oilily-mobile.png", "heading": "Oilily", "text": "Spend SAR 500 on full-price pieces and receive the Elephas bag charm.", "button_label": "Shop the offer", "link": "shopify://pages/oilily-gift" } },
-        "gray": { "type": "image", "settings": { "image": "shopify://shop_images/gwp-banner-gray-label-mobile.png", "heading": "Gray Label", "text": "Buy two full-price pieces and choose your gift.", "button_label": "Shop the offer", "link": "shopify://pages/gray-label-gift" } }
+        "oilily": { "type": "image", "settings": { "image": "shopify://shop_images/gwp-banner-oilily-mobile.png", "video": "shopify://files/videos/gwp-offer-oilily-mobile.mp4", "heading": "Oilily", "text": "Spend SAR 500 on full-price pieces and receive the Elephas bag charm.", "button_label": "Shop the offer", "link": "shopify://pages/oilily-gift" } },
+        "gray": { "type": "image", "settings": { "image": "shopify://shop_images/gwp-banner-gray-label-mobile.png", "video": "shopify://files/videos/gwp-offer-gray-label-mobile.mp4", "heading": "Gray Label", "text": "Buy two full-price pieces and choose your gift.", "button_label": "Shop the offer", "link": "shopify://pages/gray-label-gift" } }
       },
       "block_order": ["oilily", "gray"],
       "settings": {
