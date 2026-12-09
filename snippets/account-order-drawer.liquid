@@ -64,17 +64,18 @@
     assign cust_phone = order.customer.phone
   endif
 
-  assign pay_type = ''
-  assign first_tx = order.transactions | first
-  if first_tx
-    assign pay_type = first_tx.gateway_display_name
-    if pay_type == blank
-      assign pay_type = first_tx.gateway | replace: '_', ' ' | capitalize
+  comment
+    Payment name shown to the customer: never the gateway's own name (APS etc.).
+    Tamara when the order was paid with Tamara, otherwise Credit / Debit Card.
+  endcomment
+  assign pay_type = 'account.pay_card' | t
+  for tx in order.transactions
+    assign gw = tx.gateway | append: ' ' | append: tx.gateway_display_name | downcase
+    if gw contains 'tamara'
+      assign pay_type = 'account.pay_tamara' | t
+      break
     endif
-  endif
-  if pay_type == blank
-    assign pay_type = 'account.statuses.online' | t
-  endif
+  endfor
 
   assign modal_name = 'order-' | append: order.id
 -%}
@@ -122,7 +123,7 @@
         {%- endif -%}
         {%- if order.cancelled == false and order.financial_status != 'refunded' and order.financial_status != 'voided' -%}
           {%- if order.fulfillment_status == 'fulfilled' or order.fulfillment_status == 'partial' -%}
-            <a class="_btn_lnddl_30 _returnProduct_3mwtq_54 od-acct-return" href="{{ od_portal }?order={{ order.order_number }}">{{ 'account.return_exchange' | t }}</a>
+            <a class="_btn_lnddl_30 _returnProduct_3mwtq_54 od-acct-return" href="{{ od_portal }}?order={{ order.order_number }}">{{ 'account.return_exchange' | t }}</a>
           {%- endif -%}
         {%- endif -%}
         <div data-acct-drawer-rest>

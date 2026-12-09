@@ -688,6 +688,8 @@
     "total": "Total",
     "additional_info": "Additional Info",
     "payment_type": "Payment Type",
+    "pay_card": "Credit / Debit Card",
+    "pay_tamara": "Tamara",
     "payment_status": "Payment Status",
     "first_name": "First Name",
     "last_name": "Last Name",

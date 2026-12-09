@@ -700,6 +700,8 @@
     "total": "الإجمالي",
     "additional_info": "معلومات إضافية",
     "payment_type": "نوع الدفع",
+    "pay_card": "بطاقة ائتمانية / مدى",
+    "pay_tamara": "تمارا",
     "payment_status": "حالة الدفع",
     "first_name": "الاسم الأول",
     "last_name": "اسم العائلة",
