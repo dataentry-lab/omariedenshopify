@@ -1,3 +1,17 @@
+{%- comment -%} Track order opens our own page (track.omarieden.com/t/<AWB>); falls back to Shopify's status page when no delivery number exists {%- endcomment -%}
+{%- liquid
+  assign od_track_url = order.order_status_url
+  assign od_awb = ''
+  for f in order.fulfillments
+    assign tn = f.tracking_number | strip
+    if tn contains 'OE-' and od_awb == blank
+      assign od_awb = tn
+    endif
+  endfor
+  if od_awb != blank
+    assign od_track_url = 'https://track.omarieden.com/t/' | append: od_awb
+  endif
+-%}
 {%- comment -%}
   One order card on the My Account > Orders list (original: _card_wyf3u_30).
   Usage: {% render 'account-order-card', order: order %}
@@ -64,7 +78,7 @@
     {%- if od_can_cancel -%}
       <button type="button" class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109 od-acct__btn--cancel" data-open-modal="order-{{ order.id }}" data-acct-cancel-open="{{ order.id }}">{{ 'account.cancel_order' | t }}</button>
     {%- else -%}
-      <a class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109" href="{{ order.order_status_url }}" target="_blank" rel="noopener">{{ 'account.track_order' | t }}</a>
+      <a class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109" href="{{ od_track_url }}" target="_blank" rel="noopener">{{ 'account.track_order' | t }}</a>
     {%- endif -%}
     {%- if od_can_return -%}
       <a class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109 od-acct__btn--return" href="{{ od_portal }}">{{ 'account.return_exchange' | t }}</a>
