@@ -201,7 +201,7 @@ body.template-page-my-account ._myAccountContainer_16lzy_123 { padding-top: 24px
    (28px from the box before it, 10px to its own), rows align on one label column. */
 .od-acct-drawer [data-acct-drawer-rest] { width: 100%; display: flex; flex-direction: column; gap: 12px; }
 .od-acct-drawer ._container__card_3mwtq_162 { margin-top: 16px; }
-.od-acct-drawer ._container__card_3mwtq_162 > h4 { margin: 0 0 10px; padding-inline-start: 16px; font-size: 13px; font-weight: 500; line-height: 1.3; }
+.od-acct-drawer ._container__card_3mwtq_162 > h4 { margin: 0 0 10px; padding-inline-start: 2px; font-size: 15px; font-weight: 600; line-height: 1.3; }
 .od-acct-drawer ._container__card__content_3mwtq_180 { padding: 16px; }
 .od-acct-drawer ._container__card__content_3mwtq_180 > ul { gap: 12px; }
 .od-acct-drawer ._container__card__content_3mwtq_180 > ul > li { grid-template-columns: minmax(96px, 38%) 1fr; column-gap: 16px; align-items: start; }
