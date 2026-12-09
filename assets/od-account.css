@@ -207,6 +207,6 @@ body.template-page-my-account ._myAccountContainer_16lzy_123 { padding-top: 24px
 .od-acct-drawer ._container__card__content_3mwtq_180 > ul > li { grid-template-columns: minmax(96px, 38%) 1fr; column-gap: 16px; align-items: start; }
 .od-acct-drawer ._container__card__content_3mwtq_180 > ul > li > span { line-height: 1.5; }
 .od-acct-drawer ._container__card__content_3mwtq_180 > ul > li > span:first-child { font-size: 13px; }
-.od-acct-drawer ._container__card__content_3mwtq_180 > ul > li > span:last-child { font-size: 13px; display: block; }
+.od-acct-drawer ._container__card__content_3mwtq_180 > ul > li > span:last-child { font-size: 13px; display: flex; justify-content: flex-end; align-items: baseline; gap: 4px; text-align: end; }
 .od-acct-drawer ._container__card__content_3mwtq_180 > ul > li._total_3mwtq_230 { margin-top: 4px; padding-top: 12px !important; }
 .od-acct-drawer ._container__card__content_3mwtq_180 > ul > li._total_3mwtq_230 > span { font-weight: 500; }
