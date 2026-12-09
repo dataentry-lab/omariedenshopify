@@ -81,7 +81,7 @@
       <a class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109" href="{{ od_track_url }}" target="_blank" rel="noopener">{{ 'account.track_order' | t }}</a>
     {%- endif -%}
     {%- if od_can_return -%}
-      <a class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109 od-acct__btn--return" href="{{ od_portal }}">{{ 'account.return_exchange' | t }}</a>
+      <a class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109 od-acct__btn--return" href="{{ od_portal }?order={{ order.order_number }}">{{ 'account.return_exchange' | t }}</a>
     {%- endif -%}
   </div>
 </div>
