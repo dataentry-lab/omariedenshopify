@@ -4,6 +4,7 @@
    Order drawers open through theme.js (data-open-modal="order-<id>").
    Returns tab: GET /apps/returns/account (Cloudflare program omarieden-returns through the Shopify App Proxy),
    cancel a request: POST /apps/returns/cancel-request. Cancel an order: form inside the drawer, POST /apps/returns/cancel.
+   Profile + addresses: edited in place, POST /apps/returns/profile | /address | /address-delete | /address-default.
    Load More: fetches the paginate next page, appends its order cards + drawers, moves the link on. */
 (function () {
   'use strict';
@@ -152,6 +153,132 @@
     }
   });
   document.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('[data-acct-cancel-tick]')) { var b = e.target.closest('[data-acct-cancel]'); b.querySelector('[data-acct-err="tick"]').hidden = true; } });
+
+  /* ---------- Profile and addresses: edit in place ----------
+     POST /apps/returns/profile | /address | /address-delete | /address-default. The program takes the customer
+     from Shopify's signed request, checks every address id against that customer's own list and answers with
+     the fresh profile + addresses, which is what gets drawn. */
+  function meErr(d) {
+    if (!d || !d.error) return T.me_err;
+    var f = (T.me_fields || {})[d.field] || '';
+    if (d.error === 'required' && f) return T.me_err_required.replace('%field%', f);
+    if (d.error === 'invalid' && f) return T.me_err_invalid.replace('%field%', f);
+    if (d.error === 'phone_taken') return T.me_err_phone_taken;
+    if (d.error === 'too_many') return T.me_err_too_many;
+    if (d.error === 'rate') return T.me_err_rate;
+    return T.me_err;
+  }
+  function meMsg(el, text, bad) {
+    if (!el) return;
+    el.textContent = text || ''; el.hidden = !text; el.classList.toggle('is-bad', !!bad);
+  }
+  function meMark(form, field) {
+    Array.prototype.forEach.call(form.querySelectorAll('.is-bad-field'), function (x) { x.classList.remove('is-bad-field'); });
+    var f = field && form.querySelector('[name="' + field + '"]');
+    if (f) { f.classList.add('is-bad-field'); try { f.focus(); } catch (e) {} }
+  }
+  function meBusy(form, on) {
+    var b = form.querySelector('[data-me-save]');
+    if (b) { b.disabled = on; b.textContent = on ? T.me_saving : T.me_save; }
+  }
+  function meSend(form, path, body, done) {
+    var msg = form.querySelector('[data-me-msg]');
+    meMsg(msg, ''); meMark(form, ''); meBusy(form, true);
+    api(path, body).then(function (d) {
+      meBusy(form, false);
+      if (d && d.ok) { done(d, msg); return; }
+      meMsg(msg, meErr(d), true); meMark(form, d && d.field);
+    }).catch(function () { meBusy(form, false); meMsg(msg, T.me_err, true); });
+  }
+
+  var pf = root.querySelector('[data-me-profile]');
+  if (pf) pf.addEventListener('submit', function (e) {
+    e.preventDefault();
+    meSend(pf, '/profile', { first: pf.elements.first.value, last: pf.elements.last.value, phone: pf.elements.phone.value }, function (d, msg) {
+      if (d.profile) {
+        pf.elements.first.value = d.profile.first; pf.elements.last.value = d.profile.last; pf.elements.phone.value = d.profile.phone;
+        var ini = pf.querySelector('[data-me-initials]');
+        if (ini) ini.textContent = ((d.profile.first || '').charAt(0) + (d.profile.last || '').charAt(0)).toUpperCase();
+      }
+      meMsg(msg, T.me_saved, false);
+    });
+  });
+
+  var adBox = root.querySelector('[data-me-addresses]');
+  if (adBox) (function () {
+    var list = adBox.querySelector('[data-addr-list]'), form = adBox.querySelector('[data-addr-form]'), addBtn = adBox.querySelector('[data-addr-add]');
+    var note = adBox.querySelector('[data-addr-msg]'), emirate = form.querySelector('[data-addr-emirate]');
+    var addrs = [];
+    try { addrs = JSON.parse(adBox.querySelector('[data-me-json]').textContent).addresses || []; } catch (e) { addrs = []; }
+    addrs.sort(function (a, b) { return (b.is_default ? 1 : 0) - (a.is_default ? 1 : 0); });
+
+    function card(a) {
+      var line2 = [a.city, a.country_name].filter(Boolean).join(', ');
+      return '<div class="_addressCard_mwe20_72' + (a.is_default ? ' od-acct__addr--default' : '') + '" data-addr="' + esc(a.id) + '">' +
+        '<div class="_addressCard__left_mwe20_155"><h4>' + esc((a.first + ' ' + a.last).trim()) + '</h4>' +
+        (a.phone ? '<p style="margin-bottom: 0px;" dir="ltr">' + esc(a.phone) + '</p>' : '') +
+        '<p style="margin-bottom: 0px;">' + esc(a.address1) + (a.address2 ? ', ' + esc(a.address2) : '') + '</p><p>' + esc(line2) + '</p></div>' +
+        '<div class="_addressCard__right_mwe20_187"><button type="button" class="_bbtn_lnddl_75 _addressBtn_mwe20_193" data-addr-edit>' + esc(T.edit) + '</button>' +
+        '<button type="button" class="_bbtn_lnddl_75 _addressBtn_mwe20_193" data-addr-del>' + esc(T['delete']) + '</button></div>' +
+        '<div class="_radioBtn_mwe20_61"><button type="button" class="_colorButton_a8uha_30 _selectedAddress_mwe20_131 od-acct__radio od-acct__radio--btn' + (a.is_default ? ' is-default' : '') + '" data-addr-default' +
+        ' aria-pressed="' + (a.is_default ? 'true' : 'false') + '" title="' + esc(a.is_default ? T.default_address : T.me_set_default) + '" aria-label="' + esc(a.is_default ? T.default_address : T.me_set_default) + '">' +
+        '<div class="_selected_a8uha_45"><span class="_circle_a8uha_38"></span></div></button></div></div>';
+    }
+    function draw() {
+      list.innerHTML = addrs.length ? addrs.map(card).join('') : '<div class="od-acct__addr-empty"><p>' + esc(T.no_address) + '</p></div>';
+    }
+    function take(d) { if (d && Array.isArray(d.addresses)) { addrs = d.addresses; draw(); } }
+    function byId(id) { for (var i = 0; i < addrs.length; i++) if (String(addrs[i].id) === String(id)) return addrs[i]; return null; }
+    function syncEmirate() { var ae = form.elements.country.value === 'AE'; emirate.hidden = !ae; if (!ae) form.elements.province.value = ''; }
+    function openForm(a) {
+      var f = form.elements, names = ['first', 'last', 'phone', 'city', 'address1', 'address2', 'zip'];
+      names.forEach(function (n) { f[n].value = a ? (a[n] || '') : ''; });
+      f.id.value = a ? a.id : '';
+      if (!a && pf) { f.first.value = pf.elements.first.value; f.last.value = pf.elements.last.value; f.phone.value = pf.elements.phone.value; }
+      var c = a && a.country ? a.country : 'SA';
+      f.country.value = c; if (f.country.value !== c) f.country.selectedIndex = 0;
+      syncEmirate(); f.province.value = a ? (a.province || '') : '';
+      f.is_default.checked = a ? !!a.is_default : addrs.length === 0;
+      form.querySelector('[data-addr-form-title]').textContent = a ? T.me_edit_title : T.me_add_title;
+      meMsg(form.querySelector('[data-me-msg]'), ''); meMark(form, ''); meMsg(note, '');
+      form.hidden = false; addBtn.hidden = true; list.hidden = true;
+      try { f.first.focus(); } catch (e) {}
+    }
+    function closeForm() { form.hidden = true; addBtn.hidden = false; list.hidden = false; }
+
+    draw();
+    addBtn.addEventListener('click', function () { openForm(null); });
+    form.elements.country.addEventListener('change', syncEmirate);
+    form.querySelector('[data-addr-cancel]').addEventListener('click', closeForm);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = form.elements;
+      meSend(form, '/address', { id: f.id.value || undefined, first: f.first.value, last: f.last.value, phone: f.phone.value, country: f.country.value, province: f.province.value,
+        city: f.city.value, address1: f.address1.value, address2: f.address2.value, zip: f.zip.value, is_default: f.is_default.checked }, function (d) {
+        take(d); closeForm(); meMsg(note, T.me_saved, false);
+      });
+    });
+    list.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-addr]'); if (!c) return;
+      var id = c.getAttribute('data-addr'), b;
+      if (e.target.closest('[data-addr-edit]')) { var a = byId(id); if (a) openForm(a); return; }
+      if ((b = e.target.closest('[data-addr-del]'))) {
+        if (!b.classList.contains('is-sure')) { b.classList.add('is-sure'); b.textContent = T.me_delete_sure; setTimeout(function () { if (b.isConnected) { b.classList.remove('is-sure'); b.textContent = T['delete']; } }, 4000); return; }
+        b.disabled = true; meMsg(note, '');
+        api('/address-delete', { id: id }).then(function (d) {
+          if (d && d.ok) { take(d); meMsg(note, T.me_deleted, false); } else { b.disabled = false; meMsg(note, meErr(d), true); }
+        }).catch(function () { b.disabled = false; meMsg(note, T.me_err, true); });
+        return;
+      }
+      if ((b = e.target.closest('[data-addr-default]'))) {
+        if (b.classList.contains('is-default') || b.disabled) return;
+        b.disabled = true; meMsg(note, '');
+        api('/address-default', { id: id }).then(function (d) {
+          if (d && d.ok) { take(d); meMsg(note, T.me_saved, false); } else { b.disabled = false; meMsg(note, meErr(d), true); }
+        }).catch(function () { b.disabled = false; meMsg(note, T.me_err, true); });
+      }
+    });
+  })();
 
   window.addEventListener('popstate', function () { show(fromHash(), false); });
   window.addEventListener('hashchange', function () { var h = fromHash(); if (h !== current) show(h, false); });
