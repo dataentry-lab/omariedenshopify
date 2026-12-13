@@ -43,8 +43,10 @@
     const s = Object.assign({}, state);
     const attributes = { Gift: s.on ? 'Yes' : '' };
     Object.keys(KEYS).forEach((k) => { attributes[KEYS[k]] = s.on ? s[k].trim() : ''; });
+    // the packing slip can only print the order note, so the card is written there too (the order page shows it under Notes)
+    const note = s.on ? ['GIFT: wrapping and card', 'To: ' + attributes['Gift to'], 'Message: ' + attributes['Gift message'], 'From: ' + attributes['Gift from']].join('\n') : '';
     status = 'saving'; paintAll();
-    saving = saving.then(() => OD.cartRequest(OD.cartUrl.replace(/\/$/, '') + '/update.js', { attributes: attributes }))
+    saving = saving.then(() => OD.cartRequest(OD.cartUrl.replace(/\/$/, '') + '/update.js', { attributes: attributes, note: note }))
       .then(() => { status = dirty ? '' : 'saved'; paintAll(); return true; })
       .catch(() => {
         dirty = true; status = ''; paintAll();
