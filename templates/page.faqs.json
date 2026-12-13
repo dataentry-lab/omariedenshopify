@@ -250,7 +250,7 @@
           "settings": {
             "category": "payments-pricing",
             "question": "When will my payment be charged?",
-            "answer": "<p>Payments made via credit/debit cards, Apple Pay, STC Pay, or Mada are charged immediately at checkout once the order is successfully authorized</p>",
+            "answer": "<p>Payments made via credit/debit cards, Apple Pay or Mada are charged immediately at checkout once the order is successfully authorized</p>",
             "question_ar": "متى يتم خصم المبلغ من بطاقتي؟",
             "answer_ar": "<p>يتم خصم المبلغ مباشرة عند إتمام الطلب بنجاح في صفحة الدفع عند استخدام البطاقات البنكية أو المحافظ الرقمية مثل Apple Pay</p>"
           }

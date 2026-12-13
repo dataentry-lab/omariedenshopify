@@ -21,7 +21,7 @@
   </button>
   <div class="od-gift__panel" data-gift-panel{% unless gw_on %} hidden{% endunless %}>
     <div class="od-gift__card" aria-hidden="true">
-      <p class="od-gift__brand">OMARIEDEN</p>
+      <p class="od-gift__brand"><img src="{{ 'images_light_logo.svg' | asset_url }}" alt="Omarieden" width="150" height="36"></p>
       <p class="od-gift__line" data-gift-show="to" dir="auto">{{ gw_to | escape }}</p>
       <p class="od-gift__msg{% if gw_msg == blank %} is-empty{% endif %}" data-gift-show="msg" dir="auto">{% if gw_msg == blank %}{{ 'cart.giftwrap.preview' | t }}{% else %}{{ gw_msg | escape }}{% endif %}</p>
       <p class="od-gift__line" data-gift-show="from" dir="auto">{{ gw_from | escape }}</p>

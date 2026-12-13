@@ -13,7 +13,8 @@
 .od-gift__icon { flex: none; }
 .od-gift__card { margin-top: 16px; padding: 24px 20px; background: #fff; border: 1px solid rgba(85,28,37,.2); text-align: center; font-family: "Basteleur Moonlight", serif; font-weight: 300; font-size: 15px; overflow-wrap: anywhere; }
 .od-gift__card p { margin: 0; }
-.od-gift__card .od-gift__brand { font-size: 11px; letter-spacing: .3em; margin-bottom: 14px; }
+.od-gift__card .od-gift__brand { margin-bottom: 14px; line-height: 0; }
+.od-gift__card .od-gift__brand img { display: inline-block; width: 150px; max-width: 70%; height: auto; }
 .od-gift__card .od-gift__msg { margin: 12px 0; font-size: 17px; white-space: pre-wrap; }
 .od-gift__card .od-gift__msg.is-empty { opacity: .5; }
 .od-gift__card .od-gift__line { min-height: 1.45em; }
@@ -25,5 +26,4 @@
 .od-gift__meta { display: flex; justify-content: space-between; gap: 8px; margin: 6px 0 0; font-size: 11px; }
 .od-gift .od-gift__save { width: 100%; height: 46px; margin-top: 16px; border: 0; background: #595b33; color: #fff; font-size: 12px; text-transform: uppercase; letter-spacing: .14em; }
 [dir="rtl"] .od-gift, [dir="rtl"] .od-gift__title, [dir="rtl"] .od-gift__card { font-family: Arabic-Regular, sans-serif; }
-[dir="rtl"] .od-gift__card .od-gift__brand { letter-spacing: .3em; }
 [dir="rtl"] .od-gift .od-gift__save { text-transform: none; letter-spacing: 0; }
