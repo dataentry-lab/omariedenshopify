@@ -70,9 +70,9 @@
           "settings": {
             "category": "orders",
             "question": "Can I cancel my order after it has been shipped?",
-            "answer": "<p>Once an order has been prepared or shipped, it can no longer be cancelled. After delivery you can return or exchange it free of charge through our <a href=\"/pages/returns\">Returns &amp; Exchanges</a> page.</p>",
+            "answer": "<p>Once an order has been prepared or shipped, it can no longer be cancelled. After delivery you can return or exchange it through our <a href=\"/pages/returns\">Returns &amp; Exchanges</a> page. Returns are free within Saudi Arabia; exchange shipping is paid by the customer.</p>",
             "question_ar": "هل يمكن إلغاء الطلب بعد شحنه؟",
-            "answer_ar": "<p>لا يمكن إلغاء الطلب بعد تجهيزه أو شحنه. وبعد الاستلام يمكنك إرجاعه أو استبداله مجانًا من صفحة <a href=\"/ar/pages/returns\">الإرجاع والاستبدال</a>.</p>"
+            "answer_ar": "<p>لا يمكن إلغاء الطلب بعد تجهيزه أو شحنه. وبعد الاستلام يمكنك إرجاعه أو استبداله من صفحة <a href=\"/ar/pages/returns\">الإرجاع والاستبدال</a>. الإرجاع مجاني داخل المملكة العربية السعودية، ويتحمل العميل تكاليف شحن الاستبدال.</p>"
           }
         },
         "o5": {
@@ -110,9 +110,9 @@
           "settings": {
             "category": "delivery",
             "question": "How long does delivery take?",
-            "answer": "<p>Delivery times depend on the location and shipping method:</p><ul><li>Express Delivery</li><li>Riyadh, Jeddah, Al Khobar: 1–3 working days</li><li>Other regions in Saudi Arabia: 2–7 working days</li><li>Bahrain: 3–5 working days</li></ul><ul><li>Standard Delivery</li><li>Saudi Arabia &amp; Bahrain: 3–6 working days</li></ul>",
+            "answer": "<p>For orders placed before 5:00 PM (KSA time) on a working day:</p><ul><li>Al Khobar and Dammam: same day</li><li>Riyadh: 2–3 working days</li><li>Other regions in Saudi Arabia: 3–4 working days</li><li>Bahrain: 3–4 working days</li><li>Other GCC countries: 3–7 working days</li></ul>",
             "question_ar": "كم يستغرق التوصيل؟",
-            "answer_ar": "<p>تعتمد مدة التوصيل على موقعك وطريقة الشحن المختارة:</p><p>التوصيل السريع</p><ul><li>الرياض، جدة، الخبر: 1–3 أيام عمل</li><li>باقي مناطق المملكة العربية السعودية: 2–7 أيام عمل</li><li>البحرين: 3–5 أيام عمل</li></ul><p>التوصيل العادي</p><ul><li>المملكة العربية السعودية والبحرين: 3–6 أيام عمل</li></ul>"
+            "answer_ar": "<p>للطلبات المقدَّمة قبل الساعة 5:00 مساءً (بتوقيت المملكة) في أيام العمل:</p><ul><li>الخبر والدمام: في اليوم نفسه</li><li>الرياض: 2–3 أيام عمل</li><li>باقي مناطق المملكة: 3–4 أيام عمل</li><li>البحرين: 3–4 أيام عمل</li><li>باقي دول الخليج: 3–7 أيام عمل</li></ul>"
           }
         },
         "d3": {
@@ -120,9 +120,9 @@
           "settings": {
             "category": "delivery",
             "question": "Do you offer free delivery?",
-            "answer": "<p>Yes. Free standard delivery is available when the order meets the minimum amount:</p><ul><li>Saudi Arabia: Free delivery on orders above SAR 500</li><li>Bahrain: Free delivery on orders above BHD 50</li></ul>",
+            "answer": "<p>Yes. Standard delivery is free when the order meets the minimum amount:</p><ul><li>Saudi Arabia: orders above SAR 500 (otherwise SAR 30)</li><li>Bahrain, Kuwait, Oman, Qatar and the United Arab Emirates: orders above SAR 2,000 (otherwise SAR 100)</li></ul>",
             "question_ar": "هل يوجد شحن مجاني؟",
-            "answer_ar": "<p>نعم، يتوفر شحن عادي مجاني عند وصول الطلب إلى الحد الأدنى التالي:</p><ul><li>السعودية: شحن مجاني للطلبات التي تتجاوز 500 ريال سعودي</li><li>البحرين: شحن مجاني للطلبات التي تتجاوز 50 دينار بحريني</li></ul>"
+            "answer_ar": "<p>نعم، التوصيل العادي مجاني عند وصول الطلب إلى الحد الأدنى:</p><ul><li>السعودية: للطلبات التي تزيد على 500 ر.س (وإلا 30 ر.س)</li><li>البحرين والكويت وعُمان وقطر والإمارات: للطلبات التي تزيد على 2,000 ر.س (وإلا 100 ر.س)</li></ul>"
           }
         },
         "d4": {
@@ -240,9 +240,9 @@
           "settings": {
             "category": "payments-pricing",
             "question": "What payment methods do you accept?",
-            "answer": "<p>We accept major credit and debit cards (Visa, Mastercard, American Express), Apple Pay, Mada (KSA), and Buy Now Pay Later services such as Tamara and Tabby. Cash on Delivery and bank transfer may be available for selected regions or high-value orders</p>",
+            "answer": "<p>We accept Visa, Mastercard, American Express, Mada (KSA), Apple Pay and Tamara (Buy Now, Pay Later).</p>",
             "question_ar": "ما هي طرق الدفع المتاحة؟",
-            "answer_ar": "<p>نقبل بطاقات الائتمان والخصم (Visa وMastercard وAmerican Express)، بالإضافة إلى Apple Pay وMada داخل السعودية. كما نوفر خدمة الدفع لاحقًا عبر Tamara وTabby. وقد يتوفر الدفع عند الاستلام أو التحويل البنكي لبعض المناطق أو الطلبات ذات القيمة العالية</p>"
+            "answer_ar": "<p>نقبل Visa وMastercard وAmerican Express ومدى (داخل السعودية) وApple Pay وتمارا (اشترِ الآن وادفع لاحقًا).</p>"
           }
         },
         "p2": {
@@ -260,9 +260,9 @@
           "settings": {
             "category": "payments-pricing",
             "question": "Can I pay later using installment services?",
-            "answer": "<p>Yes. We offer Buy Now, Pay Later options through Tamara and Tabby in Saudi Arabia. Eligibility and payment schedules depend on the provider’s approval.</p>",
+            "answer": "<p>Yes. We offer Buy Now, Pay Later through Tamara. Eligibility and payment schedules depend on Tamara’s approval.</p>",
             "question_ar": "هل يمكنني الدفع بالتقسيط؟",
-            "answer_ar": "<p>داخل المملكة العربية السعودية، ويعتمد توفرها على موافقة مزود الخدمة Tamara أو Tabby  نعم، يمكنك استخدام خدمات اشترِ الآن وادفع لاحقًا مثل</p>"
+            "answer_ar": "<p>نعم، نوفر خدمة اشترِ الآن وادفع لاحقًا عبر تمارا. وتعتمد الأهلية وجدول الدفعات على موافقة تمارا.</p>"
           }
         },
         "p4": {
@@ -270,9 +270,9 @@
           "settings": {
             "category": "payments-pricing",
             "question": "Is Cash on Delivery (COD) available?",
-            "answer": "<p>Cash on Delivery may be available for selected locations and order values. Availability will be shown at checkout based on your delivery address</p>",
+            "answer": "<p>No. Cash on Delivery is not available. Payment is made online at checkout.</p>",
             "question_ar": "هل يتوفر الدفع عند الاستلام؟",
-            "answer_ar": "<p>قد يتوفر الدفع عند الاستلام في بعض المناطق ولطلبات محددة حسب قيمة الطلب. سيتم إظهار توفر هذه الخدمة أثناء إتمام عملية الشراء</p>"
+            "answer_ar": "<p>لا، الدفع عند الاستلام غير متاح. يتم الدفع إلكترونيًا عند إتمام الطلب.</p>"
           }
         },
         "p5": {
@@ -300,9 +300,9 @@
           "settings": {
             "category": "payments-pricing",
             "question": "Which currency will I be charged in?",
-            "answer": "<p>Your shopping currency is automatically determined based on your delivery destination. If your local currency is not supported, the payment will be processed in Saudi Riyal (SAR)</p>",
+            "answer": "<p>Payments are charged in Saudi Riyal (SAR). You can view prices in your local currency as a guide, and your bank converts the amount.</p>",
             "question_ar": "بأي عملة سيتم الدفع؟",
-            "answer_ar": "<p>يتم تحديد عملة الدفع تلقائيًا بناءً على عنوان الشحن. وإذا لم تكن العملة المحلية مدعومة، فسيتم معالجة الدفع بالريال السعودي</p>"
+            "answer_ar": "<p>يتم الدفع بالريال السعودي. ويمكنك عرض الأسعار بعملتك المحلية كسعر استرشادي، ويتولى البنك تحويل المبلغ.</p>"
           }
         },
         "p8": {
