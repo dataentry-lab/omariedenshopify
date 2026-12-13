@@ -290,9 +290,9 @@
           "settings": {
             "category": "payments-pricing",
             "question": "Are taxes included in the product price?",
-            "answer": "<p>Yes. Prices displayed for orders delivered within Saudi Arabia and Bahrain include VAT. For other countries, customs duties or import taxes may apply depending on local regulations</p>",
+            "answer": "<p>Yes. Prices displayed for orders delivered within Saudi Arabia include VAT. For deliveries outside Saudi Arabia (Bahrain, Kuwait, Oman, Qatar and the United Arab Emirates), customs duties or import taxes may apply and are paid by the customer.</p>",
             "question_ar": "هل الأسعار تشمل الضريبة؟",
-            "answer_ar": "<p>نعم، الأسعار المعروضة للطلبات داخل المملكة العربية السعودية والبحرين تشمل ضريبة القيمة المضاف</p><p>أما الطلبات الدولية فقد تخضع لرسوم جمركية أو ضرائب حسب قوانين الدولة المستلمة</p>"
+            "answer_ar": "<p>نعم، الأسعار المعروضة للطلبات داخل المملكة العربية السعودية تشمل ضريبة القيمة المضافة.</p><p>أما الطلبات المسلّمة خارج المملكة العربية السعودية (البحرين، الكويت، عُمان، قطر، الإمارات العربية المتحدة) فقد تخضع لرسوم جمركية أو ضرائب استيراد يتحمّلها العميل.</p>"
           }
         },
         "p7": {
