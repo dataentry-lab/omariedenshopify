@@ -693,6 +693,21 @@
     ]
   },
   {
+    "name": "Gift wrapping",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Free gift wrapping and card in the bag. The words are in the theme content: Cart > Giftwrap."
+      },
+      {
+        "type": "checkbox",
+        "id": "gift_wrap_enabled",
+        "label": "Offer free gift wrapping and card",
+        "default": true
+      }
+    ]
+  },
+  {
     "name": "Limited availability note",
     "settings": [
       {

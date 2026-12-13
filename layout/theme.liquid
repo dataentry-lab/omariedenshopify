@@ -69,6 +69,7 @@
     {{ 'od-round9.css' | asset_url | stylesheet_tag }}
     {{ 'od-card.css' | asset_url | stylesheet_tag }}
     {{ 'od-cart.css' | asset_url | stylesheet_tag }}
+    {%- if settings.gift_wrap_enabled != false -%}{{ 'od-giftwrap.css' | asset_url | stylesheet_tag }}{%- endif %}
     {%- if settings.gwp_enabled -%}{{ 'od-gwp.css' | asset_url | stylesheet_tag }}{%- unless settings.gwp_show_worth -%}<style>[data-gwp] .od-cartd-item__was,[data-gwp] [class*="_strikeThrough_"],.od-gwp__gt small{display:none!important}</style>{%- endunless -%}{%- endif %}
     {{ 'od-menu.css' | asset_url | stylesheet_tag }}
     {{ 'od-listing.css' | asset_url | stylesheet_tag }}
@@ -204,6 +205,7 @@
     <script src="{{ 'od-card.js' | asset_url }}" defer></script>
     {%- unless settings.analytics_events == false -%}<script src="{{ 'od-analytics.js' | asset_url }}" defer></script>{%- endunless -%}
     <script src="{{ 'od-cart.js' | asset_url }}" defer></script>
+    {%- if settings.gift_wrap_enabled != false %}<script src="{{ 'od-giftwrap.js' | asset_url }}" defer></script>{%- endif %}
     {%- if settings.gwp_enabled %}<script src="{{ 'od-gwp.js' | asset_url }}" defer></script>{%- endif %}
     <script src="{{ 'od-menu.js' | asset_url }}" defer></script>
     <script src="{{ 'od-listing.js' | asset_url }}" defer></script>

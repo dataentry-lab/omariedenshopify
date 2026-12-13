@@ -106,6 +106,7 @@
             </div>
           {%- endfor -%}
           {%- if settings.gwp_enabled -%}<div class="od-gwp" data-gwp-bag hidden></div>{%- endif -%}
+          {%- if settings.gift_wrap_enabled != false -%}{%- render 'gift-option' -%}{%- endif -%}
         </div>
       {%- else -%}
         <div class="_shoppingBagContainer_179js_169">

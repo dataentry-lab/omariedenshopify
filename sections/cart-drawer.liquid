@@ -139,6 +139,7 @@
             {%- endfor -%}
           </div>
           {%- if settings.gwp_enabled -%}<div class="od-gwp" data-gwp-bag hidden></div>{%- endif -%}
+          {%- if settings.gift_wrap_enabled != false -%}{%- render 'gift-option' -%}{%- endif -%}
         </div>
         <div class="_shoppingBagContainer_1bfe0_86 od-cartd__empty" data-cartd-empty{% if cart.item_count > 0 %} hidden{% endif %}>
           <div class="_shoppingBagContainer__emptyCart_1bfe0_92 _noProducts_1f8fu_34 od-cartd__empty-text">

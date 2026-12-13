@@ -280,6 +280,22 @@
       "pieces": "Choose your pieces",
       "offer": "[name] offer"
     },
+    "giftwrap": {
+      "title": "Make it a gift",
+      "text": "Complimentary wrapping and card",
+      "to": "To",
+      "to_hint": "Their name",
+      "message": "Your message",
+      "message_hint": "Type the words you want written on the card",
+      "note": "We write it on the card for you",
+      "preview": "Your words appear here",
+      "from": "From",
+      "from_hint": "Your name",
+      "save": "Save my card",
+      "saving": "Saving",
+      "saved": "Saved",
+      "error": "We couldn't save your card. Please try again."
+    },
     "limited": {
       "title": "Limited availability.",
       "text": "Complete your purchase before your selected items sell out.",
