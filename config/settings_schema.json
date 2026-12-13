@@ -71,6 +71,17 @@
         "info": "A colour switched off in the Photo colours block (Shopify product page) gets no card, no dot and no swatch on the website"
       },
       {
+        "type": "header",
+        "content": "Wishlist"
+      },
+      {
+        "type": "checkbox",
+        "id": "wishlist_account_sync",
+        "label": "Save wishlists to the customer account",
+        "info": "Signed-in customers keep their wishlist on every device, and the team sees it on the customer page and the monitor. Off = the wishlist stays on the device only.",
+        "default": true
+      },
+      {
         "type": "image_picker",
         "id": "multi_swatch_image",
         "label": "Multicolour swatch image",

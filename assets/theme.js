@@ -280,7 +280,48 @@
   /* ---------- wishlist (browser storage, per device) ---------- */
   const WL_KEY = 'od_wishlist' + (OD.customerId ? '_' + OD.customerId : '');
   function wlGet() { try { return JSON.parse(localStorage.getItem(WL_KEY) || '[]'); } catch (e) { return []; } }
-  function wlSet(list) { try { localStorage.setItem(WL_KEY, JSON.stringify(list)); } catch (e) {} document.dispatchEvent(new CustomEvent('od:wishlist', { detail: list })); }
+  /* 13 Dec 2026: signed-in customers' wishlists are saved to their account (Cloudflare program omarieden-returns through
+     the Shopify App Proxy, /apps/returns/wishlist), so they follow the customer to every device and the team sees them
+     (customer metafield custom.wishlist + monitor page Wishlists). Guests keep the device-only list. Switch: Theme
+     settings > Wishlist. A change made on this device is marked dirty until the program has it, so it is never lost. */
+  const WL_SYNC = !!(OD.customerId && OD.wlSync);
+  const WL_DIRTY = WL_KEY + '_dirty', WL_SEEN = WL_KEY + '_synced';
+  let wlQuiet = false, wlPushT = 0;
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+  function wlSet(list) {
+    try { localStorage.setItem(WL_KEY, JSON.stringify(list)); } catch (e) {}
+    if (WL_SYNC && !wlQuiet) { lsSet(WL_DIRTY, '1'); clearTimeout(wlPushT); wlPushT = setTimeout(wlPush, 700); }
+    if (wlQuiet) list.__sync = true;
+    document.dispatchEvent(new CustomEvent('od:wishlist', { detail: list }));
+  }
+  function wlPush() {
+    fetch('/apps/returns/wishlist', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ list: wlGet() }) })
+      .then((r) => r.json()).then((j) => { if (j && j.ok) { lsSet(WL_DIRTY, null); lsSet(WL_SEEN, String(Date.now())); } }).catch(() => {});
+  }
+  function wlUnion(a, b) {
+    const seen = new Set(), out = [];
+    a.concat(b).forEach((i) => { if (!i || !i.handle) return; const k = i.handle + '|' + String(i.colour || '').toLowerCase(); if (seen.has(k)) return; seen.add(k); out.push(i); });
+    return out;
+  }
+  function wlBoot() {
+    if (!WL_SYNC) return;
+    fetch('/apps/returns/wishlist', { credentials: 'same-origin', headers: { accept: 'application/json' } })
+      .then((r) => r.json()).then((j) => {
+        if (!j || !j.ok || !Array.isArray(j.list)) return;
+        const server = j.list.map((i) => ({ handle: i.handle, id: i.id || '', colour: i.colour === '' ? null : i.colour, at: i.at }));
+        let guest = []; try { guest = JSON.parse(lsGet('od_wishlist') || '[]'); } catch (e) {}
+        const local = wlGet();
+        let list, push = false;
+        if (lsGet(WL_DIRTY)) { list = local; push = true; }
+        else if (!lsGet(WL_SEEN)) { list = wlUnion(server, local); push = list.length !== server.length; }
+        else list = server;
+        if (guest.length) { list = wlUnion(list, guest); push = true; lsSet('od_wishlist', null); }
+        wlQuiet = true; wlSet(list); wlQuiet = false;
+        lsSet(WL_SEEN, String(Date.now()));
+        if (push) { lsSet(WL_DIRTY, '1'); wlPush(); }
+      }).catch(() => {});
+  }
   /* 9 Nov 2026: one entry per product + colour (the client: hearting one colour card must not select every colour).
      Entry = { handle, id, colour, at }. Legacy entries without a colour (saved before this change) match every colour
      of that product until they are removed once. */
@@ -292,7 +333,11 @@
     const has = list.some((i) => wlMatch(i, handle, colour));
     if (has) list = list.filter((i) => !wlMatch(i, handle, colour)); else list.push({ handle, id, colour, at: Date.now() });
     wlSet(list);
-    toast(has ? OD.t.removedFromWishlist : OD.t.addedToWishlist);
+    let msg = has ? OD.t.removedFromWishlist : OD.t.addedToWishlist;
+    if (!has && !OD.customerId && OD.wlSync && OD.t.wishlistSignIn && !sessionStorage.getItem('od_wl_hint')) {
+      msg = OD.t.wishlistSignIn; try { sessionStorage.setItem('od_wl_hint', '1'); } catch (e) {}
+    }
+    toast(msg);
     return !has;
   }
   /* colour of a heart: its own data-wishlist-colour, else the colour its card is showing right now */
@@ -318,6 +363,7 @@
     wlPaint(document);
   });
   on(document, 'od:wishlist', () => wlPaint(document));
+  wlBoot();
   OD.wishlist = { get: wlGet, set: wlSet, has: wlHas, toggle: wlToggle, paint: wlPaint };
 
   /* ---------- cart ---------- */

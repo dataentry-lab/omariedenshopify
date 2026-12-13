@@ -80,10 +80,11 @@
   function wlKey(i) { return (i.handle || '') + '|' + (i.colour || ''); }
   function wlSnapshot(list) { var m = {}; (list || []).forEach(function (i) { m[wlKey(i)] = i; }); return m; }
   function wlInit() {
-    try { wlPrev = wlSnapshot(OD.wishlist && OD.wishlist.get ? OD.wishlist.get() : []); } catch (e) { wlPrev = {}; }
+    try { wlPrev = wlSnapshot(OD.wlGet ? OD.wlGet() : []); } catch (e) { wlPrev = {}; }
     doc.addEventListener('od:wishlist', function (e) {
       var list = (e && e.detail) || [];
       var now = wlSnapshot(list), prev = wlPrev || {};
+      if (list.__sync) { wlPrev = now; return; } /* account sync (13 Dec 2026), not a shopper action */
       Object.keys(now).forEach(function (k) { if (!prev[k]) pub('od_wishlist', { action: 'add', h: now[k].handle, colour: now[k].colour || '', n: list.length }); });
       Object.keys(prev).forEach(function (k) { if (!now[k]) pub('od_wishlist', { action: 'remove', h: prev[k].handle, colour: prev[k].colour || '', n: list.length }); });
       wlPrev = now;
