@@ -9,7 +9,7 @@
     <div class="_world_of_omarieden__content_area_ibdio_91">
       <div>
         {%- if section.settings.eyebrow != blank -%}<h5>{{ section.settings.eyebrow }}</h5>{%- endif -%}
-        <h1 class="{% if rtl %}_titleRtl_ibdio_30{% else %}_titleLtr_ibdio_34{% endif %}">{{ section.settings.title }}</h1>
+        <h2 class="{% if rtl %}_titleRtl_ibdio_30{% else %}_titleLtr_ibdio_34{% endif %}">{{ section.settings.title }}</h2>
         <p>{{ section.settings.text }}</p>
         {%- if section.settings.button_label != blank -%}
           <button type="button" class="_btn_lnddl_30 _odWorldBtn_ibdio_199" data-href="{{ section.settings.button_url | default: routes.all_products_collection_url }}">{{ section.settings.button_label }}</button>

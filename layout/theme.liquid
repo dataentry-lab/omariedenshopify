@@ -203,7 +203,8 @@
           -%}
           <div class="od-crumbs-wrap{% if crumbs_overlay %} od-crumbs-wrap--overlay{% endif %}"><div class="_container_1kxnl_30">{% render 'breadcrumbs' %}</div></div>
         {%- endunless -%}
-        {{ content_for_layout }}
+        {%- if request.page_type == 'index' -%}<h1 class="od-visually-hidden">{{ 'general.meta.home_h1' | t }}</h1>{%- endif -%}
+{{ content_for_layout }}
         <div data-od-toaster style="position: fixed; z-index: 9999; inset: 16px; pointer-events: none;"></div>
       </main>
       {%- unless rx_portal -%}{%- sections 'footer-group' -%}{%- endunless -%}

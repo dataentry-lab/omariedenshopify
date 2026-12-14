@@ -23,7 +23,7 @@
           <div class="_container_1kxnl_30 _banner_xwnoc_30 undefined" id="Slide-{{ section.id }}-{{ forloop.index }}">
             <div class="_banner__content_xwnoc_61 _addClassContent_1pc1i_30">
               {%- if block.settings.top_subtitle != blank -%}<p class="_banner__content__topsubtitle_xwnoc_103">{{ block.settings.top_subtitle }}</p>{%- endif -%}
-              {%- unless art -%}<h1 class="{% if rtl %}_titleRtl_xwnoc_39{% else %}undefined{% endif %} _banner__content__title_xwnoc_67 _titleClass_1pc1i_42">{{ block.settings.title }} </h1>{%- endunless -%}
+              {%- unless art -%}<h2 class="{% if rtl %}_titleRtl_xwnoc_39{% else %}undefined{% endif %} _banner__content__title_xwnoc_67 _titleClass_1pc1i_42">{{ block.settings.title }} </h2>{%- endunless -%}
               {%- if block.settings.subtitle != blank -%}<div class="_banner__content__subtitle_xwnoc_118 undefined">{{ block.settings.subtitle }}</div>{%- endif -%}
               {%- if block.settings.button_label != blank -%}
                 <button type="button" class="_btn_lnddl_30 _bannerBtn_xwnoc_30" data-href="{{ slide_url }}">{{ block.settings.button_label }}</button>

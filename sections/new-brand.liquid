@@ -16,7 +16,7 @@
     <div class="{% if rtl %}_rightRtl_8yh07_215{% else %}undefined{% endif %} _petite_and_me__content_area_8yh07_64">
       <div>
         {%- if section.settings.eyebrow != blank -%}<h5>{{ section.settings.eyebrow }}</h5>{%- endif -%}
-        <h1>{{ section.settings.title }}</h1>
+        <h2>{{ section.settings.title }}</h2>
         <p>{{ section.settings.text }}</p>
         {%- if section.settings.button_label != blank -%}
           <button type="button" class="_btn_lnddl_30 _petiteBtn_8yh07_224" data-href="{{ section.settings.button_url | default: routes.all_products_collection_url }}">{{ section.settings.button_label }}</button>
