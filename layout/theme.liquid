@@ -154,6 +154,7 @@
       document.documentElement.className += ' js';
       (function(){var c=window.OD.currency;if(!c)return;var m={SA:'SAR',AE:'AED',BH:'BHD',KW:'KWD',OM:'OMR',QA:'QAR',JO:'JOD',EG:'EGP',US:'USD',GB:'GBP'},r={},cur=null;String(c.rates||'').split(/\n/).forEach(function(l){var p=l.split('='),k=(p[0]||'').trim().toUpperCase(),v=parseFloat(p[1]);if(/^[A-Z]{3}$/.test(k)&&v>0)r[k]=v;});c.map=r;try{cur=localStorage.getItem('od_currency');}catch(e){}if(!cur||(cur!=='SAR'&&!r[cur]))cur=m[c.country]||'SAR';if(cur!=='SAR'&&!r[cur])cur='SAR';c.now=cur;var h=document.documentElement;h.setAttribute('data-od-cur',cur);if(cur!=='SAR')h.className+=' od-cur-wait';})();
     </script>
+    {%- if template.name == 'index' or page.handle == 'about-omarieden' -%}{% render 'schema-organization' %}{%- endif -%}
   </head>
 
   <body class="template-{{ request.page_type | handle }}{% if template.suffix %} template-{{ request.page_type | handle }}-{{ template.suffix | handle }}{% endif %}" {% if rtl %}dir="rtl"{% endif %} data-dark-header="{{ dark_header }}">

@@ -1,0 +1,82 @@
+{%- comment -%}
+  Organization + the two Al Khobar stores as schema.org data for Google and AI tools.
+  Printed on the home page and the About Omarieden page (layout/theme.liquid). Added 14 Dec 2026.
+  Hours: knowledge base 9_Automations/customer-agent/knowledge/1_stores_hours_by_day.txt.
+{%- endcomment -%}
+{%- assign od_logo = 'images_coming-soon-logo.png' | asset_url | prepend: 'https:' -%}
+{%- if settings.favicon != blank -%}{%- assign od_icon = settings.favicon | image_url: width: 512 | prepend: 'https:' -%}{%- else -%}{%- assign od_icon = od_logo -%}{%- endif -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://omarieden.com/#organization",
+      "name": "Omarieden",
+      "alternateName": "أوماريدن",
+      "url": "https://omarieden.com",
+      "logo": {{ od_icon | json }},
+      "email": "support@omarieden.com",
+      "telephone": "+966561588263",
+      "description": "Saudi concept store in Al Khobar and online, selling designer fashion for women, men and kids, jewellery, home and travel pieces, with delivery across Saudi Arabia and the GCC.",
+      "sameAs": [
+        "https://www.instagram.com/omarieden.dept",
+        "https://www.tiktok.com/@omarieden.dept",
+        "https://www.snapchat.com/@omarieden.dept",
+        "https://www.facebook.com/omarieden.ksa/",
+        "https://www.linkedin.com/company/omarieden/"
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+966561588263",
+        "email": "support@omarieden.com",
+        "contactType": "customer service",
+        "areaServed": ["SA", "BH", "KW", "OM", "QA", "AE"],
+        "availableLanguage": ["Arabic", "English"],
+        "hoursAvailable": {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Sunday","Monday","Tuesday","Wednesday","Thursday"], "opens": "09:00", "closes": "17:00"}
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://omarieden.com/#website",
+      "url": "https://omarieden.com",
+      "name": "Omarieden",
+      "inLanguage": ["en", "ar"],
+      "publisher": {"@id": "https://omarieden.com/#organization"},
+      "potentialAction": {"@type": "SearchAction", "target": "https://omarieden.com/search?q={search_term_string}", "query-input": "required name=search_term_string"}
+    },
+    {
+      "@type": "ClothingStore",
+      "@id": "https://omarieden.com/#store-main",
+      "name": "Omarieden",
+      "parentOrganization": {"@id": "https://omarieden.com/#organization"},
+      "image": {{ od_icon | json }},
+      "url": "https://omarieden.com",
+      "telephone": "+966561588263",
+      "priceRange": "SAR",
+      "address": {"@type": "PostalAddress", "streetAddress": "4626 Prince Faisal Bin Fahd Road, Al Hizam Al Akhdar", "addressLocality": "Al Khobar", "addressRegion": "Eastern Province", "postalCode": "34432", "addressCountry": "SA"},
+      "openingHoursSpecification": [
+        {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday","Sunday","Monday","Tuesday"], "opens": "11:00", "closes": "23:00"},
+        {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Wednesday","Thursday"], "opens": "11:00", "closes": "23:59"},
+        {"@type": "OpeningHoursSpecification", "dayOfWeek": "Friday", "opens": "13:00", "closes": "23:59"}
+      ]
+    },
+    {
+      "@type": "ClothingStore",
+      "@id": "https://omarieden.com/#store-kids",
+      "name": "Omarieden Kids",
+      "parentOrganization": {"@id": "https://omarieden.com/#organization"},
+      "image": {{ od_icon | json }},
+      "url": "https://omarieden.com",
+      "telephone": "+966561588263",
+      "priceRange": "SAR",
+      "address": {"@type": "PostalAddress", "streetAddress": "4626 Prince Faisal Bin Fahd Road, Al Hizam Al Akhdar", "addressLocality": "Al Khobar", "addressRegion": "Eastern Province", "postalCode": "34432", "addressCountry": "SA"},
+      "openingHoursSpecification": [
+        {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday","Sunday","Monday","Tuesday","Wednesday"], "opens": "11:00", "closes": "23:00"},
+        {"@type": "OpeningHoursSpecification", "dayOfWeek": "Thursday", "opens": "11:00", "closes": "23:59"},
+        {"@type": "OpeningHoursSpecification", "dayOfWeek": "Friday", "opens": "13:00", "closes": "23:59"}
+      ]
+    }
+  ]
+}
+</script>
