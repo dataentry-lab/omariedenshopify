@@ -10,6 +10,8 @@
 {
   "general": {
     "meta": {
+      "home_title": "Designer Brands & Concept Store in Al Khobar | Omarieden",
+      "home_description": "Shop original designer brands for women, men and kids at Omarieden, Al Khobar's concept store. Same-day delivery in Khobar and Dammam, Tamara instalments.",
       "tags": "Tagged \"{{ tags }}\"",
       "page": "Page {{ page }}"
     },
