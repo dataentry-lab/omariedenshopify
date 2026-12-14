@@ -601,3 +601,34 @@ html.od-cur-wait :has(> ._sar_1ef42_1) { opacity: 0; }
 
 /* 14 Dec 2026 SEO: one H1 per page, home H1 for crawlers and screen readers */
 .od-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+
+/* 14 Dec 2026: Shopify's built-in policy pages (/policies/...) in the site's policy page look. Shopify prints
+   .shopify-policy__container > .shopify-policy__title (h1) + .shopify-policy__body > .rte; the theme cannot template them. */
+.template-policy .shopify-policy__container { max-width: none; margin: 0; padding: 0; }
+.template-policy .shopify-policy__title { display: flex; align-items: center; justify-content: center; min-height: 260px; padding: 48px 24px; text-align: center; background: #551c25 url("images_page-banner.jpg") center / cover no-repeat; }
+.template-policy .shopify-policy__title h1 { margin: 0; color: #fcf8f2; font-family: "Basteleur Moonlight", serif; font-size: 48px; font-weight: 300; line-height: 1.2; }
+.template-policy .shopify-policy__body { max-width: 880px; margin: 0 auto; padding: 56px 24px 88px; }
+.template-policy .shopify-policy__body .rte > :first-child { margin-top: 0; }
+.template-policy .shopify-policy__body h1, .template-policy .shopify-policy__body h2 { color: #551c25; font-family: "Basteleur Moonlight", serif; font-size: 28px; font-weight: 300; line-height: 1.3; margin: 40px 0 12px; }
+.template-policy .shopify-policy__body h3, .template-policy .shopify-policy__body h4 { color: #551c25; font-family: "Basteleur Moonlight", serif; font-size: 21px; font-weight: 300; line-height: 1.3; margin: 28px 0 10px; }
+.template-policy .shopify-policy__body p, .template-policy .shopify-policy__body li, .template-policy .shopify-policy__body td, .template-policy .shopify-policy__body th { color: #551c25; font-family: Bricolage, sans-serif; font-size: 16px; font-weight: 400; line-height: 160%; }
+.template-policy .shopify-policy__body p { margin: 0 0 14px; }
+.template-policy .shopify-policy__body ul, .template-policy .shopify-policy__body ol { list-style-position: outside; display: flex; flex-direction: column; gap: 8px; margin: 0 0 18px; padding-inline-start: 1.5rem; }
+.template-policy .shopify-policy__body ul { list-style-type: disc; }
+.template-policy .shopify-policy__body ol { list-style-type: decimal; }
+.template-policy .shopify-policy__body li > ul, .template-policy .shopify-policy__body li > ol { margin: 8px 0 0; }
+.template-policy .shopify-policy__body strong, .template-policy .shopify-policy__body b { font-weight: 500; }
+.template-policy .shopify-policy__body a { color: #595b33; text-decoration: underline; text-underline-offset: 3px; }
+.template-policy .shopify-policy__body table { width: 100%; border-collapse: collapse; margin: 16px 0 22px; }
+.template-policy .shopify-policy__body th, .template-policy .shopify-policy__body td { padding: 12px 16px; border: 1px solid rgba(85, 28, 37, .2); text-align: start; font-size: 14px; }
+.template-policy .shopify-policy__body th { font-weight: 500; }
+[dir="rtl"].template-policy .shopify-policy__title h1, [dir="rtl"].template-policy .shopify-policy__body h1, [dir="rtl"].template-policy .shopify-policy__body h2, [dir="rtl"].template-policy .shopify-policy__body h3, [dir="rtl"].template-policy .shopify-policy__body p, [dir="rtl"].template-policy .shopify-policy__body li, [dir="rtl"].template-policy .shopify-policy__body td, [dir="rtl"].template-policy .shopify-policy__body th { font-family: Arabic-Regular; }
+@media only screen and (max-width: 768px) {
+  .template-policy .shopify-policy__title { min-height: 170px; padding: 32px 20px; }
+  .template-policy .shopify-policy__title h1 { font-size: 32px; }
+  .template-policy .shopify-policy__body { padding: 32px 20px 56px; }
+  .template-policy .shopify-policy__body h1, .template-policy .shopify-policy__body h2 { font-size: 24px; margin-top: 32px; }
+  .template-policy .shopify-policy__body h3, .template-policy .shopify-policy__body h4 { font-size: 19px; }
+  .template-policy .shopify-policy__body p, .template-policy .shopify-policy__body li { font-size: 15px; }
+  .template-policy .shopify-policy__body table { display: block; overflow-x: auto; }
+}
