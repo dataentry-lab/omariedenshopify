@@ -1,21 +1,30 @@
 {%- comment -%}
   Omarieden robots.txt. Keeps every Shopify default rule and adds the AI and search
-  crawlers by name to the same "*" group (no blank lines inside a group: a blank line
-  ends a group). Added 14 Dec 2026. To remove: delete this file.
+  crawlers by name to the same "*" group. Every line is printed through the nl variable
+  so no blank line lands inside a group (a blank line ends a group). Added 14 Dec 2026.
+  To remove: delete this file.
 {%- endcomment -%}
-{%- assign od_ai_bots = 'GPTBot,OAI-SearchBot,ChatGPT-User,ClaudeBot,Claude-SearchBot,Claude-User,anthropic-ai,PerplexityBot,Perplexity-User,Google-Extended,Googlebot,Bingbot,Applebot,Applebot-Extended,DuckAssistBot,Meta-ExternalAgent,MistralAI-User,Amazonbot,CCBot' | split: ',' -%}
-{%- for group in robots.default_groups -%}
-{{ group.user_agent }}
-{% if group.user_agent.value == '*' -%}
-{%- for bot in od_ai_bots -%}
-User-agent: {{ bot }}
-{% endfor -%}
-{%- endif -%}
-{%- for rule in group.rules -%}
-{{ rule }}
-{% endfor -%}
-{%- if group.sitemap != blank -%}
-{{ group.sitemap }}
-{% endif %}
-{% endfor -%}
-# About Omarieden for AI assistants: https://omarieden.com/pages/about-omarieden
+{%- capture nl %}
+{% endcapture -%}
+{%- liquid
+  assign od_ai_bots = 'GPTBot,OAI-SearchBot,ChatGPT-User,ClaudeBot,Claude-SearchBot,Claude-User,anthropic-ai,PerplexityBot,Perplexity-User,Google-Extended,Googlebot,Bingbot,Applebot,Applebot-Extended,DuckAssistBot,Meta-ExternalAgent,MistralAI-User,Amazonbot,CCBot' | split: ','
+  for group in robots.default_groups
+    assign ua = group.user_agent | append: '' | strip
+    echo ua | append: nl
+    if group.user_agent.value == '*'
+      for bot in od_ai_bots
+        echo 'User-agent: ' | append: bot | append: nl
+      endfor
+    endif
+    for rule in group.rules
+      assign r = rule | append: '' | strip
+      echo r | append: nl
+    endfor
+    if group.sitemap != blank
+      assign sm = group.sitemap | append: '' | strip
+      echo sm | append: nl
+    endif
+    echo nl
+  endfor
+  echo '# About Omarieden for AI assistants: https://omarieden.com/pages/about-omarieden' | append: nl
+-%}
