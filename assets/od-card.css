@@ -166,7 +166,8 @@
 .od-qa__title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .od-qa__price { margin: 0; font-size: 15px; line-height: 1.4; display: flex; align-items: center; gap: 6px; }
 .od-qa__price ._sar_1ef42_1 > svg, .od-qa__atc-price ._sar_1ef42_1 > svg { height: 11px; width: auto; }
-.od-qa__price s { opacity: .6; }
+/* 15 Dec 2026: the riyal symbol is a block, so without a flex row it dropped onto its own line above the before price */
+.od-qa__price s { opacity: .6; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; margin-inline-start: 4px; }
 .od-qa__close { flex: none; width: 32px; height: 32px; margin: -6px -6px 0 0; padding: 0; border: 0; background: transparent; color: var(--od-maroon); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .od-qa--rtl .od-qa__close { margin: -6px 0 0 -6px; }
 .od-qa__close svg { display: block; }
