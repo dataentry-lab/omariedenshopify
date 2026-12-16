@@ -196,7 +196,7 @@
       "settings": {
         "heading": "OMARIEDEN",
         "heading_italic": "Just Arrived",
-        "show_count": true,
+        "show_count": false,
         "count_text": "[count] new pieces this week",
         "tagline": "The latest arrivals, as they land in store",
         "source": "products",
@@ -368,7 +368,7 @@
         "title": "MARY KATRANTZOU",
         "subtitle": "A world of expressive prints, impeccable tailoring, and contemporary luxury - designed to turn every look into a work of art.",
         "button_label": "Explore",
-        "button_url": ""
+        "button_url": "/collections/vendors?q=Mary%20Katrantzou"
       }
     },
     "shop_the_look_CdjJL7": {
