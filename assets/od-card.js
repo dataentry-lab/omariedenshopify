@@ -578,7 +578,7 @@
   function salePct(price, compare) {
     price = +price || 0; compare = +compare || 0; if (!(compare > 0)) return 0;
     const f = (compare - price) * 100 / compare, tol = 5000 / compare + 0.5;
-    if (Math.abs(f - Math.round(f)) <= 0.1) return Math.round(f);
+    if (price % 100 !== 0 && Math.abs(f - Math.round(f)) <= 0.1) return Math.round(f);
     for (const step of [10, 5]) { const m = Math.round(f / step) * step; if (Math.abs(f - m) <= tol && m > 0 && m < 100) return m; }
     return Math.round(f);
   }

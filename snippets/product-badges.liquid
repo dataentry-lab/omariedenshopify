@@ -137,8 +137,10 @@
           assign pct_x = pct_f | minus: pct | abs
           comment
             27 Nov 2026: prices with cents (Extra 20%) give an exact whole percent, so no snapping then (44.24 / 79 was snapped to 45).
+            16 Dec 2026: only for prices with cents. 20 / 29 is a 30% discount rounded to whole riyals, it printed 31.
           endcomment
-          if pct_x <= 0.1
+          assign pct_cents = s_price | modulo: 100
+          if pct_x <= 0.1 and pct_cents != 0
             assign pct = pct
           elsif dev_10 <= pct_tol and pct_10 > 0 and pct_10 < 100
             assign pct = pct_10

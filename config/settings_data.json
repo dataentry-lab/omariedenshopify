@@ -102,8 +102,8 @@
     "gwp_3_page": "bobo-choses-gift",
     "gwp_3_need2": 3,
     "gwp_enabled": true,
-    "gwp_1_on": true,
-    "gwp_2_on": true,
+    "gwp_1_on": false,
+    "gwp_2_on": false,
     "gwp_3_on": false,
     "gwp_1_gifts": [
       "gift-oilily-elephas-bag-charm"
