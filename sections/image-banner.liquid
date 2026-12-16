@@ -3,6 +3,14 @@
   if request.locale.iso_code contains 'ar'
     assign rtl = true
   endif
+  assign btn_url = section.settings.button_url | default: routes.all_products_collection_url | append: ''
+  assign btn_start = btn_url | slice: 0, 1
+  assign root_slash = routes.root_url | append: '/'
+  if routes.root_url != '/' and btn_start == '/'
+    unless btn_url contains root_slash
+      assign btn_url = routes.root_url | append: btn_url
+    endunless
+  endif
 -%}
 <section class="_bgBack_xwnoc_133 _bgAddCls_o1irq_66" style="background-image: url({% if section.settings.image != blank %}{{ section.settings.image | image_url: width: 2560 }}{% else %}{{ 'images_trending_banner.webp' | asset_url }}{% endif %}); height: {{ section.settings.height | default: 720 }}px;" id="Banner-{{ section.id }}">
   {%- if section.settings.mobile_image != blank -%}
@@ -14,7 +22,7 @@
       <h2 class="{% if rtl %}_titleRtl_xwnoc_39{% else %}undefined{% endif %} _banner__content__title_xwnoc_67 _titleAddStyle_o1irq_30">{{ section.settings.title }} </h2>
       {%- if section.settings.subtitle != blank -%}<div class="_banner__content__subtitle_xwnoc_118 _subtitleCls_o1irq_60">{{ section.settings.subtitle }}</div>{%- endif -%}
       {%- if section.settings.button_label != blank -%}
-        <button type="button" class="_btn_lnddl_30 _bannerBtn_xwnoc_30" data-href="{{ section.settings.button_url | default: routes.all_products_collection_url }}">{{ section.settings.button_label }}</button>
+        <button type="button" class="_btn_lnddl_30 _bannerBtn_xwnoc_30" data-href="{{ btn_url }}">{{ section.settings.button_label }}</button>
       {%- endif -%}
     </div>
   </div>
