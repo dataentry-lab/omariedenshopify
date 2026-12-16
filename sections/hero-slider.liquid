@@ -16,7 +16,7 @@
         assign slide_url = block.settings.button_url | default: routes.all_products_collection_url
       -%}
       <div class="swiper-slide" {{ block.shopify_attributes }}>
-        <section class="_bgBack_xwnoc_133 _bgAddCls_1pc1i_74{% if art %} od-hero-art{% endif %}"{% if art %} data-href="{{ slide_url }}" role="link" aria-label="{{ block.settings.button_label | default: 'Gift with Purchase' | escape }}"{% endif %} style="background-image: url({% if block.settings.image != blank %}{{ block.settings.image | image_url: width: 2560 }}{% else %}{{ 'images_page-banner.jpg' | asset_url }}{% endif %}); height: 500px;">
+        <section class="_bgBack_xwnoc_133 _bgAddCls_1pc1i_74{% if art %} od-hero-art{% if block.settings.art_button == 'under' %} od-hero-art--under{% endif %}{% endif %}"{% if art %} data-href="{{ slide_url }}" role="link" aria-label="{{ block.settings.button_label | default: 'Gift with Purchase' | escape }}"{% endif %} style="background-image: url({% if block.settings.image != blank %}{{ block.settings.image | image_url: width: 2560 }}{% else %}{{ 'images_page-banner.jpg' | asset_url }}{% endif %}); height: 500px;">
           {%- if block.settings.mobile_image != blank -%}
             <style>@media (max-width: 768px){ #Slide-{{ section.id }}-{{ forloop.index }} { background-image: url({{ block.settings.mobile_image | image_url: width: 1100 }}) !important; } }</style>
           {%- endif -%}
@@ -83,7 +83,8 @@
         { "type": "text", "id": "title", "label": "Title", "default": "Back To Routine" },
         { "type": "text", "id": "subtitle", "label": "Subtitle", "default": "New Arrivals, New Routines, New Inspiration, New You." },
         { "type": "text", "id": "button_label", "label": "Button label", "default": "Explore" },
-        { "type": "url", "id": "button_url", "label": "Button link" }
+        { "type": "url", "id": "button_url", "label": "Button link" },
+        { "type": "select", "id": "art_button", "label": "Button place (picture banner without title)", "info": "Desktop only. Phones keep the button at the bottom.", "default": "bottom", "options": [ { "value": "bottom", "label": "At the bottom" }, { "value": "under", "label": "Under the words in the middle" } ] }
       ]
     }
   ],
