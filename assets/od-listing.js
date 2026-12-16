@@ -255,7 +255,29 @@
     initCats();
     fitTitle();
   }
+  /* 16 Dec 2026. Shopify gives no filters (and ignores filter.* in the address) on collections above 5,000 products.
+     There the Sale filter uses the tag path instead: /collections/white-friday/sale-50?filter.p.tag=sale:50.
+     The path does the filtering, the parameter keeps the ticks, chips and card sync working. One percent at a time. */
+  function filtersOff() { return !!(listing && listing.hasAttribute('data-filters-off')); }
+  function salePath(url) {
+    var u;
+    try { u = new URL(url, window.location.href); } catch (e) { return url; }
+    var re = /(\/collections\/([^\/]+))(?:\/([^\/]+))?\/?$/;
+    var m = re.exec(u.pathname), h = re.exec(window.location.pathname);
+    if (!m || !h || m[2] !== h[2]) return url;
+    var tags = (m[3] ? decodeURIComponent(m[3]).split(/[+ ]/) : []).filter(function (t) { return t && !/^sale-\d+$/.test(t); });
+    var picked = u.searchParams.getAll('filter.p.tag').filter(function (v) { return /^sale:\d+$/.test(v); });
+    if (picked.length) {
+      var one = picked[picked.length - 1];
+      u.searchParams.delete('filter.p.tag');
+      u.searchParams.append('filter.p.tag', one);
+      tags.push(one.replace(':', '-'));
+    }
+    u.pathname = u.pathname.replace(re, '$1') + (tags.length ? '/' + tags.join('+') : '');
+    return u.pathname + u.search;
+  }
   function load(url, push) {
+    if (filtersOff()) url = salePath(url);
     var g = grid();
     if (!g) { window.location.href = url; return; }
     var token = loading = {};
@@ -505,6 +527,9 @@
     var fp = e.target.closest('[data-fp]');
     if (!fp || e.target.type !== 'checkbox') return;
     fpBusyRow(e.target);
+    if (filtersOff() && e.target.checked && e.target.closest('[data-fp-sale-manual]')) {
+      $$('[data-fp-sale-manual] input[type="checkbox"]', fp).forEach(function (i) { if (i !== e.target) i.checked = false; });
+    }
     if (e.target.hasAttribute('data-fp-all-types')) {
       // "All <category>": clear every type box and reload
       var panel = e.target.closest('[data-ft-panel]');
@@ -586,6 +611,10 @@
   window.addEventListener('popstate', function () { setTimeout(saleCardsSync, 0); });
   fpSaleSync();
   document.addEventListener('DOMContentLoaded', function () { fpSaleSync(); staySync(); initCats(); });
+  // an address with only the parameter (old or shared link) on an oversized collection: open the tag path
+  if (filtersOff() && /[?&]filter\.p\.tag=sale/.test(window.location.search) && !/[\/+]sale-\d+/.test(decodeURIComponent(window.location.pathname))) {
+    window.location.replace(salePath(window.location.href));
+  }
   staySync();
   document.addEventListener('od:modal:open', function (e) {
     if (!e.detail || e.detail.name !== 'filter') return;

@@ -40,9 +40,28 @@
   assign cur_n = 0
   assign cur_key = ''
   if current_tags
-    assign cur_n = current_tags.size
-    assign cur_key = current_tags | sort | join: '+'
-    assign here = request.path
+    comment
+      16 Dec 2026: a sale:NN tag in the path is the Sale filter of an oversized collection (od-listing.js salePath), not a category
+    endcomment
+    assign ct_keep = ''
+    assign ct_path = ''
+    for t in current_tags
+      assign ct_head = t | downcase | slice: 0, 5
+      if ct_head == 'sale:'
+        continue
+      endif
+      assign ct_h = t | handleize
+      assign ct_keep = ct_keep | append: t | append: ';;'
+      assign ct_path = ct_path | append: ct_h | append: '+'
+    endfor
+    if ct_keep != ''
+      assign ct_arr = ct_keep | split: ';;'
+      assign cur_n = ct_arr.size
+      assign cur_key = ct_arr | sort | join: '+'
+      assign ct_len = ct_path.size | minus: 1
+      assign ct_path = ct_path | slice: 0, ct_len
+      assign here = base | append: '/' | append: ct_path
+    endif
   endif
   assign cur_wrap = '+' | append: cur_key | append: '+'
 

@@ -39,7 +39,7 @@
   endfor
 -%}
 
-<div class="_container_1kxnl_30 _pc_1ajxu_31 od-listing" data-listing>
+<div class="_container_1kxnl_30 _pc_1ajxu_31 od-listing" data-listing{% if collection.all_products_count > 5000 and collection.filters.size == 0 %} data-filters-off{% endif %}>
   {%- render 'listing-title', title: listing_title, count: collection.products_count -%}
   {%- render 'listing-toolbar', sort_by: sort_by, stay: stay -%}
 
