@@ -27,7 +27,8 @@
         "eoy_sale": {
           "type": "slide",
           "settings": {
-            "image": "shopify://shop_images/end-of-year-sale-home-desktop.png",
+            "image": "shopify://shop_images/end-of-year-sale-home-desktop-centred.png",
+              "art_button": "under",
             "mobile_image": "shopify://shop_images/end-of-year-sale-home-mobile.png",
             "top_subtitle": "",
             "title": "",
