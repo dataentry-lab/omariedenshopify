@@ -122,6 +122,7 @@
         colorOptionName: {{ settings.color_option_name | default: 'Color' | json }},
         galleryColorMode: {{ settings.gallery_color_mode | default: 'filter' | json }},
         swatchMap: {{ settings.color_swatch_map | json }},
+        swatchAlias: {% capture sw_alias %}{% render 'swatch-aliases' %}{% endcapture %}{{ sw_alias | strip | json }},
         cardPerColour: {% if settings.card_per_colour == false %}false{% else %}true{% endif %},
         colourHide: {% if settings.colour_hide == false %}false{% else %}true{% endif %},
         wlSync: {% if settings.wishlist_account_sync == false %}false{% else %}true{% endif %},

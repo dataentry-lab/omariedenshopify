@@ -5,7 +5,8 @@
     1. "Multicolour" values (Multicolor / Multicolour / MultiColor / Multi-colour ...) -> theme setting image multi_swatch_image
     2. Shopify's own swatch on the linked Color option: image (cropped, cover) else solid colour
     3. theme setting map, one per line "NAME:#hex" or "NAME:#hex,#hex[,#hex]" (2-3 colours split the circle diagonally)
-    4. the value name itself as a CSS colour
+    4. the list in snippets/swatch-aliases.liquid, then the value name itself as a CSS colour
+  Arabic colour names are first read as their English name (same list), so /ar shows the same dots.
   Mirrored in JS: OD.swatchColor (assets/theme.js).
 {%- endcomment -%}
 {%- liquid
@@ -13,6 +14,16 @@
   assign name = value | strip
   if swatch == nil
     assign swatch = value.swatch
+  endif
+  capture aliases
+    render 'swatch-aliases'
+  endcapture
+  assign akey = '|' | append: name | append: '='
+  if aliases contains akey
+    assign aval = aliases | split: akey | last | split: '|' | first
+    unless aval contains '#'
+      assign name = aval
+    endunless
   endif
   assign clean = name | downcase | remove: ' ' | remove: '-' | remove: '_' | remove: '/' | remove: '.' | remove: ',' | remove: '(' | remove: ')' | remove: '+' | remove: '&'
   if settings.multi_swatch_image != blank
@@ -43,6 +54,12 @@
         break
       endif
     endfor
+    if out == ''
+      assign akey = '|' | append: key | append: '='
+      if aliases contains akey
+        assign out = aliases | split: akey | last | split: '|' | first
+      endif
+    endif
     if out contains ','
       assign cols = out | split: ','
       if cols.size == 2

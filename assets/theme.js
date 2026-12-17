@@ -571,13 +571,20 @@
   /* swatch CSS background for a colour value (round 7): per-product swatches from product-json (Shopify colour/image) win,
      then the theme map "NAME:#hex" or "NAME:#hex,#hex[,#hex]" (split circle), then the name itself as a CSS colour */
   const swatchMap = {};
+  /* names from snippets/swatch-aliases.liquid: Arabic name -> English name, NAME -> colour (17 Dec 2026) */
+  const swatchAlias = {};
+  String(OD.swatchAlias || '').split('|').forEach((x) => { const i = x.indexOf('='); if (i > 0) swatchAlias[x.slice(0, i).trim()] = x.slice(i + 1).trim(); });
   String(OD.swatchMap || '').split(/\r?\n/).forEach((line) => { const i = line.indexOf(':'); if (i > 0) swatchMap[line.slice(0, i).trim().toUpperCase()] = line.slice(i + 1).trim(); });
   /* round 9: "Multicolour" values (Multicolor / Multi-colour ...) use the theme setting image (OD.multiSwatchImage) */
   OD.isMultiColour = (value) => /^multicolou?r$/.test(String(value || '').toLowerCase().replace(/[^a-z\u0600-\u06ff]/g, ''));
   OD.swatchColor = (value, swatches) => {
+    const own = swatches && swatches[value]; // the colour's own swatch, by the name shown in this language
+    const en = swatchAlias[String(value || '').trim()];
+    if (en && en.indexOf('#') < 0) value = en;
     if (OD.multiSwatchImage && OD.isMultiColour(value)) return 'url(' + OD.multiSwatchImage + ') center / cover no-repeat';
-    if (swatches && swatches[value]) return swatches[value];
-    let out = swatchMap[String(value || '').trim().toUpperCase()] || '';
+    if (own) return own;
+    const key = String(value || '').trim().toUpperCase();
+    let out = swatchMap[key] || (String(swatchAlias[key] || '').indexOf('#') === 0 ? swatchAlias[key] : '');
     if (out.indexOf(',') > -1) {
       const c = out.split(',').map((x) => x.trim()).filter(Boolean);
       out = c.length === 2 ? 'linear-gradient(135deg, ' + c[0] + ' 50%, ' + c[1] + ' 50%)' : 'linear-gradient(135deg, ' + c[0] + ' 33.4%, ' + c[1] + ' 33.4%, ' + c[1] + ' 66.7%, ' + c[2] + ' 66.7%)';
