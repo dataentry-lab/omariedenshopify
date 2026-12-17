@@ -637,5 +637,6 @@ html.od-cur-wait :has(> ._sar_1ef42_1) { opacity: 0; }
 .od-shead__sub { margin: 4px 0 0; font-size: 14px; line-height: 1.4; font-weight: 400; color: #551c25; }
 [dir="rtl"] .od-shead__sub { font-family: Arabic-Regular; }
 /* service strip: the riyal amount runs on inside the sentence (17 Dec 2026) */
+._des_w43v1_35 p:has(.od-sarnum) { display: block !important; }
 ._des_w43v1_35 .od-sarnum { white-space: nowrap; }
 ._des_w43v1_35 .od-sarnum > ._sar_1ef42_1 { display: inline-block; vertical-align: -1px; margin-inline-end: 4px; }
