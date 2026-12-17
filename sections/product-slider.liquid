@@ -5,13 +5,27 @@
   if section.settings.collection == blank
     assign products = collections.all.products
   endif
+  comment
+    17 Dec 2026: weekly picks, see sections/just-arrived.liquid. 24 sale products on custom.weekly_products of the collection.
+  endcomment
+  assign weekly = section.settings.weekly
+  if weekly and coll.metafields.custom.weekly_products.value.count > 0
+    assign products = coll.metafields.custom.weekly_products.value
+  endif
+  assign count = products.count | default: products.size
+  assign title = section.settings.title
+  assign subtitle = section.settings.subtitle
+  if request.locale.iso_code contains 'ar'
+    assign title = section.settings.title_ar | default: title
+    assign subtitle = section.settings.subtitle_ar | default: subtitle
+  endif
   assign url = section.settings.button_url
   if url == blank
     assign url = coll.url | default: routes.all_products_collection_url
   endif
 -%}
-{%- if products.size > 0 -%}
-  {%- render 'product-cards-carousel', title: section.settings.title, button_label: section.settings.button_label, button_url: url, products: products, limit: limit, badge: section.settings.badge, variant: section.settings.variant -%}
+{%- if count > 0 -%}
+  {%- render 'product-cards-carousel', title: title, subtitle: subtitle, in_stock_only: weekly, sale_only: weekly, button_label: section.settings.button_label, button_url: url, products: products, limit: limit, badge: section.settings.badge, variant: section.settings.variant -%}
 {%- endif -%}
 
 {% schema %}
@@ -19,7 +33,11 @@
   "name": "Product slider",
   "settings": [
     { "type": "text", "id": "title", "label": "Title", "default": "New in trend" },
+    { "type": "text", "id": "title_ar", "label": "Title, Arabic" },
+    { "type": "text", "id": "subtitle", "label": "Line under the title" },
+    { "type": "text", "id": "subtitle_ar", "label": "Line under the title, Arabic" },
     { "type": "collection", "id": "collection", "label": "Collection" },
+    { "type": "checkbox", "id": "weekly", "label": "New sale picks every Thursday", "info": "Use with the Sale collection: 24 sale products, chosen by itself every Thursday, in a new order every day. Sold-out products never show.", "default": false },
     { "type": "range", "id": "limit", "label": "Number of products", "min": 4, "max": 40, "step": 1, "default": 12 },
     { "type": "text", "id": "button_label", "label": "Button label", "default": "Shop all" },
     { "type": "url", "id": "button_url", "label": "Button link (defaults to the collection)" },

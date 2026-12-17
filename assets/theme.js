@@ -234,14 +234,14 @@
         opts = { slidesPerView: 1, loop: slides > 1, autoplay: slides > 1 ? { delay: parseInt(el.getAttribute('data-autoplay') || '5500', 10), disableOnInteraction: false } : false, pagination: { el: $('.swiper-pagination', el), clickable: true } };
         if (el.getAttribute("data-effect") === "fade") { opts.effect = "fade"; opts.fadeEffect = { crossFade: true }; opts.speed = parseInt(el.getAttribute("data-speed") || "1400", 10); }
       } else if (kind === 'cards') {
-        // mobile (round 6): ~2.3 cards so the third peeks in, olive dots under the row (od-carousel CSS)
+        // mobile (round 6): ~2.3 cards so the third peeks in, thin line under the row (od-carousel CSS)
         opts = { slidesPerView: 5, breakpoints: { 0: { slidesPerView: 2.3, spaceBetween: 10 }, 480: { slidesPerView: 2.3, spaceBetween: 12 }, 768: { slidesPerView: 4 }, 1024: { slidesPerView: 4 }, 1280: { slidesPerView: 5 } },
-          navigation: { nextEl: nav('.swiper-button-next'), prevEl: nav('.swiper-button-prev') }, pagination: { el: nav('.swiper-pagination'), clickable: true }, watchOverflow: true };
+          navigation: { nextEl: nav('.swiper-button-next'), prevEl: nav('.swiper-button-prev') }, watchOverflow: true };
       } else if (kind === 'reels') {
-        // Omarieden Reels tiles (round 8): 6 per row on desktop (setting 4-7), 2.3 on mobile with olive dots, arrows like the product sliders
+        // Omarieden Reels tiles (round 8): 6 per row on desktop (setting 4-7), 2.3 on mobile with the thin line, arrows like the product sliders
         const per = parseInt(el.getAttribute('data-per-row') || '6', 10);
         opts = { slidesPerView: per, spaceBetween: 12, breakpoints: { 0: { slidesPerView: 2.3, spaceBetween: 10 }, 768: { slidesPerView: Math.min(per, 4), spaceBetween: 12 }, 1024: { slidesPerView: per, spaceBetween: 12 } },
-          navigation: { nextEl: nav('.swiper-button-next'), prevEl: nav('.swiper-button-prev') }, pagination: { el: nav('.swiper-pagination'), clickable: true }, watchOverflow: true };
+          navigation: { nextEl: nav('.swiper-button-next'), prevEl: nav('.swiper-button-prev') }, watchOverflow: true };
       } else if (kind === 'product') {
         opts = { slidesPerView: 1, navigation: { nextEl: $('.swiper-button-next', el), prevEl: $('.swiper-button-prev', el) }, pagination: { el: $('.swiper-pagination', el), clickable: true }, watchOverflow: true };
       } else if (kind === 'space') {
@@ -256,6 +256,20 @@
           navigation: { nextEl: el.parentElement.querySelector('.trending-swiper-button-next-custom'), prevEl: el.parentElement.querySelector('.trending-swiper-button-prev-custom') }, watchOverflow: true };
       }
       const sw = new Swiper(el, Object.assign({}, common, opts));
+      // phones: a thin line under the row shows where you are (17 Dec 2026, replaces the dots; hidden from 768px by CSS)
+      if (kind === 'cards' || kind === 'reels') {
+        const line = nav('.swiper-pagination');
+        if (line) {
+          line.classList.add('od-line'); line.setAttribute('aria-hidden', 'true'); line.innerHTML = '<i></i>';
+          const draw = () => {
+            const n = sw.slides.length || 1, per = Number(sw.params.slidesPerView) || 1, w = Math.max(0.12, Math.min(1, per / n));
+            line.classList.toggle('is-locked', per >= n);
+            line.firstChild.style.width = (w * 100) + '%';
+            line.firstChild.style.insetInlineStart = (Math.max(0, Math.min(1, sw.progress || 0)) * (1 - w) * 100) + '%';
+          };
+          sw.on('progress', draw); sw.on('resize', draw); sw.on('breakpoint', draw); draw();
+        }
+      }
       if (!rtl) { /* swiper adds swiper-rtl automatically from dir */ }
       el.classList.add('swiper-backface-hidden');
       return sw;

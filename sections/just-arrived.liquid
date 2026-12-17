@@ -13,7 +13,16 @@
   assign st = section.settings
   assign limit = st.limit | default: 12
   assign products = blank
-  if st.source == 'products' and st.products != blank
+  comment
+    17 Dec 2026: weekly picks. The Cloudflare program omarieden-sold-out writes 12 products every Thursday 00:00 Riyadh
+    to the collection metafield custom.weekly_products (newest products by created date, max 2 per brand, new order
+    every day). One card per product, in its first colour in stock; sold-out products and colours are never shown.
+  endcomment
+  assign weekly = st.weekly
+  assign weekly_coll = st.collection | default: 'omarieden-just-arrived'
+  if weekly and collections[weekly_coll].metafields.custom.weekly_products.value.count > 0
+    assign products = collections[weekly_coll].metafields.custom.weekly_products.value
+  elsif st.source == 'products' and st.products != blank
     assign products = st.products
   elsif st.collection != blank
     assign products = collections[st.collection].products
@@ -52,6 +61,7 @@
           assign cname_d = settings.color_option_name | default: 'Color' | downcase | strip
         -%}
         {%- for product in products limit: limit -%}
+          {%- if weekly and product.available != true -%}{%- continue -%}{%- endif -%}
           {%- liquid
             assign colour_opt = nil
             assign colour_idx0 = -1
@@ -136,6 +146,9 @@
                 endif
               endif
             endif
+            if weekly and available == false
+              continue
+            endif
           -%}
           <div class="od-live__card od-card{% if rtl %} od-card--rtl{% endif %}{% unless available %} is-sold-out{% endunless %}" data-od-card data-product-card data-handle="{{ product.handle }}" data-product-id="{{ product.id }}"{% if colour %} data-color-index="{{ colour_idx0 | plus: 1 }}" data-color-value="{{ colour | escape }}" data-card-colour="{{ colour | escape }}"{% endif %}>
             <div class="od-card__media od-live__media">
@@ -168,6 +181,7 @@
             </div>
             {%- render 'product-json', product: product, colour: colour, colour_variant: colour_variant, media_map: media_map -%}
           </div>
+          {%- if weekly -%}{%- break -%}{%- endif -%}
           {%- endfor -%}
         {%- endfor -%}
       </div>
@@ -190,6 +204,7 @@
     { "type": "text", "id": "count_text", "label": "New this week text", "info": "[count] is replaced by the number of products published in the last 7 days", "default": "[count] new pieces this week" },
     { "type": "text", "id": "tagline", "label": "Tagline", "default": "The latest arrivals, as they land in store" },
     { "type": "header", "content": "Products" },
+    { "type": "checkbox", "id": "weekly", "label": "New picks every Thursday", "info": "12 of the newest products, chosen by itself every Thursday, in a new order every day. Sold-out products never show. Off = the source below.", "default": false },
     { "type": "select", "id": "source", "label": "Source", "default": "collection", "options": [ { "value": "collection", "label": "Collection (newest first)" }, { "value": "products", "label": "Hand-picked products" } ] },
     { "type": "collection", "id": "collection", "label": "Collection", "info": "Leave empty for all products. Sort the collection by newest first in Shopify." },
     { "type": "product_list", "id": "products", "label": "Hand-picked products", "limit": 24 },

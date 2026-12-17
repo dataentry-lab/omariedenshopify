@@ -16,6 +16,8 @@
     per_colour      - boolean: split into one card per colour (only when the theme setting is on and the product has 2+ colours)
     active_colours  - string "|Red|Blue|" (lowercase) of the active colour filter values: only those colour cards are rendered
     wrap_class      - optional class: every card is wrapped in <div class="wrap_class"> (e.g. "swiper-slide")
+    in_stock_only   - boolean (home weekly picks, 17 Dec 2026): one card per product, its first colour in stock; sold out = no card
+    sale_only       - boolean: no card when the price has no before price
     badge           - legacy, ignored (badges come from the product now)
     late_colours    - boolean (listing pages): a sold-out colour card of a product that still has another colour in stock
                       gets the class od-card--late; it is hidden in its place and od-listing.js shows it at the end of the
@@ -239,6 +241,12 @@
   if compare > price
     assign on_sale = true
   endif
+  if in_stock_only and sold_out
+    continue
+  endif
+  if sale_only and on_sale == false
+    continue
+  endif
   if colour == nil and color_opt
     assign card_colour_value = color_opt.values.first
   else
@@ -392,4 +400,5 @@
   {%- render 'product-json', product: product, color_name: color_name, short_desc: short_desc, material: material, colour: colour, colour_variant: colour_variant, media_map: media_map, hidden: hid -%}
 </div>
 {%- if wrap_class != blank -%}</div>{%- endif -%}
+{%- if in_stock_only -%}{%- break -%}{%- endif -%}
 {%- endfor -%}

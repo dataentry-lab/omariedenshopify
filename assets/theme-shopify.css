@@ -344,13 +344,10 @@ button._login_with_social_button_111bg_296 { width: 100%; font-family: inherit; 
 .od-carousel .swiper-button-prev:hover, .od-carousel .swiper-button-next:hover { background-color: #595b33; border-color: #595b33; color: #fff; }
 .od-live .od-carousel .swiper-button-prev, .od-live .od-carousel .swiper-button-next { color: #551c25; }
 .od-carousel .swiper-pagination { position: absolute; }
-/* mobile dots (round 6): static under the row, olive */
-@media (max-width: 767px) {
-  .od-carousel .swiper-pagination.swiper-pagination-bullets { position: static !important; display: flex; justify-content: center; align-items: center; margin: 14px auto 0; height: 10px; width: auto !important; left: auto !important; bottom: auto !important; top: auto !important; transform: none !important; }
-  .od-carousel .swiper-pagination-bullet { width: 6px; height: 6px; margin: 0 3px !important; background: #595b33; opacity: .3; position: static; transform: none; transition: opacity .2s; }
-  .od-carousel .swiper-pagination-bullet-active { opacity: 1; background: #595b33; }
-  .od-carousel .swiper-pagination-lock { display: none; }
-}
+/* phones: one thin line under the row instead of dots (17 Dec 2026), moved by OD line code in theme.js */
+.od-carousel .swiper-pagination.od-line { position: relative !important; display: block; width: auto !important; height: 2px; margin: 16px 0 0; inset: auto !important; transform: none !important; background: #e5d9c7; opacity: 1; overflow: hidden; pointer-events: none; }
+.od-carousel .swiper-pagination.od-line i { position: absolute; top: 0; bottom: 0; inset-inline-start: 0; background: #551c25; }
+.od-carousel .swiper-pagination.od-line.is-locked { display: none; }
 @media (min-width: 768px) { .od-carousel .swiper-pagination { display: none; } }
 ._categoryCarousel_14c5y_30.od-home-section .od-carousel .swiper-button-prev,
 ._categoryCarousel_14c5y_30.od-home-section .od-carousel .swiper-button-next { top: 50%; }
@@ -634,3 +631,11 @@ html.od-cur-wait :has(> ._sar_1ef42_1) { opacity: 0; }
   .template-policy .shopify-policy__body p, .template-policy .shopify-policy__body li { font-size: 15px; }
   .template-policy .shopify-policy__body table { display: block; overflow-x: auto; }
 }
+
+/* line under a row title (17 Dec 2026) */
+.od-shead { min-width: 0; }
+.od-shead__sub { margin: 4px 0 0; font-size: 14px; line-height: 1.4; font-weight: 400; color: #551c25; }
+[dir="rtl"] .od-shead__sub { font-family: Arabic-Regular; }
+/* service strip: the riyal amount runs on inside the sentence (17 Dec 2026) */
+._des_w43v1_35 p:has(> ._sar_1ef42_1) { display: block; }
+._des_w43v1_35 p > ._sar_1ef42_1 { display: inline-block; vertical-align: -1px; }

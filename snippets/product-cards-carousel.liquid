@@ -1,6 +1,7 @@
 {%- comment -%}
   Product card carousel (home "New in trend", PDP "You might also like").
-  Params: title, button_label, button_url, products (array), limit, badge, variant ('trend' | 'editors'), show_wishlist
+  Params: title, button_label, button_url, products (array), limit, badge, variant ('trend' | 'editors'), show_wishlist,
+  subtitle, in_stock_only (one card per product, first colour in stock), sale_only (only cards with a before price)
 {%- endcomment -%}
 {%- liquid
   assign rtl = false
@@ -20,12 +21,12 @@
 -%}
 <div class="_container_1kxnl_30 {{ wrap_class }} od-home-section">
   <div class="_container_1kxnl_30 {{ head_class }} od-home-section__inner">
-    {%- render 'section-header', title: title, button_label: button_label, button_url: button_url -%}
+    {%- render 'section-header', title: title, subtitle: subtitle, button_label: button_label, button_url: button_url -%}
     <div class="od-carousel">
       <div class="swiper sliderBorder category_carousel {{ swiper_class }} {% if rtl %}custom_rtl{% endif %}" dir="{% if rtl %}rtl{% else %}ltr{% endif %}" data-swiper="cards">
         <div class="swiper-wrapper">
           {%- for product in products limit: limit -%}
-            {% render 'product-card', product: product, show_wishlist: show_wishlist, per_colour: true, wrap_class: 'swiper-slide' %}
+            {% render 'product-card', product: product, show_wishlist: show_wishlist, per_colour: true, in_stock_only: in_stock_only, sale_only: sale_only, wrap_class: 'swiper-slide' %}
           {%- endfor -%}
         </div>
         <div class="swiper-pagination"></div>
