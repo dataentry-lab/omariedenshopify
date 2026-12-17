@@ -24,6 +24,11 @@
     return values.find((c) => { const cl = String(c).trim().toLowerCase(); return cl && (a === cl || (a.indexOf(cl) === 0 && /^[\s\-|:,]/.test(a.slice(cl.length)))); }) || null;
   };
 
+  /* 8 Dec 2026: colours switched off for the website. data.hidden / p.hidden = lowercase colour values.
+     Must stay above state(): init() runs at once on a loaded page (17 Dec 2026). */
+  const hcKey = (v) => String(v == null ? '' : v).toLowerCase().trim().replace(/\|/g, '');
+  const hcVisible = (values, hidden) => { if (!hidden || !hidden.length) return values; const out = values.filter((v) => hidden.indexOf(hcKey(v)) < 0); return out.length ? out : values; };
+  OD.hcVisible = hcVisible;
   /* ---------- per-card state ---------- */
   function state(card) {
     if (card._od) return card._od;
@@ -529,10 +534,6 @@
   }
   /* prices: cents (products/{handle}.js) or "120.00" strings (predictive search) -> cents */
   const cents = (x) => (x == null || x === '' ? null : (typeof x === 'number' ? x : Math.round(parseFloat(String(x).replace(/[^\d.]/g, '')) * 100) || 0));
-  /* 8 Dec 2026: colours switched off for the website. data.hidden / p.hidden = lowercase colour values. */
-  const hcKey = (v) => String(v == null ? '' : v).toLowerCase().trim().replace(/\|/g, '');
-  const hcVisible = (values, hidden) => { if (!hidden || !hidden.length) return values; const out = values.filter((v) => hidden.indexOf(hcKey(v)) < 0); return out.length ? out : values; };
-  OD.hcVisible = hcVisible;
   function jsonFromProduct(p, colour, colourVariant) {
     if (!p || !Array.isArray(p.variants)) return '';
     const opts = normOptions(p);
