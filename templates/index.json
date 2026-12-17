@@ -28,7 +28,7 @@
           "type": "slide",
           "settings": {
             "image": "shopify://shop_images/end-of-year-sale-home-desktop-centred.png",
-              "art_button": "under",
+            "art_button": "under",
             "mobile_image": "shopify://shop_images/end-of-year-sale-home-mobile.png",
             "top_subtitle": "",
             "title": "",
@@ -212,7 +212,8 @@
         "bg": "#fcf8f2",
         "text_color": "#551c25",
         "accent": "#595b33",
-        "card_bg": "#f1eeea"
+        "card_bg": "#f1eeea",
+        "weekly": true
       }
     },
     "od_reels_6MqhqU": {
@@ -351,12 +352,16 @@
     "new_in_trend": {
       "type": "product-slider",
       "settings": {
-        "title": "New in trend",
-        "collection": "",
-        "limit": 30,
+        "title": "This Week in Sale",
+        "collection": "white-friday",
+        "limit": 24,
         "button_label": "Shop all",
         "button_url": "",
-        "variant": "trend"
+        "variant": "trend",
+        "title_ar": "تخفيضات هذا الأسبوع",
+        "subtitle": "Fresh picks every Thursday",
+        "subtitle_ar": "اختيارات جديدة كل خميس",
+        "weekly": true
       }
     },
     "banner": {
