@@ -359,8 +359,8 @@
         "button_url": "",
         "variant": "trend",
         "title_ar": "تخفيضات هذا الأسبوع",
-        "subtitle": "Fresh picks every Thursday",
-        "subtitle_ar": "اختيارات جديدة كل خميس",
+        "subtitle": "Fresh picks every week",
+        "subtitle_ar": "اختيارات جديدة كل أسبوع",
         "weekly": true
       }
     },
