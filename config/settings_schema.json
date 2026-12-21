@@ -700,6 +700,13 @@
         "id": "order_barcode_line",
         "label": "Add the barcode to order lines",
         "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "ad_source_tracking",
+        "label": "Save ad source on orders",
+        "info": "Remembers ad tags (utm, fbclid, gclid ...) in the shopper's browser for 30 days and writes them on the order as hidden details _ad_first, _ad_last, _ad_click.",
+        "default": true
       }
     ]
   },

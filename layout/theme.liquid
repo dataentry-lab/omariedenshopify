@@ -231,6 +231,7 @@
     {%- if settings.notify_mode != 'off' and settings.notify_endpoint != blank -%}<script src="{{ 'od-notify.js' | asset_url }}" defer></script>{%- endif %}
     {%- unless settings.size_guide_enabled == false %}<script src="{{ 'od-size.js' | asset_url }}" defer></script>{%- endunless %}
     <script src="{{ 'theme.js' | asset_url }}" defer></script>
+    {%- unless settings.ad_source_tracking == false %}<script src="{{ 'od-attribution.js' | asset_url }}" defer></script>{%- endunless %}
     {%- unless settings.cur_enabled == false %}<script src="{{ 'od-currency.js' | asset_url }}" defer></script>{%- endunless %}
     <script src="{{ 'od-card.js' | asset_url }}" defer></script>
     {%- unless settings.analytics_events == false -%}<script src="{{ 'od-analytics.js' | asset_url }}" defer></script>{%- endunless -%}
