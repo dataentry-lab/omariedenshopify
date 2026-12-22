@@ -544,7 +544,7 @@
     const media = normMedia(p, opts, ci);
     const data = {
       id: p.id, handle: p.handle, title: p.title, url: p.url || ((OD.rootUrl || '/') + 'products/' + p.handle), vendor: p.vendor || '', price: cents(p.price), compare_at_price: cents(p.compare_at_price),
-      options: opts, color: colorName, colour: colour || null, colour_variant: colourVariant || null, hidden: p.hidden || [],
+      options: opts, color: colorName, colour: colour || null, colour_variant: colourVariant || null, hidden: p.hidden || [], single,
       images: (p.images && p.images.length ? p.images : media.map((m) => m.src)).slice(0, 6).map((src) => ({ src: typeof src === 'string' ? src : (src.src || ''), alt: p.title })),
       media,
       variants: p.variants.map((v) => ({ id: v.id, title: v.title, option1: variantOpt(v, 0), option2: variantOpt(v, 1), option3: variantOpt(v, 2), available: !!v.available, price: cents(v.price), compare_at_price: cents(v.compare_at_price), image: v.featured_image ? (v.featured_image.src || v.featured_image) : null, media_id: v.featured_media ? v.featured_media.id : (v.featured_image && v.featured_image.id ? v.featured_image.id : null), qty: 0, tracked: false, barcode: v.barcode || '' })),
