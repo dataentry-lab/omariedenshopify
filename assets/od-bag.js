@@ -166,7 +166,7 @@
   }
 
   /* ---------- watch every bag request of the page ---------- */
-  function push() { clearTimeout(timer); timer = setTimeout(() => { if (Date.now() - failAt > 15000) sync({}); }, 150); }
+  function push() { clearTimeout(timer); timer = setTimeout(() => { timer = 0; if (Date.now() - failAt > 15000) sync({}); }, 150); }
   function seen(cart) {
     cart.__seq = writes; last = cart;
     const rec = B.rec(), L = B.map(lines(cart));
@@ -226,7 +226,10 @@
   });
   document.addEventListener('DOMContentLoaded', preview, { once: true });
   const back = () => { if (document.visibilityState === 'visible' && !off && Date.now() - asked > 3000 && Date.now() - failAt > 15000) sync({ get: true, fresh: true }); };
-  document.addEventListener('visibilitychange', back);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') back();
+    else if (timer) { clearTimeout(timer); timer = 0; sync({}); } // phone put away right after a change: send it now
+  });
   window.addEventListener('pageshow', (e) => { if (e.persisted) back(); });
   B.sync = sync;
 })();
