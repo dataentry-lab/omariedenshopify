@@ -205,6 +205,8 @@
     </div>
   </div>
 </div>
+{%- unless ship_bottom and lim_on -%}{%- assign lim_block = '' -%}{%- endunless -%}
+{%- render 'bag-sync-cart', lim_block: lim_block, color_name: color_name, size_name: size_name -%}
 
 {% schema %}
 { "name": "Cart page", "settings": [] }

@@ -82,6 +82,13 @@
         "default": true
       },
       {
+        "type": "checkbox",
+        "id": "bag_account_sync",
+        "label": "Same bag on every device",
+        "info": "Signed-in customers find the same bag on every phone and computer. Off = every device keeps its own bag, as before 22 Dec 2026.",
+        "default": true
+      },
+      {
         "type": "image_picker",
         "id": "multi_swatch_image",
         "label": "Multicolour swatch image",

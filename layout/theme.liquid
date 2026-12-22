@@ -189,6 +189,7 @@
     {%- assign rx_portal = false -%}{%- if request.page_type == 'page' and template.suffix == 'returns-portal' -%}{%- assign rx_portal = true -%}{%- endif -%}
     <div id="root">
       {%- unless rx_portal -%}{%- sections 'header-group' -%}{%- endunless -%}
+      {%- render 'bag-sync' -%}
       <main id="MainContent">
         {%- comment -%} no breadcrumbs on the home page or on pages with the transparent header (about, contact, faqs), client 7 Sep {%- endcomment -%}
         {%- unless request.page_type == 'index' or request.page_type == 'password' or request.page_type == '404' or dark_header or rx_portal -%}
@@ -230,6 +231,7 @@
     <script src="{{ 'swiper-bundle.min.js' | asset_url }}" defer></script>
     {%- if settings.notify_mode != 'off' and settings.notify_endpoint != blank -%}<script src="{{ 'od-notify.js' | asset_url }}" defer></script>{%- endif %}
     {%- unless settings.size_guide_enabled == false %}<script src="{{ 'od-size.js' | asset_url }}" defer></script>{%- endunless %}
+    {%- if customer and settings.bag_account_sync != false %}<script src="{{ 'od-bag.js' | asset_url }}" defer></script>{%- endif %}
     <script src="{{ 'theme.js' | asset_url }}" defer></script>
     {%- unless settings.ad_source_tracking == false %}<script src="{{ 'od-attribution.js' | asset_url }}" defer></script>{%- endunless %}
     {%- unless settings.cur_enabled == false %}<script src="{{ 'od-currency.js' | asset_url }}" defer></script>{%- endunless %}

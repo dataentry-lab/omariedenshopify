@@ -1,0 +1,74 @@
+{%- comment -%}
+  Bag page (sections/main-cart.liquid) with the bag saved on the account, for the moment before the real cart of this browser is
+  in line (22 Dec 2026, see snippets/bag-sync.liquid). The cards wait in a template and are only put on the page when
+  OD.bag decided to show the saved bag; od-bag.js then redraws the page from the real cart. No buttons work in between.
+{%- endcomment -%}
+{%- if customer and settings.bag_account_sync != false and customer.metafields.custom.bag_items.value -%}
+<template data-bag-page>
+  <div class="_bag__cards_179js_134" data-bag-cards style="pointer-events: none;">
+    {{ lim_block }}
+    {%- for v in customer.metafields.custom.bag_items.value -%}
+      {%- assign im = v.image | default: v.product.featured_image -%}
+      <div class="_checkoutCard_1jlsq_60" data-bag-i="{{ v.id }}">
+        <a class="_globalImg_1tf1q_38 _checkoutCard__pImg_1jlsq_76" href="{{ v.url }}" style="display:block"><img fetchpriority="auto" alt="{{ v.product.title | escape }}" src="{% if im %}{{ im | image_url: width: 300 }}{% else %}{{ 'images_fallback.svg' | asset_url }}{% endif %}"{% if im %} width="{{ im.width }}" height="{{ im.height }}"{% endif %}></a>
+        <div class="_checkoutCard__right_1jlsq_80">
+          <div class="_checkoutCard__right__details_1jlsq_91">
+            <div class="_checkoutCard__right__details__info_1jlsq_118">
+              <div class="_checkoutCard__right__details__info__text_1jlsq_129">
+                <p>{{ v.product.vendor }}</p>
+                <p><a href="{{ v.url }}" style="text-decoration:none;color:inherit;">{{ v.product.title }}</a></p>
+              </div>
+              <div class="_incDec_58mpv_55" dir="ltr">
+                <div class="_globalImg_1tf1q_38 _incDec__icon_58mpv_99"><img fetchpriority="auto" alt="minus" src="{{ 'icons_light_minus.svg' | asset_url }}"></div>
+                <div class="_incDec__q_58mpv_80" data-bag-q>1</div>
+                <div class="_globalImg_1tf1q_38 _incDec__icon_58mpv_99"><img fetchpriority="auto" alt="plus" src="{{ 'icons_light_plus.svg' | asset_url }}"></div>
+              </div>
+              <div class="_checkoutCard__right__details__info__textConfig_1jlsq_163">
+                {%- unless v.product.has_only_default_variant -%}
+                  {%- for option in v.product.options_with_values -%}
+                    {%- assign ix = forloop.index0 -%}
+                    <p><span>{% if option.name == size_name %}{{ 'products.product.size' | t }}{% elsif option.name == color_name %}{{ 'products.product.color' | t }}{% else %}{{ option.name }}{% endif %}:</span><span>{{ v.options[ix] }}</span></p>
+                  {%- endfor -%}
+                {%- endunless -%}
+              </div>
+            </div>
+            <div><p class="_checkoutCard__right__details__price_1jlsq_98 null">{% render 'sar' %}<span data-bag-price>{{ v.price | money_without_currency }}</span></p></div>
+          </div>
+          <div class="_checkoutCard__right__icons_1jlsq_182">
+            <div class="undefined _border_9vfph_30 _iconWithText_9vfph_36" style="padding: 0px 8px 0px 4px;"><div class="_globalImg_1tf1q_38 _iconWithText__icon_9vfph_45"><img fetchpriority="auto" alt="" src="{{ 'icons_light_wishlist.svg' | asset_url }}"></div><p>{{ 'cart.general.move_to_wishlist' | t }}</p></div>
+            <div class="undefined _border_9vfph_30 _iconWithText_9vfph_36" style="gap: 0px; padding: 2px;"><div class="_globalImg_1tf1q_38 _iconWithText__icon_9vfph_45"><img fetchpriority="auto" alt="" src="{{ 'icons_light_trash.svg' | asset_url }}"></div><p></p></div>
+          </div>
+        </div>
+      </div>
+    {%- endfor -%}
+  </div>
+</template>
+<script>
+(function () {
+  var B = window.OD && OD.bag, page = document.querySelector('[data-cart-page]'), t = document.querySelector('template[data-bag-page]');
+  if (!B || !B.show || !page || !t) return;
+  var box = page.querySelector('._bag__cards_179js_134') || page.querySelector('._shoppingBagContainer_179js_169'), sum = page.querySelector('._summary_1vg2n_70'), total = 0, left = 0;
+  var fmt = function (c) { var p = (c / 100).toFixed(2).split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); return p.join('.'); };
+  if (!box) return;
+  if (B.none(B.show)) { box.style.visibility = 'hidden'; if (sum) sum.style.setProperty('display', 'none', 'important'); }
+  else {
+    var f = t.content.cloneNode(true);
+    f.querySelectorAll('[data-bag-i]').forEach(function (el) {
+      var i = el.getAttribute('data-bag-i'), q = 0, x = B.avail[i];
+      [i, i + '|po'].forEach(function (s) { if (B.show[s]) q += B.show[s].q; });
+      if (!q || !x) { el.remove(); return; }
+      left++; total += q * x.pr;
+      el.querySelector('[data-bag-q]').textContent = q; el.querySelector('[data-bag-price]').textContent = fmt(q * x.pr);
+    });
+    if (!left) return;
+    box.replaceWith(f);
+    if (sum) {
+      sum.style.removeProperty('display');
+      var n = sum.querySelector('[data-cur-total]'); if (n && n.lastChild) n.lastChild.nodeValue = fmt(total);
+      var sh = sum.querySelector('._bag__shippingBar_179js_78'); if (sh) sh.style.visibility = 'hidden';
+    }
+  }
+  var h = page.querySelector('._bag__title_179js_62 span'); if (h) h.textContent = '(' + B.count + ')';
+})();
+</script>
+{%- endif -%}

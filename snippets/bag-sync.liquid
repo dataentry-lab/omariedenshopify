@@ -1,0 +1,143 @@
+{%- comment -%}
+  Same bag on every device for signed-in customers (22 Dec 2026). Rendered in layout/theme.liquid right after the header,
+  so the bag number is right in the first paint. Prints the bag saved on the account (customer metafields custom.bag_sync and
+  custom.bag_items, written by the Cloudflare program omarieden-returns, /apps/returns/bag), this browser's cart and the newest
+  order, then a small script picks which of them to show. assets/od-bag.js brings the real cart in line in the background.
+  Switch: Theme settings > Wishlist > "Same bag on every device". Guests get nothing from this file.
+  The pieces (photo, price ...) are printed only when the saved bag differs from the cart, which is rare.
+{%- endcomment -%}
+{%- if customer and settings.bag_account_sync != false -%}
+{%- liquid
+  assign bs = customer.metafields.custom.bag_sync.value
+  assign lo = customer.last_order
+  assign same = true
+  assign n = 0
+  for item in cart.items
+    if item.properties['_gwp'] == blank
+      assign n = n | plus: 1
+      assign one = '|' | append: item.variant_id | append: ':' | append: item.quantity | append: '|'
+      unless bs.s contains one
+        assign same = false
+      endunless
+    endif
+  endfor
+  if n != bs.n or lo.id != bs.o
+    assign same = false
+  endif
+-%}
+<script>
+(function () {
+  var OD = window.OD, CID = String({{ customer.id | json }});
+  var B = OD.bag = { cid: CID, saved: {{ bs | json }},
+    cart: [{% for item in cart.items %}{ i: {{ item.variant_id }}, h: {{ item.product.handle | json }}, q: {{ item.quantity }}, k: {{ item.key | json }}, p: {{ item.properties | json }}, g: {{ item.product.gift_card? | json }} }{% unless forloop.last %},{% endunless %}{% endfor %}],
+    order: {% if lo %}{ id: {{ lo.id }}, at: {{ lo.created_at | date: '%s' }}000, l: [{% unless lo.id == bs.o %}{% for li in lo.line_items %}[{{ li.variant_id | json }}, {{ li.quantity }}]{% unless forloop.last %},{% endunless %}{% endfor %}{% endunless %}] }{% else %}null{% endif %},
+    items: {% if bs and same == false %}[{% for v in customer.metafields.custom.bag_items.value %}{ i: {{ v.id }}, h: {{ v.product.handle | json }}, pid: {{ v.product.id | json }}, t: {{ v.product.title | json }}, vd: {{ v.product.vendor | json }}, u: {{ v.url | json }}, im: {% if v.image %}{{ v.image | image_url: width: 300 | json }}{% elsif v.product.featured_image %}{{ v.product.featured_image | image_url: width: 300 | json }}{% else %}''{% endif %}, pr: {{ v.price | json }}, a: {{ v.available | json }}, mx: {% if v.inventory_management == 'shopify' and v.inventory_policy == 'deny' %}{{ v.inventory_quantity | at_most: 10 | at_least: 0 }}{% else %}99{% endif %}, d: {{ v.product.has_only_default_variant | json }}, o: [{% for op in v.product.options_with_values %}{%- assign ix = forloop.index0 -%}{ name: {{ op.name | json }}, value: {{ v.options[ix] | json }} }{% unless forloop.last %},{% endunless %}{% endfor %}] }{% unless forloop.last %},{% endunless %}{% endfor %}]{% else %}[]{% endif %} };
+  function get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  B.get = get;
+  B.set = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  /* the program answered "not for this customer" (test mode or switched off): nothing runs for two hours */
+  if (get('od_bag_off_' + CID) > Date.now()) { B.off = true; return; }
+
+  /* ---- bags as maps: key = variant (+ "|po" for a pre-order line) ---- */
+  B.sig = function (i, p) { return i + (p && p['Pre-order'] ? '|po' : ''); };
+  /* gift lines, gift cards and lines with other details (event tickets) stay on their own device */
+  function own(x) { if (x.g) return false; for (var k in x.p || {}) if (k !== '_Barcode' && k !== 'Pre-order' && x.p[k]) return false; return true; }
+  B.map = function (list) {
+    var m = {};
+    (list || []).forEach(function (x) {
+      if (!own(x)) return;
+      var p = {}, s; ['_Barcode', 'Pre-order'].forEach(function (k) { if (x.p && x.p[k]) p[k] = String(x.p[k]); });
+      s = B.sig(x.i, p);
+      if (!m[s]) m[s] = { i: x.i, h: x.h, q: 0, p: p, t: x.t || 0, k: [] };
+      m[s].q += x.q; if (x.k) m[s].k.push([x.k, x.q]);
+    });
+    return m;
+  };
+  B.diff = function (a, b) { /* a minus b */
+    var d = {}, s;
+    for (s in a) { var n = a[s].q - (b[s] ? b[s].q : 0); if (n) d[s] = Object.assign({}, a[s], { q: n }); }
+    for (s in b) if (!a[s]) d[s] = Object.assign({}, b[s], { q: -b[s].q });
+    return d;
+  };
+  B.plus = function (a, d) {
+    var r = {}, s;
+    for (s in a) r[s] = Object.assign({}, a[s]);
+    for (s in d) { var q = (r[s] ? r[s].q : 0) + d[s].q; if (q > 0) r[s] = Object.assign({}, r[s] || d[s], { q: q }); else delete r[s]; }
+    return r;
+  };
+  B.most = function (a, b) { /* join: the higher quantity, never the sum */
+    var r = B.plus(a, {}), s; for (s in b) if (!r[s] || r[s].q < b[s].q) r[s] = Object.assign({}, r[s] || b[s], { q: b[s].q }); return r;
+  };
+  B.none = function (m) { for (var s in m) return false; return true; };
+  B.less = function (m, order) { /* bought pieces come off; a piece added again after the order stays */
+    var r = B.plus(m, {});
+    order.l.forEach(function (x) {
+      var left = x[1];
+      [x[0], x[0] + '|po'].forEach(function (s) {
+        if (!r[s] || left <= 0 || (r[s].t || 0) > order.at) return;
+        var n = Math.min(left, r[s].q); r[s].q -= n; left -= n; if (r[s].q <= 0) delete r[s];
+      });
+    });
+    return r;
+  };
+  B.token = function () { var m = document.cookie.match(/(?:^|; )cart=([^;]*)/); return m ? decodeURIComponent(m[1]).split('?')[0] : ''; };
+  B.rec = function () { return get('od_bag_' + CID); };
+  B.owner = function () { return get('od_bag_owner'); };
+  B.other = function (L) { /* this browser's cart belongs to another customer: only what was added since counts */
+    var o = B.owner(), r = o && o !== CID ? get('od_bag_' + o) : null;
+    if (!r) return null;
+    if (r.tok !== B.token()) return L;
+    var base = r.pend ? B.plus(r.base, r.pend.d) : r.base, d = B.diff(L, base), x = {}, s;
+    for (s in d) if (d[s].q > 0) x[s] = d[s];
+    return x;
+  };
+
+  B.back = function (rec) { /* a sold-out piece that was left out is available again (tried once an hour) */
+    if (!rec.miss || Date.now() - (rec.missAt || 0) < 36e5) return false;
+    for (var s in rec.miss) { var i = s.split('|')[0]; if (B.items.some(function (x) { return String(x.i) === i && x.a; })) return true; }
+    return false;
+  };
+
+  /* ---- what this page shows ---- */
+  var L = B.map(B.cart), foreign = B.other(L), S = B.saved && B.saved.v ? B.map(B.saved.l) : (foreign ? {} : null), rec = B.rec(), T = L, avail = {}, s;
+  var bought = !!(S && B.saved && B.order && B.order.id > (B.saved.o || 0));
+  if (S && bought) S = B.less(S, B.order);
+  B.items.forEach(function (x) { avail[x.i] = x; });
+  B.avail = avail; B.S = S; B.bought = bought;
+  B.settled = bought || !!(B.saved && rec && (B.saved.o || 0) > (rec.o || 0)); /* an order since this browser last agreed is already off the saved bag */
+  if (S && foreign) T = B.most(S, foreign);
+  else if (S && !rec) T = B.most(S, L);
+  else if (S && rec.tok !== B.token() && !B.none(rec.base) && !B.settled) T = L; /* a new cart: ordered or expired, the program is asked first */
+  else if (S && rec.tok !== B.token()) T = B.most(S, L);
+  else if (S && B.saved && (B.saved.v > rec.v || bought || B.back(rec))) {
+    var base = rec.pend && (B.saved.ops || []).indexOf(rec.pend.op) > -1 ? B.plus(rec.base, rec.pend.d) : rec.base;
+    T = B.plus(S, B.diff(L, base));
+  }
+  if (T !== L) {
+    var full = !!B.saved && B.saved.l.length <= 50;
+    for (s in T) {
+      var a = avail[T[s].i], has = L[s] ? L[s].q : 0;
+      if (T[s].q <= has) continue;
+      if (a ? !a.a : (full && B.items.length)) { if (has) T[s].q = has; else delete T[s]; }
+      else if (a && T[s].q > a.mx) { T[s].q = Math.max(has, a.mx); if (!T[s].q) delete T[s]; }
+    }
+  }
+  if (T === L || B.none(B.diff(T, L))) return;
+  var rest = B.cart.filter(function (x) { return !own(x); }), count = 0;
+  rest.forEach(function (x) { count += x.q; });
+  for (s in T) count += T[s].q;
+  B.show = T; B.count = count;
+  /* the cart is not in line yet: checkout waits until od-bag.js has done it (8 seconds at most) */
+  B.wait = new Promise(function (ok) { B.done = function () { B.done = B.wait = null; ok(); }; setTimeout(function () { if (B.done) B.done(); }, 8000); });
+  document.addEventListener('submit', function (e) {
+    var b = e.submitter;
+    if (!B.wait || !b || b.name !== 'checkout') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    B.wait.then(function () { e.target.isConnected && e.target.requestSubmit ? e.target.requestSubmit(b) : (document.querySelector('button[name="checkout"]') || b).click(); });
+  }, true);
+  OD.cartCount = count; if (OD.gwp) OD.gwp.items = count;
+  document.querySelectorAll('[data-cart-count]').forEach(function (el) { el.textContent = count; });
+  document.querySelectorAll('[data-cart-count-wrap]').forEach(function (el) { el.style.setProperty('display', count > 0 ? 'flex' : 'none', 'important'); });
+})();
+</script>
+{%- endif -%}
