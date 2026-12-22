@@ -90,9 +90,9 @@
       if (!F1 || !isCart(F1)) F1 = await readCart();
       const FL = B.map(lines(F1)), miss = B.diff(T, FL), m = {};
       Object.keys(miss).forEach((s) => { if (miss[s].q > 0) m[s] = miss[s].q; });
-      writes++; last = F1; last.__seq = writes;
+      writes++; last = F1; last.__seq = writes; last.__t = Date.now();
       B.set('od_bag_owner', B.cid);
-      B.set(KEY, { v, o: order, tok: tokenOf(F1), base: slim(B.none(late) ? FL : B.plus(FL, neg(late))), miss: B.none(m) ? null : m, missAt: B.none(m) ? 0 : Date.now(), at: Date.now() });
+      B.set(KEY, { v, o: order, tok: tokenOf(F1), base: slim(B.none(late) ? FL : B.plus(FL, neg(late))), miss: B.none(m) ? null : m, missAt: B.none(m) ? 0 : Date.now(), at: last.__t });
       return { cart: F1, changed, late: !B.none(late) };
     } finally { if (mine) { if (B.wait === mine) B.wait = null; open(); } }
   }
@@ -126,7 +126,8 @@
     runs = runs.filter((t) => Date.now() - t < 20000); if (runs.length > 12) return; runs.push(Date.now()); // never a loop
     let rec = B.rec(), seq = writes, cart = null, L;
     if (o.boot && !(rec && rec.at > (performance.timeOrigin || 0))) L = B.map(B.cart); // printed with this page, nobody changed it since
-    else { cart = last && last.__seq === writes && !o.fresh ? last : await readCart(); L = B.map(lines(cart)); }
+    else { cart = last && last.__seq === writes && !o.fresh && !(rec && rec.at > last.__t) ? last : await readCart(); // rec newer than what this tab saw: another tab changed the bag
+      L = B.map(lines(cart)); }
     if (tooBig(L)) return;
     const tok = cart ? tokenOf(cart) : B.token(), foreign = B.other(L);
     let S = null, v = 0, order = 0, base, d, mode;
@@ -136,7 +137,7 @@
     const same = rec && !foreign && rec.tok === tok;
     if (rec && rec.pend) { // sent before, answer unknown: the same id counts only once
       take(await ask({ op: rec.pend.op, mode: 'delta', items: wire(rec.pend.d) }));
-      rec.base = B.plus(rec.base, rec.pend.d); rec.pend = null; B.set(KEY, rec);
+      rec.base = B.plus(rec.base, rec.pend.d); rec.pend = null; rec.at = Date.now(); B.set(KEY, rec);
     }
     if (same) { base = rec.base; d = B.diff(L, base); mode = 'delta'; }
     else {
@@ -150,7 +151,7 @@
       if (mode === 'delta') { rec.pend = { op, d: slim(d) }; B.set(KEY, rec); }
       try { take(await ask({ op, mode, items: wire(d) }, ordered)); }
       catch (e) { if (mode === 'delta' && off) { rec.pend = null; B.set(KEY, rec); } throw e; }
-      if (mode === 'delta') { rec.base = slim(L); rec.pend = null; B.set(KEY, rec); }
+      if (mode === 'delta') { rec.base = slim(L); rec.pend = null; rec.at = Date.now(); B.set(KEY, rec); }
     } else if (foreign && !saved) take(await ask({ op: uid(), mode: 'join', items: [] })); // another customer's pieces: this customer starts empty
     else if (ordered || o.get) take(await ask(null, true));
     else if (saved && (!same || saved.v > rec.v || B.bought || B.back(rec))) { S = B.S; v = saved.v; order = Math.max(saved.o || 0, B.bought ? B.order.id : 0); }
@@ -158,7 +159,7 @@
 
     if (!v) return;                                                // the account has no bag yet
     if (same && v < rec.v) { B.set(KEY, null); if (!o.again) return round({ fresh: true, again: true }); return; } // older than what this device saw: join again, never remove
-    if (same && v === rec.v && S !== B.S) { rec.seen = Date.now(); if (!B.show) return; }
+    if (same && v === rec.v && S !== B.S) { if (!B.show) return; }
     const r = await apply(S, v, order, L, seq, cart || { items: [], item_count: -1 });
     if (r.changed || B.show) paint(r.cart);
     if (B.bought && o.boot) setTimeout(() => sync({ get: true, fresh: true }), 300); // tell the program about the order
@@ -168,7 +169,7 @@
   /* ---------- watch every bag request of the page ---------- */
   function push() { clearTimeout(timer); timer = setTimeout(() => { timer = 0; if (Date.now() - failAt > 15000) sync({}); }, 150); }
   function seen(cart) {
-    cart.__seq = writes; last = cart;
+    cart.__seq = writes; cart.__t = Date.now(); last = cart;
     const rec = B.rec(), L = B.map(lines(cart));
     if (rec && B.owner() === B.cid && rec.tok === tokenOf(cart) ? !B.none(B.diff(L, rec.pend ? B.plus(rec.base, rec.pend.d) : rec.base)) : !B.none(L)) push();
   }
