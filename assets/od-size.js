@@ -10,7 +10,9 @@
      - opens the Size guide drawer with that brand's chart, the picked row highlighted and its details in the
        "Your size" card at the top (tapping another row shows that row in the card, the product is not changed).
    Loaded BEFORE theme.js (OD.sizePaint must exist at the first paint). Strings: OD.sizeT (layout/theme.liquid).
-   Quick view reads the chart lazily from /products/<handle>?section_id=od-size-chart. */
+   Quick view: the chart travels in the card's JSON ("size_chart", snippets/product-json.liquid), so the boxes are
+   right at the first paint. Cards built in the browser (search popup, wishlist) have no chart: it is read from
+   /products/<handle>?section_id=od-size-chart and the size text stays hidden meanwhile (.is-sz-wait, 1.5 s at most). */
 (function () {
   'use strict';
   var OD = window.OD = window.OD || {};
@@ -109,12 +111,20 @@
     }
     return waiting[handle];
   }
-  OD.sizeQA = function (qa, handle) {
+  OD.sizeQA = function (qa, handle, chart) {
     if (!qa || !handle) return;
+    if (chart !== undefined && !(handle in ready)) ready[handle] = parse(chart); // null = product without a chart
+    var grid = qa.querySelector('[data-qa-sizes]');
+    function hold(on) {
+      clearTimeout(qa.__szWait);
+      if (grid) grid.classList.toggle('is-sz-wait', on);
+      if (on) qa.__szWait = setTimeout(function () { hold(false); }, 1500);
+    }
     qa.__szHandle = handle;
     var line = qa.querySelector('[data-qa-sz-line]'), open = qa.querySelector('[data-qa-sz-open]');
     function apply(ch) {
       if (qa.__szHandle !== handle) return;
+      hold(false);
       qa.__szChart = ch;
       if (open) open.hidden = !ch;
       if (!ch) { if (line) line.hidden = true; qa.__szSel = null; return; }
@@ -133,6 +143,7 @@
     qa.__szChart = null;
     if (open) open.hidden = true;
     if (line) line.hidden = true;
+    hold(true);
     lookup(handle).then(apply);
   };
 

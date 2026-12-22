@@ -397,3 +397,6 @@
 
 /* 27 Nov 2026: on phones the Extra 20% tag sits in front of the image dots (.od-card__top is its own stacking layer, z 2, and the dots come later in the markup) */
 @media (max-width: 767px) { .od-card__top { z-index: 4; } }
+
+/* quick view: size text hidden while the size chart of a browser-built card loads, so labels never swap (assets/od-size.js) */
+.od-qa__sizes.is-sz-wait .od-qa__size { color: transparent !important; }

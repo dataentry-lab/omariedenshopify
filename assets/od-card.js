@@ -241,10 +241,11 @@
       const label = sizeLabel(v);
       return '<button type="button" class="od-qa__size' + (v.available ? '' : ' is-soldout' + (nm ? ' is-notify' : '')) + (label.length > 4 ? ' is-wide' : '') + '" data-qa-size data-variant-id="' + v.id + '" aria-pressed="false"' + (v.available || nm ? '' : ' aria-disabled="true"') + ' title="' + esc(v.title) + (v.available ? '' : ' - ' + esc(Q.t('sold-out'))) + '">' + esc(label) + '</button>';
     }).join('');
+    // size guide: EU on the boxes before the first paint (assets/od-size.js); size_chart is undefined on cards built in the browser
+    OD.sizeQA && OD.sizeQA(qa, s.data.handle, s.data.size_chart);
     const first = list.find((v) => v.available);
     if (first) selectSize($('[data-qa-size][data-variant-id="' + first.id + '"]', grid));
     else paintPrice();
-    OD.sizeQA && OD.sizeQA(qa, s.data.handle); // 18 Nov 2026 size guide: EU on the boxes (assets/od-size.js)
   }
   function selectSize(btn) {
     if (!btn || (btn.classList.contains('is-soldout') && !btn.classList.contains('is-notify'))) return;
@@ -258,7 +259,7 @@
       note.textContent = (v && v.tracked && v.qty > 0 && v.qty < 5) ? Q.t('low') : '';
     }
     paintPrice();
-    OD.sizeQA && OD.sizeQA(qa, Q.s.data.handle);
+    OD.sizeQA && OD.sizeQA(qa, Q.s.data.handle, Q.s.data.size_chart);
   }
   function paintPrice() {
     const v = currentVariant();

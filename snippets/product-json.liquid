@@ -159,6 +159,7 @@
     "preorder": {{ po_json }},
     "notify": {% if nm_flag == 'on' %}true{% else %}false{% endif %},
     "coming": {% if product.metafields.custom.coming_soon.value == true or product.tags contains 'coming-soon' %}true{% else %}false{% endif %},
+    "size_chart": {% render 'size-chart-data', product: product %},
     "description": {{ short_desc | json }},
     "material": {% if material != blank %}{{ material | json }}{% else %}null{% endif %}
   }
