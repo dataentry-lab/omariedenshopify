@@ -38,6 +38,16 @@
 {%- capture lim_block -%}
           <div class="od-po-note od-po-note--bag od-lim-note{% if ship_bottom %} od-lim-note--top{% endif %}">{% render 'icon-clock' %}<span><b>{{ 'cart.limited.title' | t }}</b> {{ 'cart.limited.text' | t }}</span></div>
 {%- endcapture -%}
+{%- capture empty_block -%}
+        <div class="_shoppingBagContainer_179js_169">
+          <div class="_shoppingBagContainer__emptyCart_179js_183 _noProducts_1f8fu_34">
+            <h4>{{ 'cart.empty.title' | t }}</h4>
+            <p>{{ 'cart.empty.text' | t }}</p>
+          </div>
+          <button type="button" class="_btn_lnddl_30 _shopBtn_1f8fu_30" data-href="{{ routes.all_products_collection_url }}">{{ 'cart.empty.button' | t }}</button>
+          {%- render 'bag-in-line' -%}
+        </div>
+{%- endcapture -%}
 <div class="_container_1kxnl_30 " data-cart-page data-section-id="{{ section.id }}">
   <div class="_content_7ogbc_30">
     <div class="_bag_179js_45">
@@ -109,13 +119,7 @@
           {%- if settings.gift_wrap_enabled != false -%}{%- render 'gift-option' -%}{%- endif -%}
         </div>
       {%- else -%}
-        <div class="_shoppingBagContainer_179js_169">
-          <div class="_shoppingBagContainer__emptyCart_179js_183 _noProducts_1f8fu_34">
-            <h4>{{ 'cart.empty.title' | t }}</h4>
-            <p>{{ 'cart.empty.text' | t }}</p>
-          </div>
-          <button type="button" class="_btn_lnddl_30 _shopBtn_1f8fu_30" data-href="{{ routes.all_products_collection_url }}">{{ 'cart.empty.button' | t }}</button>
-        </div>
+        {{ empty_block }}
       {%- endif -%}
 
       {%- if trending.products.size > 0 -%}
@@ -206,6 +210,10 @@
   </div>
 </div>
 {%- unless ship_bottom and lim_on -%}{%- assign lim_block = '' -%}{%- endunless -%}
+{%- unless customer or cart.item_count == 0 or settings.bag_account_sync == false -%}
+{%- comment -%} bag of a customer who logged out (snippets/bag-out.liquid): shown as an empty bag from the first paint {%- endcomment -%}
+<template data-bag-out>{{ empty_block }}</template><script>if (window.OD && OD.bagOut) OD.bagOut.page();</script>
+{%- endunless -%}
 {%- render 'bag-sync-cart', lim_block: lim_block, color_name: color_name, size_name: size_name -%}
 
 {% schema %}

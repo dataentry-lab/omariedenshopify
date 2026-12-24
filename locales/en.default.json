@@ -234,7 +234,8 @@
     "empty": {
       "title": "Your cart is empty",
       "text": "Looks like you haven't made your collection yet.",
-      "button": "Shop Now"
+      "button": "Shop Now",
+      "sign_in": "Sign in to see your saved bag"
     },
     "summary": {
       "title": "Order Summary",

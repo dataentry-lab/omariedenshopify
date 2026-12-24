@@ -147,6 +147,7 @@
             <p>{{ 'cart.empty.text' | t }}</p>
           </div>
           <button type="button" class="_btn_lnddl_30 _shoppingBag_1bfe0_86 od-cartd__shop" data-href="{{ routes.all_products_collection_url }}">{{ 'cart.empty.button' | t }}</button>
+          {%- render 'bag-in-line' -%}
         </div>
         <div class="od-cartd__skeleton" data-cartd-skeleton hidden aria-hidden="true">
           <div class="od-skel od-skel--line" style="width: 70%;"></div>

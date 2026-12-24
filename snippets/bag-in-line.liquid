@@ -1,0 +1,4 @@
+{%- comment -%} Empty bag of a browser that was emptied after a log out (snippets/bag-out.liquid): one quiet line. Hidden until html has od-bag-saved. {%- endcomment -%}
+{%- if customer == blank and settings.bag_account_sync != false -%}
+<p class="od-bag-in"><a href="/customer_authentication/login?return_to={{ routes.cart_url | url_encode }}">{{ 'cart.empty.sign_in' | t }}</a></p>
+{%- endif -%}

@@ -1,0 +1,142 @@
+{%- comment -%}
+  Bag after log out (24 Dec 2026). Guests only, in <head> right after window.OD. The other half of snippets/bag-sync.liquid.
+  localStorage od_bag_owner = this browser still holds the bag of the last signed-in customer (logged out here, on Shopify's
+  account page, or the sign-in expired). Then: nothing of it is shown (html.od-bag-out, assets/od-cart.css), every bag request and
+  the checkout wait, the cart is emptied (all lines, gift wrapping attributes, note) and only then od_bag_owner is removed; when
+  it fails the bag stays hidden and is tried again. Guests without od_bag_owner: nothing runs.
+  The bag saved on the account must survive: od_bag_<customer> (what this device last agreed with the account) is replaced BEFORE
+  the cart is emptied by { gone: 1, tok, base: what is in the cart, hold: [changes that were never sent] }, in one write. With the old record
+  left in place the next sign-in would read the empty cart as "everything removed". assets/od-bag.js sends hold at that customer's next sign-in.
+  Switch: Theme settings > Wishlist > "Same bag on every device".
+{%- endcomment -%}
+{%- if customer == blank and settings.bag_account_sync != false and request.design_mode == false -%}
+<script>
+(function () {
+  var OD = window.OD, H = document.documentElement;
+  function get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full */ } }
+  if (get('od_bag_saved')) H.classList.add('od-bag-saved'); /* empty bag: "Sign in to see your saved bag" */
+  if (get('od_bag_now') != null) set('od_bag_now', null);   /* signed-in tabs that are still open stop sending */
+  if (get('od_bag_owner') == null) return;
+
+  var F = window.fetch.bind(window), ROOT = String(OD.cartUrl || '/cart').replace(/\/$/, ''), ok = false, run = null, failed = 0, tries = 0;
+  H.classList.add('od-bag-out'); if (OD.cartCount) H.classList.add('od-bag-saved');
+  OD.cartCount = 0; if (OD.gwp) OD.gwp.items = 0; OD.giftForget = true;
+
+  /* ---- bags as maps, the same keys as snippets/bag-sync.liquid ---- */
+  function map(items) {
+    var m = {};
+    items.forEach(function (x) {
+      var p = {}, y = x.properties || {}, k, s; if (x.gift_card) return;
+      for (k in y) { if (!y[k]) continue; if (k !== '_Barcode' && k !== 'Pre-order') return; p[k] = String(y[k]); }
+      s = x.variant_id + (p['Pre-order'] ? '|po' : '');
+      if (!m[s]) m[s] = { i: x.variant_id, h: x.handle, q: 0, p: p }; m[s].q += x.quantity;
+    });
+    return m;
+  }
+  function line(x, q) { return { i: x.i, h: x.h, q: q, p: x.p }; }
+  function unsent(r, L, tok, mine) { /* what the account never heard of */
+    var ops = (r.hold || []).slice(), E = {}, s, same = !r.gone && r.tok === tok, out = [];
+    for (s in r.base || {}) E[s] = line(r.base[s], r.base[s].q);
+    if (r.pend) {
+      ops.push({ op: r.pend.op, mode: 'delta', items: Object.keys(r.pend.d).map(function (k) { return line(r.pend.d[k], r.pend.d[k].q); }) });
+      for (s in r.pend.d) { if (E[s]) E[s].q += r.pend.d[s].q; else E[s] = line(r.pend.d[s], r.pend.d[s].q); }
+    }
+    if (!mine || !Object.keys(L).length) return ops; /* an empty cart is never read as "everything removed" */
+    for (s in L) { var n = L[s].q - (E[s] ? E[s].q : 0); if (n > 0 || (n && same)) out.push(line(L[s], same ? n : L[s].q)); }
+    if (same) for (s in E) if (!L[s] && E[s].q > 0) out.push(line(E[s], -E[s].q));
+    if (out.length) ops.push({ op: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10), mode: same ? 'delta' : 'join', items: out });
+    return ops;
+  }
+
+  function ask(path, body) {
+    var c = window.AbortController ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, 8000);
+    var o = { cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: c ? c.signal : undefined };
+    if (body) { o.method = 'POST'; o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
+    return F(ROOT + path, o).then(function (r) { return r.json().then(function (d) { if (!r.ok || !d || !Array.isArray(d.items)) throw new Error('cart'); return d; }); })
+      .finally(function () { clearTimeout(t); });
+  }
+  function work() {
+    return ask('.js').then(function (cart) {
+      var o = get('od_bag_owner'); if (o == null) return cart; /* another tab has done it */
+      var L = map(cart.items), tok = String(cart.token || '').split('?')[0], keys = [], some = cart.items.length > 0, a = cart.attributes || {}, i, up = {};
+      for (i = 0; i < localStorage.length; i++) if (/^od_bag_\d+$/.test(localStorage.key(i))) keys.push(localStorage.key(i));
+      keys.forEach(function (k) {
+        var r = get(k) || {}, mine = k === 'od_bag_' + o, hold = unsent(r, L, tok, mine);
+        if (mine && (hold.length || Object.keys(r.base || {}).length)) some = true;
+        if (mine) set(k, { gone: 1, tok: tok, base: L, hold: hold }); else set(k, hold.length ? { gone: 1, hold: hold } : null);
+      });
+      cart.items.forEach(function (x) { up[x.key] = 0; });
+      var p = cart.items.length || cart.note || a.Gift || a['Gift to'] || a['Gift message'] || a['Gift from']
+        ? ask('/update.js', { updates: up, attributes: { Gift: '', 'Gift to': '', 'Gift message': '', 'Gift from': '' }, note: '' }) : Promise.resolve(cart);
+      return p.then(function (c) { return c.items.length ? ask('/clear.js', {}) : c; }).then(function (c) {
+        if (c.items.length) throw new Error('cart');
+        var r = get('od_bag_' + o) || {};
+        set('od_bag_' + o, r.hold && r.hold.length ? { gone: 1, hold: r.hold } : null);
+        try { localStorage.removeItem('od_gwp_choice'); sessionStorage.removeItem('od_gwp_tier'); sessionStorage.removeItem('od_gwp_blocked'); } catch (e) { /* nothing kept */ }
+        if (some) { set('od_bag_saved', 1); H.classList.add('od-bag-saved'); } else H.classList.remove('od-bag-saved');
+        set('od_bag_owner', null);
+        return c;
+      });
+    });
+  }
+  function clean() {
+    if (ok) return Promise.resolve();
+    if (run) return run;
+    if (Date.now() - failed < 1500) return Promise.reject(new TypeError('Failed to fetch'));
+    var c = window.AbortController ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, 10000); /* waiting for another tab */
+    var go = navigator.locks ? navigator.locks.request('od_bag', c ? { signal: c.signal } : {}, function () { clearTimeout(t); return work(); }) : work();
+    run = go.then(function (cart) { ok = true; run = null; if (cart.items.length) show(cart); }, function (e) {
+      clearTimeout(t); run = null; failed = Date.now();
+      if (++tries < 4) setTimeout(function () { clean().catch(function () {}); }, 3000 * tries);
+      throw e;
+    });
+    return run;
+  }
+  function show(cart) { /* a piece added in another tab after the clean-up */
+    var go = function () { if (OD.cartDrawer) OD.cartDrawer.render(cart); else if (OD.setCartCount) OD.setCartCount(cart.item_count); if (document.querySelector('[data-cart-page]')) document.dispatchEvent(new CustomEvent('od:cart:healed')); };
+    if (OD.cartDrawer) go(); else document.addEventListener('DOMContentLoaded', go, { once: true });
+  }
+
+  /* ---- nothing reads, changes or pays the old bag ---- */
+  window.fetch = function (input, init) {
+    var url = ''; try { url = String(typeof input === 'string' ? input : (input && (input.url || input.href)) || ''); } catch (e) { /* not ours */ }
+    if (ok || !(/\/cart(\.js|\.json|\?|\/(add|change|update|clear)|$)/.test(url) || /[?&](sections|section_id)=[^&]*(cart|gwp)/.test(url))) return F(input, init);
+    return clean().then(function () { return F(input, init); });
+  };
+  document.addEventListener('submit', function (e) {
+    var b = e.submitter, f = e.target;
+    if (ok || !/\/(cart|checkout)([\/?]|$)/.test(f.getAttribute('action') || '')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    clean().then(function () { if (!(b && b.name === 'checkout') && f.isConnected && f.requestSubmit) f.requestSubmit(b); }, function () { if (OD.toast && OD.t) OD.toast(OD.t.cartError, 'error'); });
+  }, true);
+  document.addEventListener('click', function (e) {
+    if (!ok && e.target.closest && e.target.closest('a[href*="/checkout"]')) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  window.addEventListener('online', function () { clean().catch(function () {}); });
+
+  /* ---- the page was printed with the old bag: make it an empty one (layout after #modal, sections/main-cart.liquid) ---- */
+  OD.bagOut = {
+    clean: clean,
+    page: function () {
+      var page = document.querySelector('[data-cart-page]'), t = document.querySelector('template[data-bag-out]'); if (!page || !t) return;
+      var box = page.querySelector('._bag__cards_179js_134'), sum = page.querySelector('._summary_1vg2n_70'), n = page.querySelector('._bag__title_179js_62 span');
+      if (box) box.replaceWith(t.content.cloneNode(true));
+      if (sum) sum.style.setProperty('display', 'none', 'important');
+      if (n) n.textContent = '(0)';
+    },
+    paint: function () {
+      var box = document.querySelector('[data-cart-drawer-content]'), q = function (s, h) { var el = box && box.querySelector(s); if (el && h !== undefined) el.hidden = h; return el; }, el;
+      document.querySelectorAll('[data-cart-count]').forEach(function (x) { x.textContent = 0; });
+      document.querySelectorAll('[data-cart-count-wrap]').forEach(function (x) { x.style.setProperty('display', 'none', 'important'); });
+      q('[data-cartd-bag]', true); q('[data-cartd-footer]', true); q('[data-cartd-empty]', false);
+      if ((el = q('[data-cartd-items]'))) el.innerHTML = '';
+      if ((el = q('[data-cart-drawer-count]'))) el.textContent = '(0)';
+      if (box) box.setAttribute('data-cart-item-count', 0);
+      H.classList.remove('od-bag-out');
+    }
+  };
+  clean().catch(function () {});
+})();
+</script>
+{%- endif -%}

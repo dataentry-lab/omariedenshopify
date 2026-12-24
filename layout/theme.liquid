@@ -180,6 +180,7 @@
       document.documentElement.className += ' js';
       (function(){var c=window.OD.currency;if(!c)return;var m={SA:'SAR',AE:'AED',BH:'BHD',KW:'KWD',OM:'OMR',QA:'QAR',JO:'JOD',EG:'EGP',US:'USD',GB:'GBP'},r={},cur=null;String(c.rates||'').split(/\n/).forEach(function(l){var p=l.split('='),k=(p[0]||'').trim().toUpperCase(),v=parseFloat(p[1]);if(/^[A-Z]{3}$/.test(k)&&v>0)r[k]=v;});c.map=r;try{cur=localStorage.getItem('od_currency');}catch(e){}if(!cur||(cur!=='SAR'&&!r[cur]))cur=m[c.country]||'SAR';if(cur!=='SAR'&&!r[cur])cur='SAR';c.now=cur;var h=document.documentElement;h.setAttribute('data-od-cur',cur);if(cur!=='SAR')h.className+=' od-cur-wait';})();
     </script>
+    {%- render 'bag-out' -%}
     {%- if template.name == 'index' or page.handle == 'about-omarieden' -%}{% render 'schema-organization' %}{%- endif -%}
   </head>
 
@@ -228,6 +229,7 @@
         {%- section 'od-filter' -%}
       {%- endif -%}
     </div>
+    {%- unless customer or settings.bag_account_sync == false %}<script>if (window.OD && OD.bagOut) OD.bagOut.paint();</script>{%- endunless %}
     <script src="{{ 'swiper-bundle.min.js' | asset_url }}" defer></script>
     {%- if settings.notify_mode != 'off' and settings.notify_endpoint != blank -%}<script src="{{ 'od-notify.js' | asset_url }}" defer></script>{%- endif %}
     {%- unless settings.size_guide_enabled == false %}<script src="{{ 'od-size.js' | asset_url }}" defer></script>{%- endunless %}

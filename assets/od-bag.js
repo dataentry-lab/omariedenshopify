@@ -5,6 +5,7 @@
    - looks again when the tab comes back into view.
    Kept in this browser: od_bag_<customer> = { v: saved version, o: newest order taken off, base: the cart when both agreed, tok: cart token, pend: a change that
    was sent but not confirmed, miss: pieces that were sold out } and od_bag_owner = whose bag this browser holds.
+   After a log out snippets/bag-out.liquid empties the cart and leaves { gone: 1, hold: [changes never sent] } instead; hold is sent here first.
    Any error leaves the cart exactly as it is. Loaded before theme.js: it wraps window.fetch once, so changes made by every other
    script are seen, and bag requests of other scripts wait while this file writes the cart. */
 (function () {
@@ -16,6 +17,10 @@
   const root = String(OD.cartUrl || '/cart').replace(/\/$/, '');
   const JH = { 'Content-Type': 'application/json', Accept: 'application/json' };
   let off = false, writes = 0, busyWrites = 0, timer = 0, last = null, asked = 0, runs = [], failAt = 0;
+
+  /* od_bag_now = the customer of the latest page of this browser. A guest page or another customer's page takes it over: this tab goes quiet. */
+  const stored = B.get('od_bag_now') === B.cid, alive = () => !stored || B.get('od_bag_now') === B.cid;
+  let active = 0;
 
   /* ---------- cart requests ---------- */
   const lines = (cart) => (cart.items || []).map((x) => ({ i: x.variant_id, h: x.handle, q: x.quantity, k: x.key, p: x.properties || {}, g: x.gift_card }));
@@ -43,7 +48,7 @@
         : { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, signal: ctl && ctl.signal });
       const j = await r.json();
       if (j && j.off) { off = true; B.set('od_bag_off_' + B.cid, Date.now() + 72e5); throw new Error('off'); }
-      if (!r.ok || !j || !j.ok || !Number.isInteger(j.v) || !Array.isArray(j.lines)) throw new Error('bag');
+      if (!r.ok || !j || !j.ok || !Number.isInteger(j.v) || !Array.isArray(j.lines)) throw Object.assign(new Error('bag'), { status: r.status });
       asked = Date.now(); failAt = 0;
       return j;
     } catch (e) { failAt = Date.now(); throw e; } finally { clearTimeout(t); }
@@ -113,7 +118,7 @@
   /* ---------- one round: send what changed here, take what changed elsewhere ---------- */
   let chain = Promise.resolve();
   function sync(o) {
-    const run = () => (navigator.locks ? navigator.locks.request('od_bag', () => round(o || {})) : round(o || {})).catch(() => fail());
+    const run = () => { active++; return (navigator.locks ? navigator.locks.request('od_bag', () => round(o || {})) : round(o || {})).catch(() => fail()).then(() => { active--; }); };
     chain = chain.then(run, run);
     return chain;
   }
@@ -122,7 +127,7 @@
     if (B.done) B.done();
   }
   async function round(o) {
-    if (off) return;
+    if (off || !alive()) return;
     runs = runs.filter((t) => Date.now() - t < 20000); if (runs.length > 12) return; runs.push(Date.now()); // never a loop
     let rec = B.rec(), seq = writes, cart = null, L;
     if (o.boot && !(rec && rec.at > (performance.timeOrigin || 0))) L = B.map(B.cart); // printed with this page, nobody changed it since
@@ -131,8 +136,18 @@
     if (tooBig(L)) return;
     const tok = cart ? tokenOf(cart) : B.token(), foreign = B.other(L);
     let S = null, v = 0, order = 0, base, d, mode;
-    const saved = o.boot && B.S && B.saved ? B.saved : null;
+    let saved = o.boot && B.S && B.saved ? B.saved : null;
     const take = (j) => { S = B.map(j.lines); v = j.v; order = j.o || 0; };
+
+    const raw = rec ? null : B.raw(); // unsent changes from before the last log out: each has its own id, counted once
+    if (raw && raw.hold && raw.hold.length) {
+      while (raw.hold.length) {
+        const h = raw.hold[0];
+        try { take(await ask({ op: h.op, mode: h.mode, items: h.items })); saved = null; }
+        catch (e) { if (e.status !== 400) throw e; } // refused for good
+        raw.hold.shift(); B.set(KEY, raw);
+      }
+    }
 
     const same = rec && !foreign && rec.tok === tok;
     if (rec && rec.pend) { // sent before, answer unknown: the same id counts only once
@@ -160,6 +175,14 @@
     if (!v) return;                                                // the account has no bag yet
     if (same && v < rec.v) { B.set(KEY, null); if (!o.again) return round({ fresh: true, again: true }); return; } // older than what this device saw: join again, never remove
     if (same && v === rec.v && S !== B.S) { if (!B.show) return; }
+    if (!alive()) return; // logged out meanwhile
+    if (foreign) { // the customer before: gift lines, tickets and the gift card go too
+      const c = await readCart(), ups = {};
+      c.items.forEach((x) => { if (!B.own({ g: x.gift_card, p: x.properties })) ups[x.key] = 0; });
+      cart = await post(OD.cartUpdateUrl + '.js', { updates: ups, attributes: { Gift: '', 'Gift to': '', 'Gift message': '', 'Gift from': '' }, note: '' });
+      if (!isCart(cart)) cart = await readCart();
+      B.set('od_gwp_choice', null);
+    }
     const r = await apply(S, v, order, L, seq, cart || { items: [], item_count: -1 });
     if (r.changed || B.show) paint(r.cart);
     if (B.bought && o.boot) setTimeout(() => sync({ get: true, fresh: true }), 300); // tell the program about the order
@@ -170,6 +193,7 @@
   function push() { clearTimeout(timer); timer = setTimeout(() => { timer = 0; if (Date.now() - failAt > 15000) sync({}); }, 150); }
   function seen(cart) {
     cart.__seq = writes; cart.__t = Date.now(); last = cart;
+    if (!alive()) return;
     const rec = B.rec(), L = B.map(lines(cart));
     if (rec && B.owner() === B.cid && rec.tok === tokenOf(cart) ? !B.none(B.diff(L, rec.pend ? B.plus(rec.base, rec.pend.d) : rec.base)) : !B.none(L)) push();
   }
@@ -226,11 +250,41 @@
     if (!off && rec && Date.now() - asked > 60000 && Date.now() - (B.get('od_bag_asked') || 0) > 60000) { B.set('od_bag_asked', Date.now()); setTimeout(() => sync({ get: true }), 1500); }
   });
   document.addEventListener('DOMContentLoaded', preview, { once: true });
-  const back = () => { if (document.visibilityState === 'visible' && !off && Date.now() - asked > 3000 && Date.now() - failAt > 15000) sync({ get: true, fresh: true }); };
+  const back = () => {
+    if (!alive()) { if (document.visibilityState === 'visible') readCart().then(paint).catch(() => {}); return; } // logged out in another tab: show the cart as it is now
+    if (document.visibilityState === 'visible' && !off && Date.now() - asked > 3000 && Date.now() - failAt > 15000) sync({ get: true, fresh: true });
+  };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') back();
     else if (timer) { clearTimeout(timer); timer = 0; sync({}); } // phone put away right after a change: send it now
   });
-  window.addEventListener('pageshow', (e) => { if (e.persisted) back(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) { leaving = 0; back(); } });
+
+  /* ---------- Sign Out: a change that is still on its way is sent first (2 seconds at most) ---------- */
+  let leaving = 0;
+  const now = () => B.map(last && last.__seq === writes ? lines(last) : B.cart);
+  function unsent() {
+    if (off || !alive()) return false;
+    if (timer || busyWrites || active || (B.raw() || {}).hold || (writes && !(last && last.__seq === writes))) return true;
+    const rec = B.rec(), L = now();
+    return rec ? !!rec.pend || (rec.tok === B.token() && !B.none(B.diff(L, rec.base))) : !B.none(L);
+  }
+  async function flush() {
+    for (let n = 0; busyWrites && n < 40; n++) await new Promise((ok) => setTimeout(ok, 50));
+    clearTimeout(timer); timer = 0;
+    await sync({ fresh: true });
+  }
+  function keep() { /* never saved at all (no answer yet): kept in this browser for the next sign-in, and marked so the next page empties the cart */
+    const L = now(), f = B.other(L), mine = f || L; if (off || !alive() || B.rec() || B.none(mine)) return;
+    B.set(KEY, { gone: 1, tok: B.token(), base: slim(L), hold: ((B.raw() || {}).hold || []).concat({ op: uid(), mode: 'join', items: wire(mine) }) });
+    B.set('od_bag_owner', B.cid);
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[data-acct-logout]');
+    if (!a || leaving === 2 || e.button || e.metaKey || e.ctrlKey || e.shiftKey || (!leaving && !unsent())) return;
+    e.preventDefault(); if (leaving) return;
+    leaving = 1; a.setAttribute('aria-busy', 'true');
+    Promise.race([flush(), new Promise((ok) => setTimeout(ok, 2000))]).catch(() => {}).then(() => { keep(); leaving = 2; a.removeAttribute('aria-busy'); a.click(); });
+  }, true);
   B.sync = sync;
 })();

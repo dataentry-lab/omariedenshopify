@@ -172,3 +172,11 @@
 .od-cartd__footer:has(.od-cartd__shipping--foot) ._subtotalinfo_1bfe0_235 { margin-bottom: 16px !important; }
 ._bag__shippingBar_179js_78.od-cart__shipping--sum { margin: 0 0 16px; text-align: center; }
 ._summary_1vg2n_70 .od-cart__shipping--sum ._bag__shippingBar__bar_179js_81 { background-color: #fcf8f2; width: 100%; }
+
+/* ---- bag after log out (24 Dec 2026, snippets/bag-out.liquid) ---- */
+.od-bag-out [data-cart-count-wrap], .od-bag-out [data-cartd-bag], .od-bag-out [data-cartd-footer],
+.od-bag-out [data-cart-page] ._bag__cards_179js_134, .od-bag-out [data-cart-page] ._summary_1vg2n_70 { display: none !important; }
+.od-bag-out [data-cart-drawer-count], .od-bag-out ._bag__title_179js_62 span { visibility: hidden; }
+.od-bag-in { display: none; margin: 16px 0 0; font-size: 14px; line-height: 160%; text-align: center; color: #551c25; }
+.od-bag-saved .od-bag-in { display: block; }
+.od-bag-in a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

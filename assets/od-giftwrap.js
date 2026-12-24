@@ -85,6 +85,8 @@
 
   function boot() {
     const first = all()[0];
+    // the card of the customer who logged out (snippets/bag-out.liquid, bag-sync.liquid) is not for the next person
+    if (OD.giftForget) { state = { on: false, to: '', msg: '', from: '' }; paintAll(); }
     if (first && !state) state = read(first);
     all().forEach((el) => el.setAttribute('data-gift-ready', ''));
     new MutationObserver(() => {
