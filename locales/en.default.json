@@ -215,6 +215,14 @@
     "empty_text": "Save the pieces you love and find them here.",
     "shop": "Shop Now",
     "sign_in_hint": "Added to wishlist. Sign in to keep it on every device.",
+    "remove": "Remove from wishlist",
+    "saved": "Saved to your wishlist: {{ piece }}",
+    "colour_size": "{{ colour }}, size {{ size }}",
+    "only_size": "size {{ size }}",
+    "sign_in_more": "Sign in to keep it on every device.",
+    "select_size": "Select size",
+    "size": "Size {{ size }}",
+    "size_sold_out": "Size {{ size }}, sold out",
     "drawer_title": "Wishlists"
   },
   "cart": {

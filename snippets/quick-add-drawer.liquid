@@ -65,13 +65,19 @@
 
     <div class="od-po-note od-po-note--qa" data-qa-po hidden>{% render 'icon-clock' %}<span data-qa-po-text></span></div>
     {%- if settings.notify_mode != 'off' and settings.notify_endpoint != blank -%}{%- render 'notify-box', qa: true -%}{%- endif -%}
-    <button type="button" class="od-qa__atc" data-qa-atc data-nm-buy>
-      <span data-qa-atc-label>{{ 'products.product.add_to_cart' | t }}</span>
-      <span class="od-qa__atc-price" data-qa-atc-price></span>
-    </button>
+    {%- comment -%} heart + button in one row like the product page (24 Dec 2026), assets/od-card.js paintHeart {%- endcomment -%}
+    <div class="od-qa__buy">
+      <button type="button" class="od-qa__heart" data-qa-heart aria-pressed="false" aria-label="{{ 'wishlist.add' | t }}"><img alt="" width="24" height="24" src="{{ 'icons_light_wishlist.svg' | asset_url }}"></button>
+      <button type="button" class="od-qa__atc" data-qa-atc data-nm-buy>
+        <span data-qa-atc-label>{{ 'products.product.add_to_cart' | t }}</span>
+        <span class="od-qa__atc-price" data-qa-atc-price></span>
+      </button>
+      {%- if settings.notify_mode != 'off' and settings.notify_endpoint != blank -%}
+        <button type="button" class="od-qa__atc od-nm__go" data-nm-go hidden>{{ 'products.notify.button' | t }}</button>
+      {%- endif -%}
+    </div>
     {%- if settings.notify_mode != 'off' and settings.notify_endpoint != blank -%}
-      <button type="button" class="od-qa__atc od-nm__go" data-nm-go hidden>{{ 'products.notify.button' | t }}</button>
-      {%- unless customer -%}<p class="od-nm__signin" data-nm-signin hidden><a href="{{ routes.account_login_url }}">{{ 'products.notify.signin' | t }}</a></p>{%- endunless -%}
+      {%- unless customer -%}<p class="od-nm__signin" data-nm-signin hidden><a href="/customer_authentication/login?return_to={{ request.path | url_encode }}" data-qa-signin>{{ 'products.notify.signin' | t }}</a></p>{%- endunless -%}
     {%- endif -%}
     <p class="od-po-sub od-po-sub--qa" data-qa-po-sub hidden></p>
 

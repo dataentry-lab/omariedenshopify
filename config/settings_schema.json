@@ -89,6 +89,16 @@
         "default": true
       },
       {
+        "type": "range",
+        "id": "bag_days",
+        "label": "Days in the bag before a piece goes back to the wishlist",
+        "info": "The piece moves by itself with its colour and size, nothing is shown to the shopper. The days start again when the piece is added again or its quantity changes. 0 = pieces stay in the bag.",
+        "min": 0,
+        "max": 30,
+        "step": 1,
+        "default": 7
+      },
+      {
         "type": "image_picker",
         "id": "multi_swatch_image",
         "label": "Multicolour swatch image",

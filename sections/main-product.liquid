@@ -298,7 +298,7 @@
             {%- if po_on -%}
               <p class="od-po-sub">{{ 'products.preorder.pay_today' | t }}</p>
             {%- endif -%}
-            {%- if nm_any -%}{%- unless customer -%}<p class="od-nm__signin" data-nm-signin hidden><a href="{{ routes.account_login_url }}">{{ 'products.notify.signin' | t }}</a></p>{%- endunless -%}{%- endif -%}
+            {%- if nm_any -%}{%- unless customer -%}<p class="od-nm__signin" data-nm-signin hidden><a href="/customer_authentication/login?return_to={{ product.url | split: '?' | first | url_encode }}">{{ 'products.notify.signin' | t }}</a></p>{%- endunless -%}{%- endif -%}
           {%- endform -%}
 
           <div>

@@ -2,7 +2,8 @@
    snippets/bag-sync.liquid already decided what the page shows (OD.bag.show = the bag saved on the account). This file
    - brings the real Shopify cart of this browser in line with it (one add request, one update request), checkout waits for it,
    - sends every bag change of this device to /apps/returns/bag as a difference ("+1", "-2"), so nothing another device did is lost,
-   - looks again when the tab comes back into view.
+   - looks again when the tab comes back into view,
+   - has the program move pieces that stayed too long back to the wishlist (B.exp, 24 Dec 2026).
    Kept in this browser: od_bag_<customer> = { v: saved version, o: newest order taken off, base: the cart when both agreed, tok: cart token, pend: a change that
    was sent but not confirmed, miss: pieces that were sold out } and od_bag_owner = whose bag this browser holds.
    After a log out snippets/bag-out.liquid empties the cart and leaves { gone: 1, hold: [changes never sent] } instead; hold is sent here first.
@@ -137,6 +138,7 @@
     const tok = cart ? tokenOf(cart) : B.token(), foreign = B.other(L);
     let S = null, v = 0, order = 0, base, d, mode;
     let saved = o.boot && B.S && B.saved ? B.saved : null;
+    const due = o.boot && B.exp && !(B.get('od_checkout_at') > Date.now() - 864e5);
     const take = (j) => { S = B.map(j.lines); v = j.v; order = j.o || 0; };
 
     const raw = rec ? null : B.raw(); // unsent changes from before the last log out: each has its own id, counted once
@@ -170,7 +172,11 @@
     } else if (foreign && !saved) take(await ask({ op: uid(), mode: 'join', items: [] })); // another customer's pieces: this customer starts empty
     else if (ordered || o.get) take(await ask(null, true));
     else if (saved && (!same || saved.v > rec.v || B.bought || B.back(rec))) { S = B.S; v = saved.v; order = Math.max(saved.o || 0, B.bought ? B.order.id : 0); }
-    else if (!S) return;
+    else if (!S && !due) return;
+    if (due) { // too long in the bag: the program puts it in the account's wishlist and takes it off the bag in one step
+      const j = await ask({ op: uid(), mode: 'expire', days: B.days }, true); take(j); B.exp = false;
+      if (j.back) { const tell = () => OD.wlBack && OD.wlBack([], true); if (OD.wlBack) tell(); else document.addEventListener('DOMContentLoaded', tell, { once: true }); }
+    }
 
     if (!v) return;                                                // the account has no bag yet
     if (same && v < rec.v) { B.set(KEY, null); if (!o.again) return round({ fresh: true, again: true }); return; } // older than what this device saw: join again, never remove
@@ -241,6 +247,9 @@
     }
     OD.cartDrawer.render({ items, item_count: B.count, total_price: total, items_subtotal_price: total });
   }
+
+  /* the shopper goes to pay: no device moves a piece to the wishlist for a day (snippets/bag-time.liquid) */
+  OD.bagHold = () => { if (!off && alive()) F(URL_, { method: 'POST', credentials: 'same-origin', keepalive: true, headers: JH, body: JSON.stringify({ op: uid(), mode: 'hold' }) }).catch(() => {}); };
 
   /* ---------- start ---------- */
   sync({ boot: true }).then(() => {

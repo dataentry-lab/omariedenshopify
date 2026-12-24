@@ -133,7 +133,9 @@
      ===================================================================== */
   const qa = $('[data-quick-add]');
   const Q = {
-    card: null, s: null, variantId: null, color: '', swiper: null, dragY: null,
+    card: null, s: null, row: null, variantId: null, // row = the wishlist row it was opened from
+    fromWl: false, tapped: false, keep: '', // tapped = the shopper picked the size (a preselected one is not saved with the heart)
+    color: '', swiper: null, dragY: null,
     t(name) { return qa ? (qa.getAttribute('data-t-' + name) || '') : ''; }
   };
 
@@ -199,7 +201,8 @@
     }
   }
   function selectColour(value, fromGallery) {
-    Q.color = value;
+    Q.keep = Q.tapped && currentVariant() ? sizeLabel(currentVariant()) : ''; // a picked size stays picked when the new colour has it
+    Q.color = value; Q.tapped = false;
     $$('[data-qa-swatch]', qa).forEach((b) => { const sel = b.getAttribute('data-qa-swatch') === value; b.classList.toggle('is-selected', sel); b.setAttribute('aria-pressed', String(sel)); });
     const lbl = $('[data-qa-colour-label]', qa);
     if (lbl) lbl.textContent = Q.t('colour').replace('__NAME__', Q.color);
@@ -243,7 +246,10 @@
     }).join('');
     // size guide: EU on the boxes before the first paint (assets/od-size.js); size_chart is undefined on cards built in the browser
     OD.sizeQA && OD.sizeQA(qa, s.data.handle, s.data.size_chart);
-    const first = list.find((v) => v.available);
+    const saved = Q.row && Q.row.size ? list.find((v) => String(v.id) === String(Q.row.v) && (v.available || nm)) : null;
+    const kept = !saved && Q.keep ? list.find((v) => sizeLabel(v) === Q.keep && (v.available || nm)) : null;
+    Q.keep = ''; Q.tapped = !!(saved || kept);
+    const first = saved || kept || list.find((v) => v.available);
     if (first) selectSize($('[data-qa-size][data-variant-id="' + first.id + '"]', grid));
     else paintPrice();
   }
@@ -277,6 +283,7 @@
     const po = Q.s.data.preorder;
     if (label) label.textContent = soldOut ? Q.t('sold-out') : (po && po.on && OD.preorder ? OD.preorder.button : Q.t('add'));
     paintNotify();
+    paintHeart();
   }
   /* Notify me (16 Nov 2026, assets/od-notify.js): a sold-out size of a product that offers it shows the notify box instead of the buy button */
   function nmOn() { const d = Q.s && Q.s.data; return !!(OD.notify && OD.nmPaint && d && d.notify && !(d.preorder && d.preorder.on)); }
@@ -285,6 +292,27 @@
     const v = currentVariant();
     const on = nmOn() && !!v && !v.available;
     OD.nmPaint(qa, on, on ? { variantId: v.id, handle: Q.s.data.handle, size: Q.s.data.single ? '' : (OD.sizeEU ? OD.sizeEU(qa, sizeLabel(v)) : sizeLabel(v)), soon: !!Q.s.data.coming } : null);
+  }
+  /* heart next to the button (24 Dec 2026), the rules of the product page: the shown colour + the size only when it was tapped.
+     Opened from a wishlist row it stands for that row; taken off, later taps on a size do not bring it back, a new tap on the heart does. */
+  function heartPiece() {
+    const v = currentVariant(), many = !Q.s.data.single && new Set(Q.s.data.variants.map(sizeLabel)).size > 1, size = Q.tapped && many && v ? sizeLabel(v) : '';
+    return { ids: variantsForColor().map((x) => String(x.id)), v: v ? String(v.id) : '', size, label: size && OD.sizeEU ? OD.sizeEU(qa, size) : size, from: 'quick' };
+  }
+  function paintHeart() {
+    const b = qa && $('[data-qa-heart]', qa); if (!b || !Q.s || !OD.wlHas) return;
+    const on_ = !!Q.row || OD.wlHas(Q.s.data.handle, Q.color || '', heartPiece()), img = $('img', b);
+    b.setAttribute('aria-pressed', String(on_)); if (img && OD.assets) img.src = on_ ? OD.assets.wishlistFilled : OD.assets.wishlist;
+  }
+  function tapHeart() {
+    if (!Q.s || !OD.wlToggle) return;
+    const d = Q.s.data;
+    if (Q.row) { const r = Q.row; Q.row = null; OD.wlDrop(r); OD.toast && OD.toast(OD.t.removedFromWishlist); }
+    else {
+      const o = heartPiece(), saved = OD.wlToggle(d.handle, d.id, Q.color || '', o);
+      if (saved && Q.fromWl) Q.row = OD.wlGet().find((i) => OD.wlSame(i, { handle: d.handle, colour: Q.color || '', v: o.size ? o.v : o.ids[0], size: o.size })) || null; // a row again
+    }
+    paintHeart();
   }
   /* pre-order note above the button + "You pay today" line under it (10 Nov 2026) */
   function paintPreorder() {
@@ -335,6 +363,8 @@
     if (desc) desc.textContent = d.description || '';
     const rm = $('[data-qa-read-more]', qa);
     if (rm) rm.href = d.url || '#';
+    const si = $('[data-qa-signin]', qa); // Notify me sign-in comes back to this product (path only)
+    if (si && d.url) { try { si.setAttribute('href', '/customer_authentication/login?return_to=' + encodeURIComponent(new URL(d.url, window.location.origin).pathname)); } catch (e) { /* the page's own address stays */ } }
     const bb = $('[data-qa-badges]', qa);
     if (bb) bb.innerHTML = OD.badgeHTML ? OD.badgeHTML(d.badges || []) : '';
     const matAcc = $('[data-qa-material-acc]', qa);
@@ -354,8 +384,9 @@
     paintPreorder();
   }
 
-  function openQuickAdd(card) {
+  function openQuickAdd(card, row) {
     if (!qa) return;
+    Q.row = row || null; Q.fromWl = !!row; Q.tapped = false; Q.keep = '';
     fill(card);
     qa.classList.toggle('od-qa--sheet', isMobile());
     if (OD.openModal) OD.openModal('quick-add');
@@ -365,6 +396,7 @@
 
   async function addFromDrawer(btn) {
     let id = Q.variantId;
+    const row = Q.row;
     if (!id) {
       const note = $('[data-qa-note]', qa);
       if (note) { note.textContent = Q.t('select-size'); note.classList.add('is-error'); }
@@ -377,7 +409,9 @@
       // pre-order: known text goes with the add; null = not a pre-order; anything else is looked up after the add
       const po = Q.s.data.preorder;
       const poArg = po && po.on ? (po.text ? po : undefined) : (po === null ? false : undefined);
-      if (OD.addToCart) await OD.addToCart(id, 1, poArg); // the cart drawer opens on od:cart:add and closes this one
+      if (OD.addToCart) await OD.addToCart(id, 1, poArg);
+      if (row && OD.wlDrop) OD.wlDrop(row); // it is in the bag now
+      // the cart drawer opens on od:cart:add and closes this one
       if (OD.openModals && OD.openModals.has('quick-add')) closeQuickAdd();
     } catch (err) {
       OD.toast && OD.toast(err.message || (OD.t && OD.t.cartError) || 'Error', 'error');
@@ -387,12 +421,14 @@
 
   /* ---------- drawer events ---------- */
   if (qa) {
+    on(document, 'od:wishlist', paintHeart);
     on(qa, 'click', (e) => {
       const t = e.target;
       const size = t.closest('[data-qa-size]');
-      if (size) { e.preventDefault(); selectSize(size); return; }
+      if (size) { e.preventDefault(); selectSize(size); if (size.classList.contains('is-selected')) { Q.tapped = true; paintHeart(); } if (Q.row && size.classList.contains('is-selected')) wlTap({ variant: size.getAttribute('data-variant-id') }); return; }
       const sw = t.closest('[data-qa-swatch]');
-      if (sw) { e.preventDefault(); selectColour(sw.getAttribute('data-qa-swatch'), false); return; }
+      if (sw) { e.preventDefault(); const c = sw.getAttribute('data-qa-swatch'); if (Q.row) wlTap({ colour: c }); selectColour(c, false); return; }
+      if (t.closest('[data-qa-heart]')) { e.preventDefault(); tapHeart(); return; }
       const atc = t.closest('[data-qa-atc]');
       if (atc) { e.preventDefault(); addFromDrawer(atc); return; }
       const more = t.closest('[data-qa-more]');
@@ -511,12 +547,16 @@
     const variants = Array.isArray(p.variants) ? p.variants : [];
     const vColour = (v) => (ci > -1 ? variantOpt(v, ci) : null);
     const list = [];
+    // alt group (same rule as snippets/product-json.liquid and the product page): photos that share the alt text of a colour's variant
+    // photo belong to that colour, for brands whose alt text is their own colour name (Soft Goat: CHALK = White)
+    const group = {};
+    variants.forEach((v) => { const a = v.featured_media && String(v.featured_media.alt || '').trim().toLowerCase(); if (a && ci > -1 && !(a in group)) group[a] = vColour(v); });
     if (Array.isArray(p.media) && p.media.length) {
       p.media.forEach((m) => {
         if (m.media_type && m.media_type !== 'image') return;
         const src = mediaSrc(m); if (!src) return;
         const byVariant = variants.find((v) => v.featured_media && String(v.featured_media.id) === String(m.id));
-        list.push({ id: m.id, src, alt: m.alt || '', colour: byVariant ? vColour(byVariant) : altColour(m.alt, values) });
+        list.push({ id: m.id, src, alt: m.alt || '', colour: byVariant ? vColour(byVariant) : (group[String(m.alt || '').trim().toLowerCase()] || altColour(m.alt, values)) });
       });
     } else {
       const seen = {};
@@ -531,7 +571,7 @@
       if (main && !seen[main]) list.unshift({ id: 'main', src: main, alt: '', colour: null });
       (p.images || []).forEach((src, i) => { const u = typeof src === 'string' ? src : (src && src.src); if (u && !seen[u]) { seen[u] = true; list.push({ id: 'i' + i, src: u, alt: '', colour: null }); } });
     }
-    return list.slice(0, 12);
+    return list.slice(0, 40); // same limit as the Liquid cards: a later colour keeps its photos
   }
   /* prices: cents (products/{handle}.js) or "120.00" strings (predictive search) -> cents */
   const cents = (x) => (x == null || x === '' ? null : (typeof x === 'number' ? x : Math.round(parseFloat(String(x).replace(/[^\d.]/g, '')) * 100) || 0));
@@ -552,7 +592,8 @@
       material: null,
       badges: OD.badgesFor ? OD.badgesFor(p, 2) : [],
       available: p.variants.some((v) => v.available),
-      preorder: poTagged(p) ? { on: true, text: '' } : undefined,
+      size_chart: p.size_chart,
+      preorder: p.preorder !== undefined ? p.preorder : (poTagged(p) ? { on: true, text: '' } : undefined),
       notify: nmTagged(p),
       coming: csTagged(p)
     };
@@ -706,53 +747,175 @@
   };
 
   /* =====================================================================
-     Wishlist drawer (header heart / side menu "My Wishlist")
+     Wishlist drawer (header heart / side menu "My Wishlist") + wishlist page (/pages/wishlist, My Account)
+     24 Dec 2026: one card per saved piece (product + colour + size, assets/theme.js). The colour dots change the
+     saved row; the size is a line of text that opens the quick view on that piece, a size or colour tapped there changes the row at
+     once. The plus adds exactly the saved size and takes the row off the wishlist; without a size that can be bought it opens the
+     quick view too.
      ===================================================================== */
   const wl = $('[data-wishlist-drawer]');
-  const productCache = {};
-  async function fetchProduct(handle) {
-    if (productCache[handle]) return productCache[handle];
-    try {
-      const r = await fetch((OD.rootUrl || '/') + 'products/' + handle + '.js', { headers: { Accept: 'application/json' } });
-      if (!r.ok) return null;
-      const p = await r.json();
-      if (OD.hcLookup) p.hidden = await OD.hcLookup(handle);
-      productCache[handle] = p;
-      return p;
-    } catch (e) { return null; }
+  const root = String(OD.rootUrl || '/').replace(/\/?$/, '/');
+  const lc = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase();
+  const wlCache = {}, wlReady = {};
+  /* product + what /products/{handle}.js does not know: hidden colours, size chart (EU sizes), pre-order. Two requests per product */
+  function wlProduct(handle) {
+    if (!wlCache[handle]) {
+      const base = root + 'products/' + encodeURIComponent(handle);
+      const pick = (html, attr) => { const m = String(html || '').match(new RegExp('<script[^>]*' + attr + '[^>]*>([\\s\\S]*?)<\\/script>')); try { return m ? JSON.parse(m[1]) : null; } catch (e) { return null; } };
+      wlCache[handle] = Promise.all([
+        fetch(base + '.js', { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : (r.status === 404 ? null : Promise.reject(new Error('product'))))),
+        fetch(base + '?sections=od-hidden-colours,od-size-chart,od-preorder', { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+      ]).then(([p, x]) => {
+        if (p) {
+          p.hidden = OD.colourHide ? pick(x['od-hidden-colours'], 'data-hc-json') || [] : [];
+          p.url = root + 'products/' + p.handle;
+          p.size_chart = pick(x['od-size-chart'], 'data-size-chart'); // both also travel in the card JSON, so the quick view knows them
+          p.__chart = OD.sizeParse ? OD.sizeParse(p.size_chart) : null;
+          p.preorder = OD.preorder ? pick(x['od-preorder'], 'data-po-json') : null;
+          OD.bcLearn && OD.bcLearn(p); // barcode for the hidden order line
+        }
+        return (wlReady[handle] = p);
+      }).catch(() => { delete wlCache[handle]; return null; });
+    }
+    return wlCache[handle];
   }
-  let wlRendering = null;
-  async function renderWishlist() {
-    if (!wl || !OD.wlGet) return;
-    const grid = $('[data-wl-grid]', wl), empty = $('[data-wl-empty]', wl), count = $('[data-wl-count]', wl);
+  /* what a saved row means on this product */
+  function wlModel(e, p) {
+    const opts = normOptions(p), ci = colourIndexOf(p), all = p.variants || [];
+    const colourOf = (v) => (ci > -1 ? variantOpt(v, ci) : null);
+    const sizeOf = (v) => (/^default title$/i.test(v.title || '') ? '' : opts.map((o, i) => (i === ci ? null : variantOpt(v, i))).filter(Boolean).join(' / '));
+    const values = hcVisible(ci > -1 ? opts[ci].values : [], p.hidden);
+    const ok = (v) => !!v.available && !(p.preorder && p.preorder.closed);
+    const byId = e.v ? all.find((v) => String(v.id) === String(e.v)) : null;
+    let colour = byId ? colourOf(byId) : (values.find((c) => lc(c) === lc(e.colour)) || null);
+    const known = !!byId || ci < 0 || !!colour;
+    if (ci > -1 && values.indexOf(colour) < 0) { const f = all.find((v) => ok(v) && values.indexOf(colourOf(v)) > -1); colour = f ? colourOf(f) : values[0] || null; }
+    const of = (c) => all.filter((v) => ci < 0 || colourOf(v) === c);
+    const mine = of(colour), one = new Set(all.map(sizeOf)).size < 2;
+    const cur = one ? mine[0] || null : (e.size && byId && colourOf(byId) === colour ? byId : null);
+    const eu = (s) => { const r = p.__chart && p.__chart.by[lc(s)]; return r ? r.eu : s; };
+    return { colour, known, mine, one, cur, ok, of, sizeOf, eu, sold: cur ? !ok(cur) : !mine.some(ok), raw: ci > -1 ? opts[ci].values : [] };
+  }
+  const wlFill = (t, s) => String(t || '').replace('__S__', () => s);
+  function wlCard(e, p) {
+    const m = wlModel(e, p), T = OD.t || {}, box = document.createElement('div');
+    box.innerHTML = OD.cardHTML(p, m.colour || null);
+    const c = box.firstElementChild; if (!c) return null;
+    const v = m.cur || m.mine.find(m.ok) || m.mine[0] || null;
+    c.classList.add('od-wlc'); c.classList.toggle('is-sold-out', m.sold); c._wl = { e, p, m };
+    $$('[data-card-prev], [data-card-next], [data-card-dots], [data-card-soldout]', c).forEach((x) => x.remove());
+    if (v) {
+      $$('[data-card-image-link], [data-card-name-link]', c).forEach((a) => a.setAttribute('href', p.url + '?variant=' + v.id));
+      const sale = v.compare_at_price > v.price, price = $('[data-card-price]', c), cmp = $('[data-card-compare]', c);
+      if (price) { price.innerHTML = money(v.price); price.classList.toggle('od-card__price--sale', sale); }
+      if (cmp) { cmp.hidden = !sale; cmp.innerHTML = sale ? money(v.compare_at_price) : ''; }
+      const b = $('[data-card-badges]', c); if (b) b.innerHTML = m.sold ? '' : OD.badgeHTML(OD.saleBadgeList(OD.badgesFor(p, 2), v.price, v.compare_at_price));
+    }
+    const heart = $('[data-wishlist-toggle]', c);
+    if (heart) { heart.removeAttribute('data-wishlist-toggle'); heart.setAttribute('data-wl-remove', ''); heart.setAttribute('aria-label', T.wlRemove || ''); heart.classList.add('is-active'); const i = $('img', heart); if (i) i.src = OD.assets.wishlistFilled; }
+    const plus = $('[data-card-quickadd]', c);
+    if (plus) { plus.removeAttribute('data-card-quickadd'); plus.removeAttribute('aria-haspopup'); plus.setAttribute('data-wl-plus', ''); plus.hidden = false; }
+    $$('[data-card-swatch]', c).forEach((b) => { b.removeAttribute('data-card-swatch'); b.setAttribute('data-wl-dot', ''); });
+    const body = $('.od-card__body', c);
+    if (m.one) { if (m.sold) body.insertAdjacentHTML('beforeend', '<p class="od-wlc__size">' + esc((OD.badges && OD.badges.soldOutLabel) || 'Sold out') + '</p>'); return c; }
+    const text = m.cur ? wlFill(m.ok(m.cur) ? T.wlBox : T.wlBoxSold, m.eu(m.sizeOf(m.cur))) : T.wlPick;
+    body.insertAdjacentHTML('beforeend', '<p class="od-wlc__size"><button type="button" data-wl-size aria-haspopup="dialog">' + esc(text) + '</button></p>');
+    return c;
+  }
+  /* rows saved before 24 Dec (no variant), or saved on the other language: written once with the variant of their colour */
+  async function wlMigrate(list) {
+    for (const e of list) {
+      const p = wlReady[e.handle]; if (!p || e.v) continue;
+      const m = wlModel(e, p); let first = null;
+      if (m.known && (e.colour || m.raw.length === 0)) first = m.mine[0];
+      else if (e.colour && !m.known) { // the colour name of the other language: same variant ids there
+        const other = root === '/' ? '/ar/' : '/';
+        const q = await fetch(other + 'products/' + encodeURIComponent(e.handle) + '.js').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (q) { const k = colourIndexOf(q); first = (q.variants || []).find((v) => k > -1 && lc(variantOpt(v, k)) === lc(e.colour)); }
+      }
+      if (first) OD.wlEdit(e, { v: String(first.id) }, { silent: true });
+    }
+  }
+  /* the row in another colour: the same size when that colour has it, else any size */
+  function wlColour(e, p, colour) {
+    const m = wlModel(e, p), list = m.of(colour), same = m.cur && !m.one ? list.find((v) => m.sizeOf(v) === m.sizeOf(m.cur)) : null, v = same || list[0];
+    return v ? { colour, v: String(v.id), size: same ? m.sizeOf(same) : '' } : null;
+  }
+  /* quick view opened from a row: what the shopper taps there is saved in the row (a preselected size is not) */
+  function wlTap(o) {
+    const e = Q.row, p = e && wlReady[e.handle]; if (!p) return;
+    const m = wlModel(e, p);
+    let now = null;
+    if (o.colour != null) now = wlColour(e, p, o.colour);
+    else { const v = (p.variants || []).find((x) => String(x.id) === String(o.variant)); if (v && !m.one) now = { colour: Q.color || '', v: String(v.id), size: m.sizeOf(v) }; }
+    if (now) { OD.wlEdit(e, now); Q.row = Object.assign({}, e, now); }
+  }
+  const wlKey = (e) => [e.handle, e.size ? 's' : 'a', e.v || lc(e.colour)].join('|');
+  async function wlRender(o) {
+    const grid = o.grid; if (!grid || !OD.wlGet) return;
     const list = OD.wlGet().slice().sort((a, b) => (b.at || 0) - (a.at || 0));
-    if (count) count.textContent = '(' + list.length + ')';
-    if (!list.length) { grid.innerHTML = ''; empty.hidden = false; return; }
-    empty.hidden = true;
-    // keep cards that are still wished; only fetch the new ones. One card per entry = product + colour (9 Nov 2026)
-    const keyOf = (i) => i.handle + '|' + (i.colour || '');
-    const have = {};
-    $$('[data-product-card]', grid).forEach((c) => { const k = c.getAttribute('data-handle') + '|' + (c.getAttribute('data-wl-colour') || ''); if (list.some((i) => keyOf(i) === k)) have[k] = c; else c.remove(); });
-    const missing = list.filter((i) => !have[keyOf(i)]);
-    if (!missing.length) return;
-    missing.forEach(() => { const sk = document.createElement('div'); sk.className = 'od-skel od-skel--card'; sk.setAttribute('data-wl-skel', ''); grid.appendChild(sk); });
-    const token = wlRendering = {};
-    const products = await Promise.all(missing.map((i) => fetchProduct(i.handle)));
-    if (token !== wlRendering) return;
+    const token = grid._wlRun = {};
+    if (o.count) o.count.textContent = '(' + list.length + ')';
+    if (!list.length) { grid.innerHTML = ''; o.empty.hidden = false; return; }
+    o.empty.hidden = true;
+    const have = {}, want = new Set(list.map(wlKey)), old = [];
+    $$('.od-wlc', grid).forEach((c) => { const k = c.getAttribute('data-wl-key'); if (want.has(k) && !have[k]) have[k] = c; else old.push(c); });
     $$('[data-wl-skel]', grid).forEach((s) => s.remove());
-    const frag = document.createElement('div');
-    products.forEach((p, k) => {
-      if (!p) return;
-      const box = document.createElement('div');
-      box.innerHTML = OD.cardHTML(Object.assign({}, p, { url: (OD.rootUrl || '/') + 'products/' + p.handle }), missing[k].colour || null);
-      const c = box.firstElementChild;
-      if (c) { c.setAttribute('data-wl-colour', missing[k].colour || ''); frag.appendChild(c); }
-    });
-    // newest first
-    Array.from(frag.children).reverse().forEach((c) => grid.insertBefore(c, grid.firstChild));
-    OD.wlPaint && OD.wlPaint(grid);
+    const need = list.filter((e) => !have[wlKey(e)]), wait = need.filter((e) => !(e.handle in wlReady));
+    if (wait.length) {
+      old.splice(0).forEach((c) => c.remove());
+      wait.forEach(() => { const sk = document.createElement('div'); sk.className = 'od-skel od-skel--card'; sk.setAttribute('data-wl-skel', ''); grid.appendChild(sk); });
+      await Promise.all(wait.map((e) => wlProduct(e.handle)));
+      if (token !== grid._wlRun) return;
+      $$('[data-wl-skel]', grid).forEach((s) => s.remove());
+    }
+    need.forEach((e) => { const p = wlReady[e.handle], c = p && wlCard(e, p); if (c) { c.setAttribute('data-wl-key', wlKey(e)); have[wlKey(e)] = c; } });
+    const focus = old.some((c) => c.contains(document.activeElement)) && grid._wlFocus;
+    old.forEach((c) => c.remove());
+    let at = grid.firstChild;
+    list.forEach((e) => { const c = have[wlKey(e)]; if (!c) return; if (c === at) at = at.nextSibling; else grid.insertBefore(c, at); });
     init(grid);
+    if (focus && have[focus.key]) { const f = $(focus.sel, have[focus.key]); f && f.focus({ preventScroll: true }); }
+    grid._wlFocus = null;
+    wlMigrate(list);
   }
+  function wlChange(card, now, sel) {
+    const e = card._wl.e; card.parentNode._wlFocus = { key: wlKey(Object.assign({}, e, now)), sel };
+    OD.wlEdit(e, now);
+  }
+  async function wlBuy(card, btn) {
+    const { e, p, m } = card._wl;
+    if (!m.cur || !m.ok(m.cur)) { openQuickAdd(card, e); return; }
+    if (btn.classList.contains('od-busy')) return;
+    OD.setLoading && OD.setLoading(btn, true);
+    try { await OD.addToCart(m.cur.id, 1, p.preorder && p.preorder.on ? p.preorder : (OD.preorder ? false : undefined)); OD.wlDrop(e); } // in the bag: off the wishlist
+    catch (err) { OD.toast && OD.toast(err.message || (OD.t && OD.t.cartError) || 'Error', 'error'); }
+    OD.setLoading && OD.setLoading(btn, false);
+  }
+  on(document, 'click', (e) => {
+    const t = e.target, card = t.closest('.od-wlc');
+    if (!card || !card._wl) return;
+    const stop = () => { e.preventDefault(); e.stopPropagation(); };
+    const dot = t.closest('[data-wl-dot]'), plus = t.closest('[data-wl-plus]');
+    if (t.closest('[data-wl-remove]')) { stop(); OD.wlDrop(card._wl.e); OD.toast && OD.toast(OD.t.removedFromWishlist); }
+    else if (t.closest('[data-wl-size]')) { stop(); openQuickAdd(card, card._wl.e); }
+    else if (plus) { stop(); wlBuy(card, plus); }
+    else if (dot) {
+      stop(); const { p, m } = card._wl, now = wlColour(card._wl.e, p, dot.getAttribute('data-value'));
+      if (now && now.colour !== m.colour) wlChange(card, now, '[data-wl-dot][aria-pressed=true]');
+    }
+  });
+  on(document, 'keydown', (e) => {
+    const heart = e.target.closest && e.target.closest('[data-wl-remove]');
+    if (heart && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); heart.click(); return; }
+    // Escape in a quick view that was opened from the wishlist goes back to the wishlist
+    if (e.key === 'Escape' && Q.fromWl && OD.openModals && OD.openModals.has('quick-add')) { e.preventDefault(); e.stopPropagation(); closeQuickAdd(); }
+  }, true);
+
+  function renderWishlist() { if (wl) wlRender({ grid: $('[data-wl-grid]', wl), empty: $('[data-wl-empty]', wl), count: $('[data-wl-count]', wl) }); }
+  const wlPage = () => { const r = $('[data-wishlist-page]'); if (r) wlRender({ grid: $('[data-wishlist-grid]', r), empty: $('[data-wishlist-empty]', r), count: $('[data-wishlist-count]', r) }); };
+  on(document, 'od:wishlist', wlPage);
+  if (document.readyState === 'loading') on(document, 'DOMContentLoaded', wlPage); else wlPage();
   function openWishlist(fromMenu) {
     if (!wl) return;
     wl.classList.toggle('od-wl--from-menu', !!fromMenu);

@@ -1,0 +1,55 @@
+{%- comment -%}
+  Bag time (24 Dec 2026): a piece that stays in the bag longer than Theme settings > Wishlist > "Days in the bag ..." goes back to
+  the wishlist with its colour and size. Silent: nothing about it is written anywhere. 0 = off.
+  Signed-in customers with the shared bag: the time lives with the saved bag (field c, Cloudflare program omarieden-returns),
+  snippets/bag-sync.liquid hides the piece and assets/od-bag.js asks the program to move it. Everybody else: this file keeps the
+  time in the browser, od_bag_t = { variant: [since, quantity] }, and hides the piece before the first paint; assets/od-bagtime.js moves it.
+  A piece without a time (in the bag before this went live, or a new browser) starts now. Added again or other quantity = starts again.
+  Never on the bag page, never within 24 hours of a click on Checkout (od_checkout_at): an open checkout would lose the piece.
+  Never gift lines, gift cards or event tickets. Rendered right after bag-sync.
+{%- endcomment -%}
+{%- if settings.bag_days != 0 and request.design_mode == false -%}
+<script>
+(function () {
+  var OD = window.OD, DAY = 864e5, DAYS = {{ settings.bag_days | default: 7 }}, KEY = 'od_bag_t';
+  function get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full */ } }
+  document.addEventListener('submit', function (e) { /* the shopper goes to pay */
+    if (e.submitter && e.submitter.name === 'checkout') { set('od_checkout_at', Date.now()); if (OD.bagHold) OD.bagHold(); }
+  }, true);
+  if (OD.bag && !OD.bag.off) { set(KEY, null); return; } /* the shared bag has its own clock */
+  if (OD.bagOut) return;                                 /* emptied after a log out right now */
+
+  function own(x) { if (x.g) return false; for (var k in x.p || {}) if (k !== '_Barcode' && k !== 'Pre-order' && x.p[k]) return false; return true; }
+  function sum(list) { var m = {}; list.forEach(function (x) { if (own(x)) m[x.i] = (m[x.i] || 0) + x.q; }); return m; }
+  function see(list) {
+    var m = sum(list), r = get(KEY) || {}, n = {}, now = Date.now(), i;
+    for (i in m) n[i] = r[i] && r[i][1] === m[i] && r[i][0] <= now ? r[i] : [now, m[i]];
+    if (JSON.stringify(n) !== JSON.stringify(r)) set(KEY, n);
+    return n;
+  }
+  var C = OD.bagClock = {
+    lines: function (cart) { return cart.items.map(function (x) { return { i: x.variant_id, q: x.quantity, k: x.key, g: x.gift_card, p: x.properties, x: x }; }); },
+    paying: function () { return Date.now() - (get('od_checkout_at') || 0) < DAY; },
+    due: function (list) { var n = see(list); return list.filter(function (x) { return own(x) && n[x.i] && Date.now() - n[x.i][0] > DAYS * DAY; }); },
+    after: function (url, d) { /* every bag request of theme.js */
+      if (d && Array.isArray(d.items) && typeof d.item_count === 'number') { see(C.lines(d)); return; }
+      if (!/\/cart\/add/.test(url) || !d) return;
+      var r = get(KEY) || {}; (d.items || [d]).forEach(function (x) { if (x.variant_id) r[x.variant_id] = [Date.now(), x.quantity]; }); set(KEY, r);
+    }
+  };
+  var list = [{% for item in cart.items %}{ i: {{ item.variant_id }}, q: {{ item.quantity }}, k: {{ item.key | json }}, g: {{ item.product.gift_card? | json }}, p: {{ item.properties | json }} }{% unless forloop.last %},{% endunless %}{% endfor %}];
+  list.forEach(function (x) { if (Array.isArray(x.p)) { var o = {}; x.p.forEach(function (y) { o[y[0]] = y[1]; }); x.p = o; } });
+  var due = C.due(list);
+  if (!due.length || {{ template.name | json }} === 'cart' || C.paying()) return;
+  C.go = true;
+  var n = OD.cartCount, css = document.createElement('style'); css.setAttribute('data-bag-time', '');
+  due.forEach(function (x) { n -= x.q; });
+  css.textContent = due.map(function (x) { return '[data-cartd-item][data-key="' + x.k + '"]'; }).join(',') + '{display:none!important}';
+  document.head.appendChild(css);
+  OD.cartCount = n = Math.max(0, n);
+  document.querySelectorAll('[data-cart-count]').forEach(function (el) { el.textContent = n; });
+  document.querySelectorAll('[data-cart-count-wrap]').forEach(function (el) { el.style.setProperty('display', n > 0 ? 'flex' : 'none', 'important'); });
+})();
+</script>
+{%- endif -%}

@@ -400,3 +400,30 @@
 
 /* quick view: size text hidden while the size chart of a browser-built card loads, so labels never swap (assets/od-size.js) */
 .od-qa__sizes.is-sz-wait .od-qa__size { color: transparent !important; }
+
+/* ---------- wishlist cards: drawer + page (24 Dec 2026) ---------- */
+[data-wishlist-grid] { align-items: start; }
+.od-wlc .od-card__media { overflow: hidden; }
+.od-wlc .od-card__plus.od-busy { position: absolute; }
+.od-wlc .od-card__body { padding-inline: 0; }
+.od-wlc .od-card__row { display: block; min-height: 0; }
+.od-wlc .od-card__name { min-height: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.od-wlc .od-card__prices { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 0 10px; margin-top: 4px; }
+.od-wlc .od-card__swatches { flex-wrap: wrap; }
+.od-wlc .od-card__dot { cursor: pointer; position: relative; }
+.od-wlc .od-card__dot::after { content: ""; position: absolute; inset: -6px -3px; }
+.od-wlc__size { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: var(--od-maroon); }
+.od-wlc__size button { position: relative; max-width: 100%; margin: 0; padding: 0 0 3px; border: 0; border-bottom: 1px solid rgba(85, 28, 37, .35); border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.od-wlc__size button::after { content: ""; position: absolute; inset: -10px -8px; }
+.od-wlc__size button:hover { border-bottom-color: currentColor; }
+.od-wlc__size button:focus-visible { outline: 1px solid var(--od-maroon); outline-offset: 3px; }
+@media (max-width: 767px) { [data-wishlist-grid]._ProductCollection_1ajxu_41 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 24px 12px !important; } }
+
+/* ---------- quick view: heart in the button row, proportions of the product page (24 Dec 2026): square as high as the
+   button, heart 47% of it, 1px line, 2px corners, 8px gap ---------- */
+.od-qa .od-qa__buy { --od-buy: 48px; display: flex; align-items: center; gap: 8px; margin-top: 18px; }
+.od-qa .od-qa__buy .od-qa__atc { flex: 1 1 auto; width: auto; min-width: 0; height: var(--od-buy); margin-top: 0; }
+.od-qa .od-qa__buy .od-qa__heart { flex: none; display: flex; align-items: center; justify-content: center; width: var(--od-buy); height: var(--od-buy); padding: 0; border: 1px solid rgba(85, 28, 37, .2); border-radius: 2px; background: none; box-shadow: none; outline: none; cursor: pointer; }
+.od-qa .od-qa__buy .od-qa__heart img { display: block; flex: none; width: calc(var(--od-buy) * .47) !important; height: calc(var(--od-buy) * .47) !important; max-width: none; object-fit: contain; }
+.od-qa .od-qa__buy .od-qa__heart:focus-visible { outline: 1px solid var(--od-maroon); outline-offset: 2px; }
+@media (max-width: 767px) { .od-qa .od-qa__buy { --od-buy: 46px; margin-top: 14px; } }

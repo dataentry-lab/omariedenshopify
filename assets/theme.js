@@ -291,68 +291,139 @@
     if (img && src) { img.removeAttribute('srcset'); img.src = src; }
   });
 
-  /* ---------- wishlist (browser storage, per device) ---------- */
-  const WL_KEY = 'od_wishlist' + (OD.customerId ? '_' + OD.customerId : '');
-  function wlGet() { try { return JSON.parse(localStorage.getItem(WL_KEY) || '[]'); } catch (e) { return []; } }
-  /* 13 Dec 2026: signed-in customers' wishlists are saved to their account (Cloudflare program omarieden-returns through
+  /* ---------- wishlist (browser storage, per device) ----------
+     13 Dec 2026: signed-in customers' wishlists are saved to their account (Cloudflare program omarieden-returns through
      the Shopify App Proxy, /apps/returns/wishlist), so they follow the customer to every device and the team sees them
      (customer metafield custom.wishlist + monitor page Wishlists). Guests keep the device-only list. Switch: Theme
-     settings > Wishlist. A change made on this device is marked dirty until the program has it, so it is never lost. */
+     settings > Wishlist. A change made on this device is marked dirty until the program has it, so it is never lost.
+     24 Dec 2026: an entry remembers the exact piece: { handle, id: product, colour, v: variant, size, from, at }.
+       size filled = that size, v = its variant. size '' = any size, v = the first variant of the colour (the same id on the
+       English and the Arabic site, so one colour with two names is one piece). One row per product + colour + size.
+       Entries saved before have no v / size: any size; without a colour they stand for every colour of the product.
+       from = bag | product | card | quick (quick view). The drawer and the wishlist page are drawn by assets/od-card.js. */
+  const WL_KEY = 'od_wishlist' + (OD.customerId ? '_' + OD.customerId : '');
   const WL_SYNC = !!(OD.customerId && OD.wlSync);
   const WL_DIRTY = WL_KEY + '_dirty', WL_SEEN = WL_KEY + '_synced';
-  let wlQuiet = false, wlPushT = 0;
+  let wlPushT = 0, wlRev = 0;
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
-  function wlSet(list) {
+  const lc = (s) => String(s == null ? '' : s).trim().toLowerCase();
+  function wlGet() { try { const l = JSON.parse(localStorage.getItem(WL_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  /* o.quiet = came from the account, nothing to send back; o.silent = not a shopper action (analytics); o.edit = other colour / size of a row */
+  function wlSet(list, o) {
+    o = o || {};
     try { localStorage.setItem(WL_KEY, JSON.stringify(list)); } catch (e) {}
-    if (WL_SYNC && !wlQuiet) { lsSet(WL_DIRTY, '1'); clearTimeout(wlPushT); wlPushT = setTimeout(wlPush, 700); }
-    if (wlQuiet) list.__sync = true;
+    wlRev++;
+    if (WL_SYNC && !o.quiet) { lsSet(WL_DIRTY, '1'); clearTimeout(wlPushT); wlPushT = setTimeout(wlPush, 700); }
+    if (o.quiet || o.silent) list.__sync = true;
+    if (o.edit) list.__edit = true;
     document.dispatchEvent(new CustomEvent('od:wishlist', { detail: list }));
   }
+  const wlRow = (i) => ({ handle: i.handle, id: i.id || '', colour: i.colour === '' ? null : i.colour, v: i.v || '', size: i.size || '', from: i.from || '', at: i.at });
   function wlPush() {
-    fetch('/apps/returns/wishlist', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ list: wlGet() }) })
-      .then((r) => r.json()).then((j) => { if (j && j.ok) { lsSet(WL_DIRTY, null); lsSet(WL_SEEN, String(Date.now())); } }).catch(() => {});
+    const rev = wlRev;
+    fetch('/apps/returns/wishlist', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ f: 2, seen: Number(lsGet(WL_SEEN)) || 0, list: wlGet() }) })
+      .then((r) => r.json()).then((j) => {
+        if (!j || !j.ok || rev !== wlRev) return; // changed again meanwhile: the next send clears the mark
+        lsSet(WL_DIRTY, null); lsSet(WL_SEEN, String(j.t || Date.now()));
+        if (Array.isArray(j.list)) wlSet(j.list.map(wlRow), { quiet: true }); // a piece came back from the bag on another device
+      }).catch(() => {});
+  }
+  const wlSameColour = (a, b) => !!(a.v && a.v === b.v) || lc(a.colour) === lc(b.colour);
+  function wlSame(a, b) {
+    if (a.handle !== b.handle || !!a.size !== !!b.size) return false;
+    if (a.size && a.v && b.v) return a.v === b.v;
+    return wlSameColour(a, b) && lc(a.size) === lc(b.size);
   }
   function wlUnion(a, b) {
-    const seen = new Set(), out = [];
-    a.concat(b).forEach((i) => { if (!i || !i.handle) return; const k = i.handle + '|' + String(i.colour || '').toLowerCase(); if (seen.has(k)) return; seen.add(k); out.push(i); });
-    return out;
+    const out = [];
+    a.concat(b).forEach((i) => { if (i && i.handle && !out.some((x) => wlSame(x, i))) out.push(i); });
+    return out.filter((i) => i.size || !out.some((x) => x.size && x.handle === i.handle && wlSameColour(x, i)));
   }
   function wlBoot() {
-    if (!WL_SYNC) return;
-    fetch('/apps/returns/wishlist', { credentials: 'same-origin', headers: { accept: 'application/json' } })
+    if (!WL_SYNC) return Promise.resolve();
+    const rev = wlRev;
+    return fetch('/apps/returns/wishlist', { credentials: 'same-origin', headers: { accept: 'application/json' } })
       .then((r) => r.json()).then((j) => {
         if (!j || !j.ok || !Array.isArray(j.list)) return;
-        const server = j.list.map((i) => ({ handle: i.handle, id: i.id || '', colour: i.colour === '' ? null : i.colour, at: i.at }));
+        const server = j.list.map(wlRow);
         let guest = []; try { guest = JSON.parse(lsGet('od_wishlist') || '[]'); } catch (e) {}
         const local = wlGet();
         let list, push = false;
         if (lsGet(WL_DIRTY)) { list = local; push = true; }
+        else if (rev !== wlRev) return;
         else if (!lsGet(WL_SEEN)) { list = wlUnion(server, local); push = list.length !== server.length; }
         else list = server;
         if (guest.length) { list = wlUnion(list, guest); push = true; lsSet('od_wishlist', null); }
-        wlQuiet = true; wlSet(list); wlQuiet = false;
-        lsSet(WL_SEEN, String(Date.now()));
-        if (push) { lsSet(WL_DIRTY, '1'); wlPush(); }
+        if (push) lsSet(WL_DIRTY, '1'); else lsSet(WL_SEEN, String(j.t || Date.now()));
+        wlSet(list, { quiet: true });
+        if (push) wlPush();
       }).catch(() => {});
   }
-  /* 9 Nov 2026: one entry per product + colour (the client: hearting one colour card must not select every colour).
-     Entry = { handle, id, colour, at }. Legacy entries without a colour (saved before this change) match every colour
-     of that product until they are removed once. */
-  const wlMatch = (i, handle, colour) => i.handle === handle && (i.colour == null || !colour || i.colour === colour);
-  function wlHas(handle, colour) { return wlGet().some((i) => wlMatch(i, handle, colour || '')); }
-  function wlToggle(handle, id, colour) {
-    colour = colour || '';
+  /* does a row belong to this colour of this product? ids = the variants of the colour (known from the product data in the page) */
+  const wlInColour = (i, handle, colour, ids) => i.handle === handle && ((!i.v && !i.colour) || !colour || lc(i.colour) === lc(colour) || !!(i.v && ids && ids.indexOf(i.v) > -1));
+  /* v given (product page) = that size or an any-size row; not given (cards) = any row of the colour */
+  const wlHit = (i, handle, colour, o) => wlInColour(i, handle, colour, o.ids) && (o.v == null || !i.size || i.v === String(o.v));
+  function wlHas(handle, colour, o) { return wlGet().some((i) => wlHit(i, handle, colour || '', o || {})); }
+  /* adds one row; a size replaces the any-size row of its colour. Returns false when the piece is already there */
+  function wlAdd(e, ids, o) {
     let list = wlGet();
-    const has = list.some((i) => wlMatch(i, handle, colour));
-    if (has) list = list.filter((i) => !wlMatch(i, handle, colour)); else list.push({ handle, id, colour, at: Date.now() });
-    wlSet(list);
-    let msg = has ? OD.t.removedFromWishlist : OD.t.addedToWishlist;
-    if (!has && !OD.customerId && OD.wlSync && OD.t.wishlistSignIn && !sessionStorage.getItem('od_wl_hint')) {
-      msg = OD.t.wishlistSignIn; try { sessionStorage.setItem('od_wl_hint', '1'); } catch (e) {}
-    }
+    if (list.some((i) => wlSame(i, e))) return false;
+    if (e.size) list = list.filter((i) => i.size || !(i.v || i.colour || !e.colour) || !wlInColour(i, e.handle, e.colour || '', ids));
+    list.push({ handle: e.handle, id: e.id || '', colour: e.colour || '', v: e.v ? String(e.v) : '', size: e.size || '', from: e.from || '', at: Date.now() });
+    wlSet(list, o);
+    return true;
+  }
+  const wlEsc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function wlToast(colour, size) {
+    const T = OD.t, what = colour && size ? T.wlColourSize.replace('__C__', () => wlEsc(colour)).replace('__S__', () => wlEsc(size)) : (colour ? wlEsc(colour) : (size ? T.wlSize.replace('__S__', () => wlEsc(size)) : ''));
+    let msg = what ? T.wlSaved.replace('__W__', () => what) : T.addedToWishlist;
+    let first = false; try { first = !sessionStorage.getItem('od_wl_hint'); } catch (e) {}
+    if (!OD.customerId && OD.wlSync && first) { msg += '. ' + T.wlSignIn; try { sessionStorage.setItem('od_wl_hint', '1'); } catch (e) {} }
     toast(msg);
-    return !has;
+  }
+  /* o: ids, v (product page: the selected variant), size (only when the shopper picked one), label (size as shown), from */
+  function wlToggle(handle, id, colour, o) {
+    colour = colour || ''; o = o || {};
+    const list = wlGet(), has = list.some((i) => wlHit(i, handle, colour, o));
+    if (has) { wlSet(list.filter((i) => !wlHit(i, handle, colour, o))); toast(OD.t.removedFromWishlist); return false; }
+    wlAdd({ handle, id, colour, v: o.size ? o.v : (o.ids && o.ids[0]), size: o.size || '', from: o.from || 'card' }, o.ids);
+    wlToast(colour, o.size ? o.label || o.size : '');
+    return true;
+  }
+  /* bag > "Move to wishlist": el carries the exact piece */
+  function wlFromBag(el) {
+    const a = (n) => el.getAttribute(n) || '', e = { handle: a('data-handle'), id: a('data-product-id'), colour: a('data-colour'), v: a('data-variant-id'), size: a('data-size'), from: 'bag' };
+    if (!e.handle) return;
+    wlAdd(e, [e.v]);
+    wlToast(e.colour, e.size);
+  }
+  /* another colour / size for one row (wishlist drawer + page); the row it becomes may exist already */
+  function wlEdit(old, now, o) {
+    const at = (l) => l.findIndex((i) => wlSame(i, old));
+    let list = wlGet(); if (at(list) < 0) return;
+    now = Object.assign({}, list[at(list)], now);
+    if (list.some((i) => !wlSame(i, old) && wlSame(i, now))) list = list.filter((i) => !wlSame(i, old));
+    else list[at(list)] = now;
+    wlSet(list, Object.assign({ edit: true }, o));
+  }
+  function wlDrop(e) { const l = wlGet(), n = l.filter((i) => !wlSame(i, e)); if (n.length !== l.length) wlSet(n); }
+  /* the shopper put a piece in the bag, from anywhere (24 Dec 2026): that size leaves the wishlist, and so does an any-size row of its
+     colour. Called by OD.addToCart only: the shared bag (od-bag.js) and the gift script add with their own requests */
+  function wlBought(vid, data) {
+    vid = String(vid);
+    const x = ((data && data.items) || []).find((i) => String(i.variant_id || i.id) === vid) || {}, ids = bcSame[vid] || [vid];
+    const c = (x.options_with_values || []).find((o) => /^(colou?r|اللون|لون)$/i.test(String(o.name || '').trim())), colour = c ? lc(c.value) : '';
+    const list = wlGet(), left = list.filter((i) => !(i.size ? i.v === vid : (i.v ? ids.indexOf(i.v) > -1 : i.handle === x.handle && (i.colour ? !!colour && lc(i.colour) === colour : !colour))
+      || (!i.size && i.v && i.handle === x.handle && !!colour && lc(i.colour) === colour)));
+    if (left.length !== list.length) wlSet(left);
+  }
+  /* pieces that stayed in the bag for too long (Theme settings > Wishlist). Signed in: the program has already put them in the
+     account list, read it again. Guest: true only when they are really stored, the bag line is removed after that. */
+  function wlBack(rows, stored) {
+    if (stored && WL_SYNC) return wlBoot();
+    rows.forEach((e) => wlAdd(e, e.ids || [e.v], { silent: true }));
+    const l = wlGet(); return rows.every((e) => l.some((i) => wlSame(i, e)));
   }
   /* colour of a heart: its own data-wishlist-colour, else the colour its card is showing right now */
   function wlColourOf(el) {
@@ -361,10 +432,19 @@
     const card = el.closest('[data-product-card]');
     return card ? (card.getAttribute('data-color-value') || '') : '';
   }
+  /* variants of the colour a card shows, from the card's own JSON */
+  function wlIdsOf(el, colour) {
+    const card = el.closest('[data-product-card]'); if (!card) return null;
+    if (card.__wlj === undefined) { const s = $('script[data-card-json]', card); try { card.__wlj = s ? JSON.parse(s.textContent) : null; } catch (e) { card.__wlj = null; } }
+    const d = card.__wlj; if (!d || !Array.isArray(d.variants)) return null;
+    const k = (d.options || []).findIndex((o) => o && (o.name === d.color || /^(colou?r|اللون|لون)$/i.test(String(o.name || '').trim())));
+    return d.variants.filter((v) => k < 0 || !colour || v['option' + (k + 1)] === colour).map((v) => String(v.id));
+  }
   function wlPaint(root) {
+    const list = wlGet(), known = new Set(list.map((i) => i.handle));
     $$('[data-wishlist-toggle]', root).forEach((el) => {
-      const img = $('img', el);
-      const active = wlHas(el.getAttribute('data-wishlist-handle'), wlColourOf(el));
+      const img = $('img', el), h = el.getAttribute('data-wishlist-handle'), c = wlColourOf(el);
+      const active = known.has(h) && (list.some((i) => wlHit(i, h, c, {})) || list.some((i) => i.v && i.handle === h) && list.some((i) => wlHit(i, h, c, { ids: wlIdsOf(el, c) })));
       el.classList.toggle('is-active', active);
       if (img) img.src = active ? OD.assets.wishlistFilled : OD.assets.wishlist;
     });
@@ -373,18 +453,20 @@
     const t = e.target.closest('[data-wishlist-toggle]');
     if (!t) return;
     e.preventDefault(); e.stopPropagation();
-    wlToggle(t.getAttribute('data-wishlist-handle'), t.getAttribute('data-wishlist-id'), wlColourOf(t));
-    wlPaint(document);
+    const c = wlColourOf(t);
+    wlToggle(t.getAttribute('data-wishlist-handle'), t.getAttribute('data-wishlist-id'), c, { ids: wlIdsOf(t, c) || undefined, from: 'card' });
   });
   on(document, 'od:wishlist', () => wlPaint(document));
   wlBoot();
   OD.wishlist = { get: wlGet, set: wlSet, has: wlHas, toggle: wlToggle, paint: wlPaint };
+  OD.wlAdd = wlAdd; OD.wlFromBag = wlFromBag; OD.wlEdit = wlEdit; OD.wlDrop = wlDrop; OD.wlBack = wlBack; OD.wlSame = wlSame;
 
   /* ---------- cart ---------- */
   async function cartRequest(url, body) {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
     const data = await r.json();
     if (!r.ok) throw new Error(data.description || data.message || OD.t.cartError);
+    if (OD.bagClock) OD.bagClock.after(url, data); // how long a piece has been in the bag (snippets/bag-time.liquid)
     return data;
   }
   function setCartCount(n) {
@@ -419,7 +501,11 @@
   const BC_KEY = '_Barcode';
   const bcMap = {};     // variant id -> barcode ('' = the variant has none)
   const bcFetch = {};   // handle -> promise
+  const bcSame = {};    // variant id -> all variants of its colour, in product order (wishlist)
   function bcLearn(p) {
+    const vs = (p && p.variants) || [], k = ((p && p.options) || []).findIndex((o) => /^(colou?r|اللون|لون)$/i.test(String((o && o.name) || o || '').trim())), by = {};
+    vs.forEach((v) => { if (v && v.id != null) (by[k < 0 ? '' : v['option' + (k + 1)] != null ? v['option' + (k + 1)] : (v.options || [])[k]] ||= []).push(String(v.id)); });
+    Object.keys(by).forEach((c) => by[c].forEach((id) => { bcSame[id] = by[c]; }));
     ((p && p.variants) || []).forEach((v) => { if (v && v.id != null && 'barcode' in v) bcMap[String(v.id)] = v.barcode ? String(v.barcode).trim() : ''; });
   }
   function bcKnown(variantId) {
@@ -495,6 +581,7 @@
     if (Object.keys(props).length) line.properties = props;
     const data = await cartRequest(OD.cartAddUrl + '.js', { items: [line] });
     if ((po === undefined && OD.preorder) || OD.barcodeLine) { try { await lineFix(data, po === undefined); } catch (e) { /* the line stays without the note */ } }
+    try { bcKnown(variantId); wlBought(variantId, data); } catch (e) { /* the wishlist stays as it is */ }
     toast(OD.t.addedToCart);
     setCartCount((OD.cartCount || 0) + (quantity || 1));
     // open the cart drawer right away; it re-renders itself and corrects the count
@@ -830,13 +917,14 @@
       // 18 Nov 2026: size guide (assets/od-size.js): EU on the size boxes + "On the label" line
       OD.sizePaint && OD.sizePaint(root, sizeIdx > -1 ? selected[sizeIdx] : null);
     };
-    let fromGallery = false;
+    let fromGallery = false, sizeTapped = false;
     on(root, 'click', (e) => {
       const el = e.target.closest('[data-option-value]');
       if (!el) return;
       e.preventDefault();
       const i = parseInt(el.closest('[data-option-index]').getAttribute('data-option-index'), 10);
       selected[i] = el.getAttribute('data-option-value');
+      if (i === sizeIdx) sizeTapped = true; // the page preselects a size; only a tapped one is saved with the heart
       paint();
     });
     paint();
@@ -926,10 +1014,15 @@
     // wishlist button on PDP
     const wb = $('[data-pdp-wishlist]', root);
     if (wb) {
-      // the heart is per colour (9 Nov 2026): it follows the selected colour swatch
+      // the heart follows the selected colour + size (24 Dec 2026): filled for that size or an any-size row of the colour
       const wbColour = () => (colorIdx > -1 ? selected[colorIdx] || '' : '');
-      const paintWb = () => { const img = $('img', wb); img.src = wlHas(product.handle, wbColour()) ? OD.assets.wishlistFilled : OD.assets.wishlist; };
-      on(wb, 'click', (e) => { e.preventDefault(); wlToggle(product.handle, product.id, wbColour()); paintWb(); });
+      const manySizes = sizeIdx > -1 && new Set(product.variants.map((pv) => pv.options[sizeIdx])).size > 1;
+      const wbPiece = () => {
+        const v = findVariant(), size = sizeTapped && manySizes && v ? selected[sizeIdx] : '';
+        return { ids: product.variants.filter((pv) => colorIdx < 0 || pv.options[colorIdx] === selected[colorIdx]).map((pv) => String(pv.id)), v: v ? String(v.id) : '', size, label: size && OD.sizeEU ? OD.sizeEU(root, size) : size, from: 'product' };
+      };
+      const paintWb = () => { const img = $('img', wb), on_ = wlHas(product.handle, wbColour(), wbPiece()); img.src = on_ ? OD.assets.wishlistFilled : OD.assets.wishlist; wb.setAttribute('aria-pressed', String(on_)); };
+      on(wb, 'click', (e) => { e.preventDefault(); wlToggle(product.handle, product.id, wbColour(), wbPiece()); paintWb(); });
       root.__wlPaint = paintWb;
       on(document, 'od:wishlist', paintWb);
       paintWb();
@@ -971,8 +1064,8 @@
       }
       const move = e.target.closest('[data-move-to-wishlist]');
       if (move) {
-        const handle = move.getAttribute('data-handle'), id = move.getAttribute('data-product-id'), line = move.getAttribute('data-line'), colour = move.getAttribute('data-colour') || '';
-        if (!wlHas(handle, colour)) wlToggle(handle, id, colour);
+        const line = move.getAttribute('data-line');
+        wlFromBag(move);
         try { await cartRequest(OD.cartChangeUrl + '.js', { line: parseInt(line, 10), quantity: 0 }); await refresh(); } catch (err) { toast(err.message, 'error'); }
         return;
       }
@@ -987,34 +1080,6 @@
     });
     on(page, 'input', (e) => { if (e.target.matches('[data-promo-input]')) { const b = $('[data-promo-apply]', page); b && (b.disabled = !e.target.value.trim()); } });
     on(page, 'keydown', (e) => { if (e.target.matches('[data-promo-input]') && e.key === 'Enter') { e.preventDefault(); $('[data-promo-apply]', page).click(); } });
-  }
-
-  /* ---------- wishlist page ---------- */
-  async function initWishlistPage() {
-    const root = $('[data-wishlist-page]');
-    if (!root) return;
-    const grid = $('[data-wishlist-grid]', root);
-    const empty = $('[data-wishlist-empty]', root);
-    const count = $('[data-wishlist-count]', root);
-    const render = async () => {
-      const list = wlGet().sort((a, b) => b.at - a.at);
-      count && (count.textContent = '(' + list.length + ')');
-      if (!list.length) { grid.innerHTML = ''; empty.hidden = false; return; }
-      empty.hidden = true;
-      grid.innerHTML = '<div class="od-skel od-skel--card"></div>'.repeat(Math.min(list.length, 6));
-      const products = await Promise.all(list.map((i) => fullProduct(i.handle)));
-      // one card per saved entry, in that entry's colour (od-card.js OD.cardHTML when loaded, else the plain card)
-      grid.innerHTML = products.map((p, k) => {
-        if (!p) return '';
-        const colour = list[k].colour || '';
-        if (OD.cardHTML && OD.cardHTML !== cardHTML) return OD.cardHTML(Object.assign({}, p, { url: OD.rootUrl + 'products/' + p.handle }), colour || null);
-        return cardHTML({ id: p.id, handle: p.handle, title: p.title, vendor: p.vendor, url: OD.rootUrl + 'products/' + p.handle, featured_image: p.featured_image, price: p.price, options: p.options });
-      }).join('');
-      wlPaint(grid);
-      OD.initCards && OD.initCards(grid);
-    };
-    on(document, 'od:wishlist', render);
-    render();
   }
 
   /* ---------- misc: FAQ search + category tabs, brands A-Z, contact counter, textarea counter ---------- */
@@ -1129,7 +1194,6 @@
     initProduct();
     initRecommendations();
     initCartPage();
-    initWishlistPage();
     initMisc();
     wlPaint(document);
     setCartCount(OD.cartCount || 0);

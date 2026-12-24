@@ -167,7 +167,14 @@
           addedToCart: {{ 'products.product.added_to_cart' | t | json }},
           addedToWishlist: {{ 'wishlist.added' | t | json }},
           removedFromWishlist: {{ 'wishlist.removed' | t | json }},
-          wishlistSignIn: {{ 'wishlist.sign_in_hint' | t | json }},
+          wlSaved: {{ 'wishlist.saved' | t: piece: '__W__' | json }},
+          wlColourSize: {{ 'wishlist.colour_size' | t: colour: '__C__', size: '__S__' | json }},
+          wlSize: {{ 'wishlist.only_size' | t: size: '__S__' | json }},
+          wlSignIn: {{ 'wishlist.sign_in_more' | t | json }},
+          wlRemove: {{ 'wishlist.remove' | t | json }},
+          wlPick: {{ 'wishlist.select_size' | t | json }},
+          wlBox: {{ 'wishlist.size' | t: size: '__S__' | json }},
+          wlBoxSold: {{ 'wishlist.size_sold_out' | t: size: '__S__' | json }},
           cartError: {{ 'cart.general.error' | t | json }},
           viewResults: {{ 'search.view_results' | t | json }},
           suggestion: {{ 'search.suggestion' | t | json }},
@@ -191,6 +198,7 @@
     <div id="root">
       {%- unless rx_portal -%}{%- sections 'header-group' -%}{%- endunless -%}
       {%- render 'bag-sync' -%}
+      {%- render 'bag-time' -%}
       <main id="MainContent">
         {%- comment -%} no breadcrumbs on the home page or on pages with the transparent header (about, contact, faqs), client 7 Sep {%- endcomment -%}
         {%- unless request.page_type == 'index' or request.page_type == 'password' or request.page_type == '404' or dark_header or rx_portal -%}
@@ -235,6 +243,7 @@
     {%- unless settings.size_guide_enabled == false %}<script src="{{ 'od-size.js' | asset_url }}" defer></script>{%- endunless %}
     {%- if customer and settings.bag_account_sync != false %}<script src="{{ 'od-bag.js' | asset_url }}" defer></script>{%- endif %}
     <script src="{{ 'theme.js' | asset_url }}" defer></script>
+    {%- unless settings.bag_days == 0 %}<script src="{{ 'od-bagtime.js' | asset_url }}" defer></script>{%- endunless %}
     {%- unless settings.ad_source_tracking == false %}<script src="{{ 'od-attribution.js' | asset_url }}" defer></script>{%- endunless %}
     {%- unless settings.cur_enabled == false %}<script src="{{ 'od-currency.js' | asset_url }}" defer></script>{%- endunless %}
     <script src="{{ 'od-card.js' | asset_url }}" defer></script>

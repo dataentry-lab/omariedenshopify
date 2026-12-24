@@ -24,11 +24,24 @@
   if n != bs.n or lo.id != bs.o
     assign same = false
   endif
+  assign bag_days = 0
+  assign now_ms = 'now' | date: '%s' | times: 1000
+  if settings.bag_days != 0 and settings.wishlist_account_sync != false and template.name != 'cart' and request.design_mode == false
+    assign bag_days = settings.bag_days | default: 7
+    assign cut = bag_days | times: 86400000
+    assign cut = now_ms | minus: cut
+    for l in bs.l
+      assign since = l.c | default: 1798125000000
+      if since < cut
+        assign same = false
+      endif
+    endfor
+  endif
 -%}
 <script>
 (function () {
   var OD = window.OD, CID = String({{ customer.id | json }});
-  var B = OD.bag = { cid: CID, saved: {{ bs | json }},
+  var B = OD.bag = { cid: CID, days: {{ bag_days }}, now: {{ now_ms }}, saved: {{ bs | json }},
     cart: [{% for item in cart.items %}{ i: {{ item.variant_id }}, h: {{ item.product.handle | json }}, q: {{ item.quantity }}, k: {{ item.key | json }}, p: {{ item.properties | json }}, g: {{ item.product.gift_card? | json }} }{% unless forloop.last %},{% endunless %}{% endfor %}],
     order: {% if lo %}{ id: {{ lo.id }}, at: {{ lo.created_at | date: '%s' }}000, l: [{% unless lo.id == bs.o %}{% for li in lo.line_items %}[{{ li.variant_id | json }}, {{ li.quantity }}]{% unless forloop.last %},{% endunless %}{% endfor %}{% endunless %}] }{% else %}null{% endif %},
     items: {% if bs and same == false %}[{% for v in customer.metafields.custom.bag_items.value %}{ i: {{ v.id }}, h: {{ v.product.handle | json }}, pid: {{ v.product.id | json }}, t: {{ v.product.title | json }}, vd: {{ v.product.vendor | json }}, u: {{ v.url | json }}, im: {% if v.image %}{{ v.image | image_url: width: 300 | json }}{% elsif v.product.featured_image %}{{ v.product.featured_image | image_url: width: 300 | json }}{% else %}''{% endif %}, pr: {{ v.price | json }}, a: {{ v.available | json }}, mx: {% if v.inventory_management == 'shopify' and v.inventory_policy == 'deny' %}{{ v.inventory_quantity | at_most: 10 | at_least: 0 }}{% else %}99{% endif %}, d: {{ v.product.has_only_default_variant | json }}, o: [{% for op in v.product.options_with_values %}{%- assign ix = forloop.index0 -%}{ name: {{ op.name | json }}, value: {{ v.options[ix] | json }} }{% unless forloop.last %},{% endunless %}{% endfor %}] }{% unless forloop.last %},{% endunless %}{% endfor %}]{% else %}[]{% endif %} };
@@ -53,7 +66,7 @@
       if (!own(x)) return;
       var p = {}, s; ['_Barcode', 'Pre-order'].forEach(function (k) { if (x.p && x.p[k]) p[k] = String(x.p[k]); });
       s = B.sig(x.i, p);
-      if (!m[s]) m[s] = { i: x.i, h: x.h, q: 0, p: p, t: x.t || 0, k: [] };
+      if (!m[s]) m[s] = { i: x.i, h: x.h, q: 0, p: p, t: x.t || 0, c: x.c || 0, k: [] };
       m[s].q += x.q; if (x.k) m[s].k.push([x.k, x.q]);
     });
     return m;
@@ -130,6 +143,13 @@
       if (a ? !a.a : (full && B.items.length)) { if (has) T[s].q = has; else delete T[s]; }
       else if (a && T[s].q > a.mx) { T[s].q = Math.max(has, a.mx); if (!T[s].q) delete T[s]; }
     }
+  }
+  /* too long in the bag (Theme settings > Wishlist, 24 Dec 2026, see snippets/bag-time.liquid): not shown, od-bag.js has the program
+     move it to the wishlist. c = when the piece came in the bag, kept by the program. Not when this page is behind the account */
+  if (B.days > 0 && S && B.saved && !(get('od_checkout_at') > B.now - 864e5) && (!rec || B.saved.v >= rec.v)) for (s in S) {
+    if ((S[s].c || 1798125000000) >= B.now - B.days * 864e5 || !T[s] || T[s].q !== S[s].q) continue;
+    if (!B.exp) { T = B.plus(T, {}); B.exp = true; }
+    delete T[s];
   }
   var rest = B.cart.filter(function (x) { return !own(x); }), count = 0, theirs = foreign && rest.length;
   if (foreign) { OD.giftForget = true; rest = []; } /* gift lines and the gift card of the customer before */

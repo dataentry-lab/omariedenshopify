@@ -95,7 +95,8 @@
       assign current = 'customer.account.title' | t
       if request.page_type != 'customers/account'
         assign ac = 'customer.account.title' | t
-        assign crumbs = ac | append: '::' | append: routes.account_url | append: sep
+        assign au = routes.root_url | append: '/pages/my-account' | replace: '//', '/'
+        assign crumbs = ac | append: '::' | append: au | append: sep
         if request.page_type == 'customers/order'
           assign current = order.name
         else
