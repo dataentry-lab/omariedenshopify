@@ -385,7 +385,8 @@
             "name": "Floral Poise",
             "image": "shopify://shop_images/hf_20260914_122844_02fe7a6c-f31b-44db-958d-e149247bd75e.png",
             "products": [
-              "mary-katrantzou-mk-ss2026-d60-verba-capelet-maxi-dress"
+              "mary-katrantzou-mk-ss2026-d2-como-belted-maxi-shirt-dress",
+              "jude-ss26ho006bg021cl001-cave-cream-croc-embossed-leather-mule"
             ]
           }
         },
@@ -394,7 +395,10 @@
           "settings": {
             "name": "The Natural Edit",
             "image": "shopify://shop_images/ChatGPT_Image_Sep_14_2026_at_09_44_27_AM_25b80765-05f1-45ae-bba3-c8f6b5edc16e.jpg",
-            "products": []
+            "products": [
+              "che-2314739-refined-trousers",
+              "veja-cp0320805b-eco-raw-rubber-refined-sneakers"
+            ]
           }
         },
         "look_mkTzfY": {
@@ -403,7 +407,8 @@
             "name": "Bloom in Pink",
             "image": "shopify://shop_images/hf_20260914_111127_c89e507e-4210-4c41-a063-4cef9af94c12.png",
             "products": [
-              "mary-katrantzou-mk-ss2026-d54-alma-halter-open-back-maxi-dress"
+              "mary-katrantzou-mk-ss2026-d54-alma-halter-open-back-maxi-dress",
+              "jude-ps26ho020pi001ll001-haze-sandal-pink-leather"
             ]
           }
         },
@@ -412,7 +417,11 @@
           "settings": {
             "name": "Urban Ease",
             "image": "shopify://shop_images/hf_20260913_133358_cff4cd0d-5a54-46d9-9c42-bf50a6b07b7f.jpg",
-            "products": []
+            "products": [
+              "percival-h1m26-tr-ss-1113-hugh-crochet-boxy-shirt",
+              "percival-h1m24-cr-tl-110-pleated-linen-shorts",
+              "mizuno-d1ga2603-wave-prophecy-strap-2-u"
+            ]
           }
         },
         "look_ALVDYT": {
@@ -420,7 +429,11 @@
           "settings": {
             "name": "Junior Classic",
             "image": "shopify://shop_images/hf_20260914_090103_8bf07d77-24e0-4917-9420-b956ff1a6605.png",
-            "products": []
+            "products": [
+              "the-new-society-s26ahb1p594-gorse-shirt-summer-midnight",
+              "the-new-society-s25kbe4p7-elongated-artemis-bermuda",
+              "veja-yl2021528c-small-canary-light"
+            ]
           }
         },
         "look_87T9tY": {
@@ -428,7 +441,11 @@
           "settings": {
             "name": "Little Soleil",
             "image": "shopify://shop_images/hf_20260914_085034_c3a531b0-1078-4107-906b-255d2413806e.png",
-            "products": []
+            "products": [
+              "the-new-society-s26ahb1p426-bellis-shirt-soft-lemon",
+              "the-new-society-s26ahb1p423-bellis-short-soft-lemon",
+              "veja-cv0521504c-small-v-10"
+            ]
           }
         }
       },
