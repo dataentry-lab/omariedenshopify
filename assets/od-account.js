@@ -142,7 +142,7 @@
     if (box.getAttribute('data-city')) info += kv(K.address, '<bdi>' + esc(city(box.getAttribute('data-city'))) + '</bdi>');
     return '<span class="od-acct-rx__pill' + (done ? ' is-ok' : '') + '">' + esc(K.st[st]) + '</span><h3 class="od-acct-track__h">' + esc(K.h[st]) + '</h3>' + (sub.length ? '<p class="od-acct-track__s">' + esc(sub.join(' ')) + '</p>' : '') +
       '<div class="od-acct-track__box">' + stepsHtml(rows, 'v') + '</div>' +
-      (p.number || !p.own ? '<h4 class="od-acct-track__t">' + esc(K.details) + '</h4><div class="od-acct-track__box"><ul class="od-acct-track__kv">' + info + '</ul></div>' : '') +
+      (p.number || p.company || p.link ? '<h4 class="od-acct-track__t">' + esc(K.details) + '</h4><div class="od-acct-track__box"><ul class="od-acct-track__kv">' + info + '</ul></div>' : '') +
       (!p.own && p.link ? '<a class="_btn_lnddl_30 od-acct-track__btn" href="' + esc(p.link) + '" target="_blank" rel="noopener">' + esc(p.company ? put(K.on, { c: p.company }) : K.on_any) + '</a>' : '');
   }
   var HELP = function () { return '<p class="od-acct-track__help">' + esc(K.help) + ' <a href="tel:+966561588263"><bdi dir="ltr">+966 56 158 8263</bdi></a></p>'; };
