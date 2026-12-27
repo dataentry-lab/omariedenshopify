@@ -173,3 +173,73 @@ html.od-rx-lock { overflow: hidden; }
 [dir="rtl"] .od-rx__icon svg { transform: scaleX(-1); }
 .od-rx__sum b, .od-rx-det ._ProductPrice_1fx6h_203 span { white-space: nowrap; }
 .od-rx__sum b > span, .od-rx__pctx span span { display: inline-block !important; vertical-align: baseline; }
+
+/* ---- 27 Dec 2026: steps with points, easier pieces step (tick, return / exchange, reason list), two text sizes ---- */
+.od-rx__rail { gap: 0; }
+.od-rx__rail--4 { grid-template-columns: repeat(4, 1fr); margin: 28px 0 16px; }
+.od-rx__railstep { position: relative; text-align: center; padding-top: 30px; }
+.od-rx__railstep span { position: absolute; top: 11px; inset-inline-end: 50%; width: 100%; }
+.od-rx__railstep:first-child span { display: none; }
+.od-rx__railstep i { position: absolute; top: 3px; left: calc(50% - 9px); width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 2px solid #d9cbc5; background: var(--cream); z-index: 1; transition: background-color .4s .3s, border-color .4s .3s; }
+.od-rx__railstep.is-on i { background: var(--m); border-color: var(--m); }
+.od-rx__railstep.is-on:not(.is-cur) i:after { content: ""; position: absolute; left: 3.5px; top: 3.5px; width: 7px; height: 4px; border: solid #fff; border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg); }
+.od-rx__railstep.is-cur i { animation: odRxPulse 2s ease-in-out infinite; }
+@keyframes odRxPulse { 0%, 100% { box-shadow: 0 0 0 3px var(--sand); } 50% { box-shadow: 0 0 0 8px var(--sand); } }
+.od-rx__railstep em { font-size: 12px; padding-top: 0; }
+.od-rx__railstep.is-on em { color: var(--m); }
+@media (prefers-reduced-motion: reduce) { .od-rx__railstep.is-cur i { box-shadow: 0 0 0 4px var(--sand); } }
+
+.od-rx__piece--sel { padding: 0; transition: border-color .3s; }
+.od-rx__piece--sel.is-on { border-color: var(--m); }
+.od-rx .od-rx__pick { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; background: none; border: 0; color: var(--m); text-align: start; cursor: pointer; }
+.od-rx__box { width: 20px; height: 20px; flex: none; border: 1px solid var(--m); display: grid; place-items: center; color: #fff; background: #fff; transition: background-color .25s; }
+.od-rx__box svg { transform: scale(0); transition: transform .35s var(--ease); }
+.is-on > .od-rx__pick .od-rx__box { background: var(--m); }
+.is-on > .od-rx__pick .od-rx__box svg { transform: none; }
+.od-rx__piece--sel > .od-rx__more > .od-rx__morein { padding: 0 16px; }
+.od-rx__piece--sel > .od-rx__more.is-open > .od-rx__morein { padding: 0 16px 16px; }
+.od-rx__piece--sel .od-rx__seg { margin-top: 2px; }
+.od-rx .od-rx__seg button { padding: 9px 8px; line-height: 1.35; }
+.od-rx__seg b { display: block; font-size: 14px; font-weight: 400; }
+.od-rx__seg small { display: block; font-size: 12px; color: var(--mut); }
+[data-rx-r] .od-rx__lbl { margin: 0 0 6px; font-size: 12px; }
+.od-rx .od-rx__ddb { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 44px; padding: 0 14px; background: #fff; border: 1px solid var(--line); color: var(--m); font-size: 14px; border-radius: 0; cursor: pointer; transition: border-color .2s; }
+.od-rx .od-rx__piece--sel button:focus-visible { outline-offset: -2px; }
+.od-rx__ddb.is-empty span { color: var(--mut); }
+.od-rx__ddb svg { transition: transform .4s var(--ease); }
+.od-rx__dd.is-open .od-rx__ddb { border-color: var(--m); }
+.od-rx__dd.is-open .od-rx__ddb svg { transform: rotate(180deg); }
+.od-rx__dd { margin-bottom: 14px; }
+.od-rx .od-rx__piece--sel .od-rx__morein { padding-top: 0; }
+.od-rx [data-rx-r] > .od-rx__more.is-open > .od-rx__morein { padding-top: 14px; }
+.od-rx__ddl { border: 1px solid var(--m); border-top: 0; background: #fff; }
+.od-rx .od-rx__ddl button { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 40px; padding: 0 14px; background: #fff; border: 0; border-top: 1px solid var(--sand2); color: var(--m); font-size: 14px; text-align: start; cursor: pointer; border-radius: 0; }
+.od-rx .od-rx__ddl button:hover, .od-rx .od-rx__ddl button[aria-selected="true"] { background: #f6efe3; }
+.od-rx__ddl svg { opacity: 0; } .od-rx__ddl [aria-selected="true"] svg { opacity: 1; }
+.od-rx .od-rx__link { font-size: 13px; }
+.od-rx__actions--sum { flex-direction: row; justify-content: space-between; align-items: center; }
+.od-rx__actions--sum > div { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.od-rx__tot { margin: 0; font-size: 14px; color: var(--m); } .od-rx__tot b { display: block; font-weight: 400; } .od-rx__tot span { font-size: 13px; color: var(--mut); }
+[dir="rtl"] .od-rx, [dir="rtl"] .od-rx *, [dir="rtl"] .od-rx-drw, [dir="rtl"] .od-rx-drw * { font-family: Arabic-Regular, sans-serif; letter-spacing: 0 !important; }
+[dir="rtl"] .od-rx__h2, [dir="rtl"] .od-rx__title { line-height: 1.5; }
+.od-rx .od-rx__sum b > span:first-child { margin-inline-end: 4px; }
+[dir="rtl"] .od-rx__railstep i:after { transform: rotate(-45deg); }
+/* text: 14px and 12px only (headings apart) */
+.od-rx .od-rx__pctx, .od-rx .od-rx__pctx b, .od-rx .od-rx__seg b, .od-rx .od-rx__ddb, .od-rx .od-rx__ddl button, .od-rx .od-rx__ta, .od-rx .od-rx__tot, .od-rx .od-rx__picked b, .od-rx .od-rx__sum p { font-size: 14px; }
+.od-rx .od-rx__pctx small, .od-rx .od-rx__pctx span, .od-rx .od-rx__seg small, .od-rx .od-rx__lbl, .od-rx .od-rx__link, .od-rx .od-rx__tot span, .od-rx .od-rx__picked small, .od-rx .od-rx__picked span, .od-rx .od-rx__err, .od-rx .od-rx__fine, .od-rx .od-rx__sum small { font-size: 12px; }
+.od-rx .od-rx__pctx span span { font-size: inherit; }
+.od-rx .od-rx__pctx span > span:first-child { margin-inline-end: 4px; }
+.od-rx .od-rx__btn, .od-rx-drw .od-rx__btn { font-size: 12px; letter-spacing: .06em; min-height: 46px; }
+.od-rx .od-rx__btn--line { min-height: 44px; }
+.od-rx .od-rx__picked b, .od-rx .od-rx__sum b { font-weight: 400; }
+.od-rx-drw:not(.is-open) { box-shadow: none; }
+@media (max-width: 767px) {
+  .od-rx__actions--sum { flex-direction: column; align-items: stretch; gap: 8px; }
+  .od-rx__actions--sum > div { align-items: stretch; }
+  .od-rx__tot { display: flex; justify-content: space-between; }
+}
+[dir="rtl"] .od-rx .od-rx__pctx, [dir="rtl"] .od-rx .od-rx__pctx b, [dir="rtl"] .od-rx .od-rx__seg b, [dir="rtl"] .od-rx .od-rx__ddb, [dir="rtl"] .od-rx .od-rx__ddl button, [dir="rtl"] .od-rx .od-rx__ta, [dir="rtl"] .od-rx .od-rx__tot, [dir="rtl"] .od-rx .od-rx__picked b, [dir="rtl"] .od-rx .od-rx__sum p { font-size: 15px; }
+[dir="rtl"] .od-rx .od-rx__pctx small, [dir="rtl"] .od-rx .od-rx__pctx span, [dir="rtl"] .od-rx .od-rx__seg small, [dir="rtl"] .od-rx .od-rx__lbl, [dir="rtl"] .od-rx .od-rx__link, [dir="rtl"] .od-rx .od-rx__tot span, [dir="rtl"] .od-rx .od-rx__picked small, [dir="rtl"] .od-rx .od-rx__picked span, [dir="rtl"] .od-rx .od-rx__err, [dir="rtl"] .od-rx .od-rx__fine, [dir="rtl"] .od-rx .od-rx__sum small { font-size: 13px; }
+[dir="rtl"] .od-rx .od-rx__btn, [dir="rtl"] .od-rx-drw .od-rx__btn { font-size: 13px; }
+[dir="rtl"] .od-rx .od-rx__p { font-size: 15px; }
+[dir="rtl"] .od-rx .od-rx__railstep em, [dir="rtl"] .od-rx .od-rx__sub { font-size: 13px; }

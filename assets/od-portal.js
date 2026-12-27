@@ -84,11 +84,11 @@
   var S = { step: 'orders', orders: null, order: null, ch: {}, cur: null, pdp: null, sel: {}, busy: false };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function fmt(s, o) { return String(s).replace(/\{(\w)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
+  function fmt(s, o) { return String(s).replace(/\{(\w)\}/g, function (m, k) { return o[k] == null ? m : RTL && /^#/.test(o[k]) ? '\u2066' + o[k] + '\u2069' : o[k]; }); }
   function num(n) { return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function sar(n) { return 'SAR ' + num(n); }
+  function sar(n) { return RTL ? num(n) + ' ريال' : 'SAR ' + num(n); }
   function rial(n) { return ((window.OD && OD.SAR) || 'SAR ') + num(n); }
-  function date(iso, y) { try { var o = { day: 'numeric', month: 'short' }; if (y) o.year = 'numeric'; return new Date(iso).toLocaleDateString(RTL ? 'ar-SA-u-nu-latn' : 'en-GB', o); } catch (e) { return iso; } }
+  function date(iso, y) { try { var o = { day: 'numeric', month: 'short' }; if (y) o.year = 'numeric'; return new Date(iso).toLocaleDateString(RTL ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', o); } catch (e) { return iso; } }
   function img(u, w) { if (!u) return ''; return u + (u.indexOf('?') > -1 ? '&' : '?') + 'width=' + (w || 400); }
   function isColour(n) { return /colou?r|اللون|لون/i.test(n || ''); }
   function optText(opts) { return (opts || []).map(function (o) { return o.value; }).join(' · '); }
@@ -114,9 +114,9 @@
     if (S.step === 'done') { stepsEl.hidden = true; return; }
     stepsEl.hidden = false;
     if (!stepsEl.firstChild) {
-      stepsEl.innerHTML = '<div class="od-rx__rail">' + T.steps.map(function (s) { return '<div class="od-rx__railstep"><span></span><em>' + esc(s) + '</em></div>'; }).join('') + '</div>';
+      stepsEl.innerHTML = '<div class="od-rx__rail">' + T.steps.map(function (s) { return '<div class="od-rx__railstep"><span></span><i aria-hidden="true"></i><em>' + esc(s) + '</em></div>'; }).join('') + '</div>';
     }
-    stepsEl.querySelectorAll('.od-rx__railstep').forEach(function (el, i) { el.classList.toggle('is-on', i <= idx); el.classList.toggle('is-cur', i === idx); });
+    stepsEl.querySelectorAll('.od-rx__railstep').forEach(function (el, i) { el.classList.toggle('is-on', i <= idx); el.classList.toggle('is-cur', i === idx); if (i === idx) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
   }
 
   /* ---------- view switch with a soft fade ---------- */
@@ -152,7 +152,7 @@
       var pics = items.slice(0, 3).map(function (it) { return thumb(it.image, 'od-rx__ostack-i', 120); }).join('');
       h += '<button type="button" class="od-rx__order' + (o.open ? '' : ' is-off') + '"' + (o.open ? ' data-rx-order="' + esc(o.id) + '"' : ' disabled') + '>' +
         '<span class="od-rx__ostack">' + (pics || '<span class="od-rx__ostack-i od-rx__ph"></span>') + '</span>' +
-        '<span class="od-rx__otx"><b>' + esc(fmt(T.orderOf, { n: o.name })) + '</b><span>' + esc(date(o.date, true)) + (n ? ' · ' + esc(n === 1 ? T.piece : fmt(T.pieces_n, { n: n })) : '') + '</span><em class="' + (o.open ? 'is-ok' : '') + '">' + esc(st) + '</em></span>' +
+        '<span class="od-rx__otx"><b>' + esc(fmt(T.orderOf, { n: o.name })) + '</b><span>' + esc(date(o.date, true)) + (n ? ' · ' + esc(n === 1 ? T.piece : many(n, 'قطعتان', T.pieces_n, '{n} قطعة')) : '') + '</span><em class="' + (o.open ? 'is-ok' : '') + '">' + esc(st) + '</em></span>' +
         (o.open ? '<svg class="od-rx__chev" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '') + '</button>';
     });
     show(h, function (box) {
@@ -160,77 +160,105 @@
     });
   }
 
-  /* ---------- step 2: pieces ---------- */
+  /* ---------- step 2: pieces (easier version: tick first, then return / exchange, reason in a drop-down) ---------- */
+  var X = { title: 'Select your pieces', sub: 'Choose the pieces you wish to return or exchange. The rest remain with you.', what: 'What would you like?', retSub: 'For a refund', exSub: 'For a new size or colour',
+    reason: 'Reason', pickReason: 'Select a reason', addNote: 'Add a note for our team', none: 'No pieces selected', one: '1 piece selected', many: '{n} pieces selected', refund: 'Your refund {p}', diff: 'Difference {p}', same: 'No difference to pay',
+    needOne: 'Please select at least one piece.', needAct: 'Please choose a return or an exchange for this piece.' };
+  if (RTL) {
+    X = { title: 'اختر قطعك', sub: 'حدّد القطع التي ترغب في إرجاعها أو استبدالها، وتبقى بقية القطع معك.', what: 'نوع الطلب', retSub: 'لاسترداد المبلغ', exSub: 'بمقاس أو لون آخر',
+      reason: 'السبب', pickReason: 'اختر السبب', addNote: 'أضف ملاحظة لفريقنا', none: 'لم تُحدَّد أي قطعة', one: 'قطعة واحدة محددة', two: 'قطعتان محددتان', many: '{n} قطع محددة', lots: '{n} قطعة محددة', refund: 'المبلغ المسترد {p}', diff: 'الفرق {p}', same: 'لا يوجد فرق للدفع',
+      needOne: 'يُرجى اختيار قطعة واحدة على الأقل.', needAct: 'يُرجى اختيار الإرجاع أو الاستبدال لهذه القطعة.' };
+    T.pickOrder = 'اختر طلبك'; T.returning = 'القطعة المُعادة'; T.inExchange = 'القطعة الجديدة'; T.refund = 'المبلغ المسترد إلى وسيلة الدفع الأصلية'; T.back = 'يُعاد إليك {p}';
+  }
+  function many(n, two, few, lots) { return RTL ? (n === 2 ? two : n % 100 >= 3 && n % 100 <= 10 ? fmt(few, { n: n }) : fmt(lots, { n: n })) : fmt(few, { n: n }); }
+  var TICK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4"/></svg>';
+  var CHEV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.5"/></svg>';
   function renderPieces() {
-    var h = '<h2 class="od-rx__h2">' + esc(T.pieces) + '</h2><p class="od-rx__p od-rx__p--mut">' + esc(T.piecesSub) + '</p>';
-    S.order.items.forEach(function (it) {
-      var c = S.ch[it.fli] || (S.ch[it.fli] = { action: 'keep' });
-      var acts = ['keep', 'return'].concat(it.exchangeable ? ['exchange'] : []);
-      h += '<div class="od-rx__piece" data-rx-piece="' + esc(it.fli) + '">' +
-        '<div class="od-rx__pc">' + thumb(it.image, 'od-rx__thumb') + '<div class="od-rx__pctx"><small>' + esc(it.vendor) + '</small><b>' + esc(it.title) + '</b><span>' + esc(optText(it.options)) + '</span><span>' + rial(it.paid) + '</span></div></div>' +
-        '<div class="od-rx__seg" role="radiogroup">' + acts.map(function (a) { return '<button type="button" role="radio" data-rx-act="' + a + '" aria-checked="' + (c.action === a) + '" class="' + (c.action === a ? 'is-on' : '') + '">' + esc(a === 'keep' ? T.keep : a === 'return' ? T.ret : T.exch) + '</button>'; }).join('') + '</div>' +
-        '<div class="od-rx__more' + (c.action !== 'keep' ? ' is-open' : '') + '"><div class="od-rx__morein" data-rx-more></div></div></div>';
+    var h = '<h2 class="od-rx__h2">' + esc(X.title) + '</h2><p class="od-rx__p od-rx__p--mut">' + esc(X.sub) + '</p>';
+    S.order.items.forEach(function (it, i) {
+      var c = S.ch[it.fli] || (S.ch[it.fli] = { action: 'keep', on: S.order.items.length === 1 });
+      h += '<div class="od-rx__piece od-rx__piece--sel' + (c.on ? ' is-on' : '') + '" data-rx-piece="' + esc(it.fli) + '">' +
+        '<button type="button" class="od-rx__pick" role="checkbox" aria-checked="' + !!c.on + '" data-rx-sel><span class="od-rx__box">' + TICK + '</span>' + thumb(it.image, 'od-rx__thumb') +
+        '<span class="od-rx__pctx"><small>' + esc(it.vendor) + '</small><b>' + esc(it.title) + '</b><span>' + esc(optText(it.options)) + '</span><span>' + rial(it.paid) + '</span></span></button>' +
+        '<div class="od-rx__more' + (c.on ? ' is-open' : '') + '"' + (c.on ? '' : ' inert') + '><div class="od-rx__morein" data-rx-more></div></div></div>';
     });
-    h += '<div class="od-rx__actions"><p class="od-rx__err" role="alert" data-rx-msg></p><button type="button" class="od-rx__btn" data-rx-next>' + esc(T.reviewBtn) + '</button></div>';
+    h += '<div class="od-rx__actions od-rx__actions--sum"><p class="od-rx__tot" aria-live="polite"><b data-rx-n></b><span data-rx-t></span></p><div><p class="od-rx__err" role="alert" data-rx-msg></p><button type="button" class="od-rx__btn" data-rx-next>' + esc(T.reviewBtn) + '</button></div></div>';
     show(h, function (box) {
       box.querySelectorAll('[data-rx-piece]').forEach(function (p) { fillMore(p); bindPiece(p); });
-      box.querySelector('[data-rx-next]').onclick = next;
+      box.querySelector('[data-rx-next]').onclick = next; total();
     });
   }
+  function fold(open, html) { return '<div class="od-rx__more' + (open ? ' is-open' : '') + '"' + (open ? '' : ' inert') + '><div class="od-rx__morein">' + html + '</div></div>'; }
   function fillMore(p) {
-    var fli = p.getAttribute('data-rx-piece'), it = item(fli), c = S.ch[fli];
-    var inner = p.querySelector('[data-rx-more]');
-    if (c.action === 'keep') return;
-    var h = '<p class="od-rx__lbl">' + esc(T.why) + '</p><div class="od-rx__chips">' + REASON_ORDER.map(function (k) { return '<button type="button" class="od-rx__chip' + (c.reason === k ? ' is-on' : '') + '" data-rx-reason="' + k + '" aria-pressed="' + (c.reason === k) + '">' + esc(T.reasons[k]) + '</button>'; }).join('') + '</div>';
-    if (c.action === 'exchange') {
+    var fli = p.getAttribute('data-rx-piece'), it = item(fli), c = S.ch[fli], act = c.action !== 'keep' ? c.action : '';
+    var acts = [['return', T.ret, X.retSub]].concat(it.exchangeable ? [['exchange', T.exch, X.exSub]] : []);
+    var h = '<div class="od-rx__seg" role="radiogroup" aria-label="' + esc(X.what) + '">' + acts.map(function (a) { return '<button type="button" role="radio" data-rx-act="' + a[0] + '" aria-checked="' + (act === a[0]) + '" class="' + (act === a[0] ? 'is-on' : '') + '"><b>' + esc(a[1]) + '</b><small>' + esc(a[2]) + '</small></button>'; }).join('') + '</div>';
+    var r = '<p class="od-rx__lbl" id="l' + esc(fli) + '">' + esc(X.reason) + '</p><div class="od-rx__dd" data-rx-dd><button type="button" class="od-rx__ddb' + (c.reason ? '' : ' is-empty') + '" aria-expanded="false" data-rx-ddb><span>' + esc(c.reason ? T.reasons[c.reason] : X.pickReason) + '</span>' + CHEV + '</button>' +
+      fold(false, '<div class="od-rx__ddl" role="listbox" aria-labelledby="l' + esc(fli) + '">' + REASON_ORDER.map(function (k) { return '<button type="button" role="option" aria-selected="' + (c.reason === k) + '" data-rx-reason="' + k + '"><span>' + esc(T.reasons[k]) + '</span>' + TICK + '</button>'; }).join('') + '</div>') + '</div><div data-rx-last></div>';
+    p.querySelector('[data-rx-more]').innerHTML = h + '<div data-rx-r>' + fold(!!act, r) + '</div>';
+    fillLast(p);
+  }
+  function fillLast(p) {
+    var fli = p.getAttribute('data-rx-piece'), it = item(fli), c = S.ch[fli], h = '';
+    if (!c.reason && !c.pick) h = '';
+    else if (c.action === 'exchange') {
       if (c.pick) {
         var d = diff(c.pick.price - it.paid);
-        h += '<div class="od-rx__picked">' + thumb(c.pick.image, 'od-rx__picked-i', 120) + '<div><small>' + esc(T.newPiece) + '</small><b>' + esc(c.pick.variantTitle) + '</b><span>' + esc(d > 0 ? fmt(T.toPay, { p: sar(d) }) : d < 0 ? fmt(T.back, { p: sar(-d) }) : T.same) + '</span></div><button type="button" class="od-rx__link" data-rx-pick>' + esc(T.edit) + '</button></div>';
-      } else {
-        h += '<button type="button" class="od-rx__btn od-rx__btn--line" data-rx-pick>' + esc(T.choose) + '</button>';
-      }
-    } else {
-      h += '<textarea class="od-rx__ta" rows="2" maxlength="300" placeholder="' + esc(T.note) + '" data-rx-note>' + esc(c.note || '') + '</textarea>';
-    }
-    inner.innerHTML = h;
+        h = '<div class="od-rx__picked">' + thumb(c.pick.image, 'od-rx__picked-i', 120) + '<div><small>' + esc(T.newPiece) + '</small><b>' + esc(c.pick.variantTitle) + '</b><span>' + esc(d > 0 ? fmt(T.toPay, { p: sar(d) }) : d < 0 ? fmt(T.back, { p: sar(-d) }) : T.same) + '</span></div><button type="button" class="od-rx__link" data-rx-pick>' + esc(T.edit) + '</button></div>';
+      } else h = '<button type="button" class="od-rx__btn od-rx__btn--line" data-rx-pick>' + esc(T.choose) + '</button>';
+    } else if (c.action === 'return') h = c.note || c.noteOpen || c.reason === 'other' ? '<textarea class="od-rx__ta" rows="2" maxlength="300" placeholder="' + esc(T.note) + '" data-rx-note>' + esc(c.note || '') + '</textarea>' : '<button type="button" class="od-rx__link" data-rx-addnote>' + esc(X.addNote) + '</button>';
+    p.querySelector('[data-rx-last]').innerHTML = h;
+    total();
+  }
+  function flip(el, on) { el.classList.toggle('is-open', on); el.inert = !on; }
+  function dd(p, on) { var d = p.querySelector('[data-rx-dd]'); if (!d) return; d.classList.toggle('is-open', on); d.querySelector('[data-rx-ddb]').setAttribute('aria-expanded', on); flip(d.querySelector('.od-rx__more'), on); }
+  function total() {
+    var n = 0, net = 0, t = '', ready = true;
+    S.order.items.forEach(function (it) { var c = S.ch[it.fli]; if (!c || !c.on) return; n++; if (c.action === 'return') net -= it.paid; else if (c.action === 'exchange' && c.pick) net += diff(c.pick.price - it.paid); else ready = false; });
+    if (n && ready) t = net < 0 ? fmt(X.refund, { p: sar(-net) }) : net > 0 ? fmt(X.diff, { p: sar(net) }) : X.same;
+    var a = view.querySelector('[data-rx-n]'); if (!a) return;
+    a.textContent = !n ? X.none : n === 1 ? X.one : many(n, X.two, X.many, X.lots); view.querySelector('[data-rx-t]').textContent = t;
   }
   function bindPiece(p) {
     var fli = p.getAttribute('data-rx-piece');
     p.addEventListener('click', function (e) {
       var c = S.ch[fli], b;
+      if ((b = e.target.closest('[data-rx-sel]'))) {
+        c.on = !c.on; if (!c.on) { c.last = c.action; c.action = 'keep'; } else if (c.last && c.last !== 'keep') c.action = c.last;
+        if (c.on) fillMore(p); else dd(p, false);
+        p.classList.toggle('is-on', c.on); b.setAttribute('aria-checked', c.on);
+        requestAnimationFrame(function () { flip(p.querySelector('.od-rx__more'), c.on); }); msg(''); total(); return;
+      }
       if ((b = e.target.closest('[data-rx-act]'))) {
-        var a = b.getAttribute('data-rx-act');
-        if (a === c.action) return;
-        c.action = a;
+        c.action = b.getAttribute('data-rx-act');
         p.querySelectorAll('[data-rx-act]').forEach(function (x) { var on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-checked', on); });
-        var more = p.querySelector('.od-rx__more');
-        if (a === 'keep') { more.classList.remove('is-open'); }
-        else { fillMore(p); requestAnimationFrame(function () { more.classList.add('is-open'); }); }
-        msg('');
-        return;
+        fillLast(p); flip(p.querySelector('[data-rx-r] > .od-rx__more'), true); if (!c.reason) setTimeout(function () { dd(p, true); }, 250); msg(''); return;
       }
+      if (e.target.closest('[data-rx-ddb]')) { dd(p, !p.querySelector('[data-rx-dd]').classList.contains('is-open')); return; }
       if ((b = e.target.closest('[data-rx-reason]'))) {
-        c.reason = b.getAttribute('data-rx-reason');
-        p.querySelectorAll('[data-rx-reason]').forEach(function (x) { var on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
-        msg('');
-        return;
+        c.reason = b.getAttribute('data-rx-reason'); var t = p.querySelector('[data-rx-ddb]');
+        t.classList.remove('is-empty'); t.firstChild.textContent = T.reasons[c.reason];
+        p.querySelectorAll('[data-rx-reason]').forEach(function (x) { x.setAttribute('aria-selected', x === b); });
+        t.focus({ preventScroll: true }); dd(p, false); fillLast(p); msg(''); return;
       }
-      if (e.target.closest('[data-rx-pick]')) { openDrawer(fli); }
+      if (e.target.closest('[data-rx-addnote]')) { c.noteOpen = true; fillLast(p); p.querySelector('[data-rx-note]').focus({ preventScroll: true }); return; }
+      if (e.target.closest('[data-rx-pick]')) openDrawer(fli);
     });
+    p.addEventListener('keydown', function (e) { if (e.key === 'Escape') dd(p, false); });
     p.addEventListener('input', function (e) { if (e.target.hasAttribute('data-rx-note')) S.ch[fli].note = e.target.value; });
   }
   function msg(t) { var m = view.querySelector('[data-rx-msg]'); if (m) m.textContent = t; }
   function next() {
-    var acts = Object.keys(S.ch).filter(function (f) { return S.ch[f].action !== 'keep'; });
-    var bad = function (f, t) { msg(t); var el = view.querySelector('[data-rx-piece="' + f + '"]'); if (el) { el.classList.remove('is-shake'); void el.offsetWidth; el.classList.add('is-shake'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
-    if (!acts.length) return msg(T.needOne);
-    var f1 = acts.filter(function (f) { return !S.ch[f].reason; })[0];
-    if (f1) return bad(f1, T.needReason);
-    var f2 = acts.filter(function (f) { return S.ch[f].action === 'exchange' && !S.ch[f].pick; })[0];
-    if (f2) return bad(f2, T.needPick);
+    var on = Object.keys(S.ch).filter(function (f) { return S.ch[f].on; });
+    var bad = function (f, t) { msg(t); var el = view.querySelector('[data-rx-piece="' + f + '"]'); el.classList.remove('is-shake'); void el.offsetWidth; el.classList.add('is-shake'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    if (!on.length) return msg(X.needOne);
+    for (var i = 0; i < on.length; i++) { var c = S.ch[on[i]];
+      if (c.action === 'keep') return bad(on[i], X.needAct);
+      if (!c.reason) { dd(view.querySelector('[data-rx-piece="' + on[i] + '"]'), true); return bad(on[i], T.needReason); }
+      if (c.action === 'exchange' && !c.pick) return bad(on[i], T.needPick); }
     go('review');
   }
-  function refreshPiece(fli) { var p = view.querySelector('[data-rx-piece="' + fli + '"]'); if (p) fillMore(p); msg(''); }
+  function refreshPiece(fli) { var p = view.querySelector('[data-rx-piece="' + fli + '"]'); if (p) fillLast(p); msg(''); }
 
   /* ---------- exchange drawer ---------- */
   var drw, shade, lastFocus;
@@ -375,6 +403,7 @@
       '<h2 class="od-rx__h2">' + esc(T.done) + '</h2><p class="od-rx__p od-rx__p--mut">' + esc(fmt(T.doneRef, { r: j.ref || '' })) + ' ' + esc(ex ? T.doneEx : T.doneRet) + '</p>' +
       (j.plan && j.plan.difference > 0 ? '<p class="od-rx__p od-rx__p--mut">' + esc(j.invoice === 'sent' ? T.payLink : T.payLater) + '</p>' : '') +
       (j.test ? '<p class="od-rx__fine">' + esc(T.testNote) + '</p>' : '') +
+      '<div class="od-rx__rail od-rx__rail--4">' + (RTL ? ['تم الطلب', 'تمت الموافقة', 'الاستلام', 'مكتمل'] : ['Requested', 'Approved', 'Pickup', 'Complete']).map(function (s, i) { return '<div class="od-rx__railstep' + (i ? '' : ' is-on is-cur') + '"><span></span><i aria-hidden="true"></i><em>' + s + '</em></div>'; }).join('') + '</div><p class="od-rx__fine">' + (RTL ? 'تابع طلبك في أي وقت من صفحة «حسابي».' : 'Follow it any time in My Account.') + '</p>' +
       '<div class="od-rx__donebtns"><a class="od-rx__btn" href="' + esc(HOME) + '">' + esc(T.home) + '</a><button type="button" class="od-rx__link" data-rx-again>' + esc(T.another) + '</button></div></div>';
     show(h, function (box) { box.querySelector('[data-rx-again]').onclick = function () { S.order = null; S.ch = {}; S.result = null; go('orders'); }; });
   }

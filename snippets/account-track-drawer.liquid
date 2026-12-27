@@ -1,0 +1,30 @@
+{%- comment -%}
+  Track order panel on My Account (27 Dec 2026). Usage: {% render 'account-track-drawer', order: order, rtl: rtl %}
+  Opened by [data-open-modal="track-<order id>"]. The steps and delivery details are drawn by od-account.js from
+  GET /apps/returns/track?order=<id> (program omarieden-returns, own orders only). Nothing here links to Shopify's order page.
+{%- endcomment -%}
+{%- liquid
+  assign modal_name = 'track-' | append: order.id
+  assign od_title = 'account.track.title' | t: n: order.name
+  assign od_returnable = false
+  if order.cancelled == false and order.financial_status != 'refunded' and order.financial_status != 'voided'
+    assign od_returnable = true
+  endif
+  assign od_portal = routes.root_url | append: '/pages/returns-portal' | replace: '//', '/'
+-%}
+<div class="_backdrop_9316i_30 undefined" data-modal-backdrop="{{ modal_name }}" data-show-class="_backdropShow_1bfe0_295"></div>
+<div class="_modal_9316i_132 undefined od-cartd od-acct-drawer {% if rtl %}_modalAddClsRtl_1bfe0_251 od-cartd--rtl{% else %}_modalAddCls_1bfe0_251{% endif %}" data-modal="{{ modal_name }}" data-show-class="_show_1bfe0_289" role="dialog" aria-modal="true" aria-label="{{ od_title | escape }}">
+  <div class="od-cartd__inner">
+    <div class="_mHeader_9316i_67 od-cartd__header od-acct-drawer__header">
+      <div class="_mHeader__imgContainer_9316i_89 od-acct-drawer__head">
+        <h2 class="od-cartd__title{% if rtl %} _h2Rtl_9316i_50{% endif %}">{{ od_title | replace: order.name, '' | strip }} <bdi dir="ltr">{{ order.name }}</bdi></h2>
+      </div>
+      <div class="_globalImg_1tf1q_38 _close_9316i_125" data-close-modal="{{ modal_name }}" role="button" tabindex="0" aria-label="{{ 'general.accessibility.close' | t }}"><img fetchpriority="auto" alt="" src="{{ 'icons_cross.svg' | asset_url }}" width="20" height="20"></div>
+    </div>
+    <div class="_content_9316i_45 od-cartd__body od-acct-drawer__body">
+      <div class="od-acct-track" data-acct-track="{{ order.id }}" data-city="{{ order.shipping_address.city | escape }}" data-return="{% if od_returnable %}{{ od_portal }}?order={{ order.order_number }}{% endif %}" aria-live="polite">
+        <div class="od-skel od-acct-track__sk od-acct-track__sk--s"></div><div class="od-skel od-acct-track__sk"></div>
+      </div>
+    </div>
+  </div>
+</div>

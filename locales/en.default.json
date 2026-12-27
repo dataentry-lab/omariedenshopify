@@ -725,7 +725,7 @@
       "saved": "Saved.",
       "cancel": "Cancel",
       "email_note": "This is your sign-in email.",
-      "change_email": "Change it",
+      "change_email": "Contact us to change it",
       "add_title": "Add an address",
       "edit_title": "Edit address",
       "country": "Country",
@@ -736,8 +736,8 @@
       "address2": "Apartment or national address short code",
       "zip": "Postal code (optional)",
       "make_default": "Use as my default address",
-      "delete_sure": "Tap again to delete",
-      "set_default": "Set as default",
+      "delete_sure": "Tap again to confirm",
+      "set_default": "Use as default",
       "deleted": "Address deleted.",
       "err_required": "Please fill in: %field%.",
       "err_invalid": "Please check: %field%.",
@@ -753,7 +753,9 @@
         "RK": "Ras Al Khaimah",
         "SH": "Sharjah",
         "UQ": "Umm Al Quwain"
-      }
+      },
+      "new_address": "Add a new address",
+      "save_address": "Save address"
     },
     "payment_status": "Payment Status",
     "first_name": "First Name",
@@ -763,7 +765,7 @@
     "add_address": "Add Address",
     "edit": "Edit",
     "delete": "Delete",
-    "default_address": "Default",
+    "default_address": "Default address",
     "no_address": "No saved addresses yet.",
     "sign_in_title": "Sign in to see your orders",
     "sign_in": "Sign in",
@@ -774,7 +776,8 @@
       "returned": "Returned",
       "cancelled": "Cancelled",
       "refunded": "Refunded",
-      "online": "Online"
+      "online": "Online",
+      "shipped": "Shipped"
     },
     "request_return": "Request a return",
     "returns": "Returns and exchanges",
@@ -788,19 +791,19 @@
       "reasons": {
         "mistake": "Ordered by mistake",
         "price": "Found a better price",
-        "size_colour": "Wrong size or colour",
-        "slow": "Delivery too slow",
+        "size_colour": "Size or colour not right",
+        "slow": "Delivery takes long",
         "changed_mind": "Changed my mind",
         "other": "Other"
       },
-      "err_reason": "Choose a reason first",
-      "refund": "Your payment returns to the original payment method within 6 working days.",
+      "err_reason": "Please select a reason first",
+      "refund": "Your refund returns to your original payment method within 6 working days.",
       "confirm": "I understand this can't be undone",
-      "err_tick": "Tick the box to confirm",
+      "err_tick": "Please tick the box to confirm",
       "keep": "Keep my order",
       "done_title": "Order {{ name }} cancelled",
       "done_text": "Your pieces are released and the refund has started. A confirmation email is on its way.",
-      "err_server": "We couldn't cancel the order. Try again, or contact support.",
+      "err_server": "We could not cancel the order. Please try again, or contact us.",
       "err_packed": "This order is already packed, so it can't be cancelled. You can return or exchange it within 30 days of delivery.",
       "err_rate": "Too many requests. Try again in an hour.",
       "busy": "Cancelling…"
@@ -825,7 +828,73 @@
         "complete": "Complete",
         "cancelled": "Cancelled",
         "declined": "Declined"
-      }
+      },
+      "pickup_short": "Pickup",
+      "later_refund": "Your refund follows once your piece has been checked."
+    },
+    "store_credit": "Store credit",
+    "credit": {
+      "balance": "Your balance",
+      "text": "Choose store credit at checkout to use it on your next order. You need to be signed in."
+    },
+    "track": {
+      "title": "Track order {{ n }}",
+      "st": {
+        "received": "Order received",
+        "packed": "Packed",
+        "way": "On the way",
+        "delivered": "Delivered",
+        "attempted": "Delivery attempted",
+        "back": "Back at our store"
+      },
+      "h": {
+        "received": "We have received your order",
+        "packed": "Your order is packed",
+        "way": "Your order is on its way",
+        "delivered": "Your order has been delivered",
+        "attempted": "We tried to deliver your order",
+        "back": "Your order is back at our store"
+      },
+      "s": {
+        "soon": "We will add the delivery details soon.",
+        "ready": "Your order is ready for delivery.",
+        "own": "Our driver is on the way to you.",
+        "courier": "{c} has your parcel.",
+        "seen": "Last seen in {city}.",
+        "expected": "Expected by {d}.",
+        "by": "Received by {n}.",
+        "attempted": "Please contact us to arrange a new time.",
+        "back": "Please contact us to arrange a new delivery."
+      },
+      "later": "Not yet",
+      "expected": "Expected by {d}",
+      "courier": "The courier",
+      "u": {
+        "collected": "Collected by {c}",
+        "transit": "In transit",
+        "customs": "Customs clearance",
+        "out": "Out for delivery",
+        "attempt": "Delivery attempted",
+        "ready": "Ready for collection",
+        "problem": "Delivery problem",
+        "delayed": "Delayed"
+      },
+      "details": "Delivery details",
+      "by": "Delivered by",
+      "own": "Omarieden Delivery",
+      "number_own": "Delivery number",
+      "number": "Tracking number",
+      "link": "Tracking link",
+      "copy": "Copy the tracking link",
+      "copied": "Copied",
+      "address": "Address",
+      "on": "Track on {c}",
+      "on_any": "Track your parcel",
+      "help": "Need help?",
+      "parcel": "Parcel {i} of {n}",
+      "more": "The rest of your order is being prepared.",
+      "err": "We could not load the delivery details.",
+      "retry": "Try again"
     }
   },
   "catalogue": {
