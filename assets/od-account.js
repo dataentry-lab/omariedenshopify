@@ -145,7 +145,7 @@
       (p.number || p.company || p.link ? '<h4 class="od-acct-track__t">' + esc(K.details) + '</h4><div class="od-acct-track__box"><ul class="od-acct-track__kv">' + info + '</ul></div>' : '') +
       (!p.own && p.link ? '<a class="_btn_lnddl_30 od-acct-track__btn" href="' + esc(p.link) + '" target="_blank" rel="noopener">' + esc(p.company ? put(K.on, { c: p.company }) : K.on_any) + '</a>' : '');
   }
-  var HELP = function () { return '<p class="od-acct-track__help">' + esc(K.help) + ' <a href="tel:+966561588263"><bdi dir="ltr">+966 56 158 8263</bdi></a></p>'; };
+  var HELP = function () { return '<p class="od-acct-track__help">' + esc(K.help) + ' <a href="tel:+966532135050"><bdi dir="ltr">+966 53 213 5050</bdi></a></p>'; };
   function drawTrack(box, d) {
     var ps = d.parcels || [], ret = box.getAttribute('data-return'), h;
     if (!ps.length) h = '<span class="od-acct-rx__pill">' + esc(K.st.received) + '</span><h3 class="od-acct-track__h">' + esc(K.h.received) + '</h3><div class="od-acct-track__box">' +
