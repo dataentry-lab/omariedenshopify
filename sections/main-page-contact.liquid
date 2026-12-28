@@ -37,7 +37,7 @@
           <h2>{{ 'pages.contact.call_us' | t }}</h2>
           <ul>
             {%- if s.phone != blank -%}
-              <li><p class="_subtitle_1pnlg_99">{{ 'pages.contact.phone' | t }}</p><p dir="ltr">{{ s.phone }}</p></li>
+              <li><p class="_subtitle_1pnlg_99">{{ 'pages.contact.phone' | t }}</p><p dir="ltr"><a href="https://wa.me/{{ s.phone | remove: '+' | remove: ' ' | remove: '-' }}" target="_blank" rel="noopener">{{ s.phone }}</a></p></li>
             {%- endif -%}
             {%- if s.address != blank -%}
               <li><p class="_subtitle_1pnlg_99">{{ 'pages.contact.address' | t }}</p><p dir="ltr">{{ s.address }}</p></li>
@@ -117,7 +117,7 @@
     { "type": "header", "content": "Info cards" },
     { "type": "text", "id": "email_general", "label": "General inquiries email", "default": "info@omarieden.com" },
     { "type": "text", "id": "email_support", "label": "Customer support email", "default": "support@omarieden.com" },
-    { "type": "text", "id": "phone", "label": "Phone number", "default": "+966 53 213 5050" },
+    { "type": "text", "id": "phone", "label": "WhatsApp number", "default": "+966 53 213 5050" },
     { "type": "text", "id": "address", "label": "Address", "default": "Al Khobar, Al Hizam Al Akhdar Dist, Prince Faisal Ibn Fahads - 34432" },
     { "type": "header", "content": "Form" },
     { "type": "image_picker", "id": "tile_image", "label": "Image beside the form (fallback: contact.webp)" },
