@@ -23,6 +23,7 @@
   assign od_login = '/customer_authentication/login?return_to=' | append: od_self
 -%}
 {{ 'od-account.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'od-cancel-items.js' | asset_url }}" defer></script>
 <script src="{{ 'od-account.js' | asset_url }}" defer></script>
 
 {%- if customer -%}
@@ -346,6 +347,65 @@
       "me_fields": { "first": {{ 'account.first_name' | t | json }}, "last": {{ 'account.last_name' | t | json }}, "phone": {{ 'account.phone_number' | t | json }}, "address1": {{ 'account.me.address1' | t | json }}, "address2": {{ 'account.me.address2' | t | json }}, "city": {{ 'account.me.city' | t | json }}, "country": {{ 'account.me.country' | t | json }}, "province": {{ 'account.me.emirate' | t | json }}, "zip": {{ 'account.me.zip' | t | json }} },
       "st": { "REQUESTED": {{ 'account.rx.st.requested' | t | json }}, "OPEN": {{ 'account.rx.st.approved' | t | json }}, "PICKUP": {{ 'account.rx.st.pickup' | t | json }}, "CLOSED": {{ 'account.rx.st.complete' | t | json }}, "CANCELED": {{ 'account.rx.st.cancelled' | t | json }}, "DECLINED": {{ 'account.rx.st.declined' | t | json }} },
       "steps": [{{ 'account.rx.st.requested' | t | json }}, {{ 'account.rx.st.approved' | t | json }}, {{ 'account.rx.pickup_short' | t | json }}, {{ 'account.rx.st.complete' | t | json }}]
+    }
+  </script>
+
+  <template data-ci-sar>{% render 'sar' %}</template>
+  <script type="application/json" data-ci-t>
+    {
+      "button": {{ 'account.ci.button' | t | json }},
+      "intro": {{ 'account.ci.intro' | t | json }},
+      "packed": {{ 'account.ci.packed' | t | json }},
+      "all": {{ 'account.ci.all' | t | json }},
+      "qty": {{ 'account.ci.qty' | t | json }},
+      "less": {{ 'account.ci.less' | t | json }},
+      "more": {{ 'account.ci.more' | t | json }},
+      "why": {{ 'account.ci.why' | t | json }},
+      "pick": {{ 'account.ci.pick' | t | json }},
+      "left": {{ 'account.ci.left' | t | json }},
+      "nothing": {{ 'account.ci.nothing' | t | json }},
+      "refund": {{ 'account.ci.refund' | t | json }},
+      "refund_note": {{ 'account.ci.refund_note' | t | json }},
+      "refund_later": {{ 'account.ci.refund_later' | t | json }},
+      "tick": {{ 'account.ci.tick' | t | json }},
+      "keep": {{ 'account.ci.keep' | t | json }},
+      "back": {{ 'account.ci.back' | t | json }},
+      "go_none": {{ 'account.ci.go_none' | t | json }},
+      "go_now": {{ 'account.ci.go_now' | t | json }},
+      "go_all": {{ 'account.ci.go_all' | t | json }},
+      "go_request": {{ 'account.ci.go_request' | t | json }},
+      "busy": {{ 'account.ci.busy' | t | json }},
+      "err_pieces": {{ 'account.ci.err_pieces' | t | json }},
+      "err_reason": {{ 'account.ci.err_reason' | t | json }},
+      "err_tick": {{ 'account.ci.err_tick' | t | json }},
+      "err_changed": {{ 'account.ci.err_changed' | t | json }},
+      "err_left": {{ 'account.ci.err_left' | t | json }},
+      "err_requested": {{ 'account.ci.err_requested' | t | json }},
+      "err_rate": {{ 'account.ci.err_rate' | t | json }},
+      "err": {{ 'account.ci.err' | t | json }},
+      "retry": {{ 'account.ci.retry' | t | json }},
+      "done_now": {{ 'account.ci.done_now' | t | json }},
+      "done_now_text": {{ 'account.ci.done_now_text' | t | json }},
+      "done_all": {{ 'account.ci.done_all' | t | json }},
+      "done_all_text": {{ 'account.ci.done_all_text' | t | json }},
+      "done_request": {{ 'account.ci.done_request' | t | json }},
+      "done_request_text": {{ 'account.ci.done_request_text' | t | json }},
+      "requested": {{ 'account.ci.requested' | t | json }},
+      "part": {{ 'account.ci.part' | t | json }},
+      "cut": {{ 'account.ci.cut' | t | json }},
+      "p1": {{ 'account.ci.p1' | t | json }},
+      "p2": {{ 'account.ci.p2' | t | json }},
+      "p2n": {{ 'account.ci.p2n' | t | json }},
+      "pf": {{ 'account.ci.pf' | t | json }},
+      "pm": {{ 'account.ci.pm' | t | json }},
+      "r_mistake": {{ 'account.cancel.reasons.mistake' | t | json }},
+      "r_price": {{ 'account.cancel.reasons.price' | t | json }},
+      "r_size_colour": {{ 'account.cancel.reasons.size_colour' | t | json }},
+      "r_slow": {{ 'account.cancel.reasons.slow' | t | json }},
+      "r_changed_mind": {{ 'account.cancel.reasons.changed_mind' | t | json }},
+      "r_other": {{ 'account.cancel.reasons.other' | t | json }},
+      "cancelled": {{ 'account.statuses.cancelled' | t | json }},
+      "locale": {{ request.locale.iso_code | json }}
     }
   </script>
 

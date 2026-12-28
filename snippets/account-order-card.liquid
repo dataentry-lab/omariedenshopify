@@ -71,6 +71,10 @@
         <button type="button" class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109" data-open-modal="track-{{ order.id }}">{{ 'account.track_order' | t }}</button>
       {%- endif -%}
     {%- endif -%}
+    {%- if order.cancelled == false -%}
+      {%- comment -%} Cancel single pieces: shown by od-cancel-items.js when the program says it is still possible {%- endcomment -%}
+      <button type="button" class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109" data-open-modal="order-{{ order.id }}" data-ci-open="{{ order.id }}" hidden>{{ 'account.ci.button' | t }}</button>
+    {%- endif -%}
     {%- if od_can_return -%}
       <a class="_btn_lnddl_30 _card__right__btnOrder_wyf3u_109 od-acct__btn--return" href="{{ od_portal }}?order={{ order.order_number }}">{{ 'account.return_exchange' | t }}</a>
     {%- endif -%}

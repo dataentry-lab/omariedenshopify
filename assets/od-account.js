@@ -166,7 +166,7 @@
     }).catch(bad).then(function () { box.removeAttribute('aria-busy'); });
   }
   /* the word on each order card: packed, on the way, delivered (Shopify's page data only knows "fulfilled") */
-  var states = null;
+  var states = null, live = null;
   function paintStates() {
     /* Arabic: Shopify prints the month in English */
     if (AR) Array.prototype.forEach.call(root.querySelectorAll('[data-acct-date]'), function (el) {
@@ -174,6 +174,7 @@
       if (!isNaN(d)) el.textContent = d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Riyadh' });
       el.removeAttribute('data-acct-date');
     });
+    if (live && window.OD && OD.ciPaint) OD.ciPaint(root, live);   /* cancel single pieces: od-cancel-items.js */
     if (!states) return;
     Object.keys(states).forEach(function (id) {
       var word = K.st && K.st[states[id]]; if (!word) return;
@@ -181,7 +182,9 @@
     });
   }
   paintStates();
-  if (root.querySelector('[data-acct-live]')) api('/track?all=1').then(function (d) { if (d && d.ok) { states = d.states || {}; paintStates(); } }).catch(function () {});
+  function loadStates() { return api('/track?all=1').then(function (d) { if (d && d.ok) { live = d; states = d.states || {}; paintStates(); } }).catch(function () {}); }
+  if (root.querySelector('[data-acct-order]')) loadStates();
+  root.addEventListener('od:acct:reload', loadStates);
 
   var back = null;
   document.addEventListener('click', function (e) { var o = e.target.closest && e.target.closest('[data-open-modal]'); if (o && root.contains(o)) back = o; }, true);

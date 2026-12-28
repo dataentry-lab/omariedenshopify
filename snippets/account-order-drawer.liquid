@@ -131,7 +131,13 @@
             <a class="_btn_lnddl_30 _returnProduct_3mwtq_54 od-acct-return" href="{{ od_portal }}?order={{ order.order_number }}">{{ 'account.return_exchange' | t }}</a>
           {%- endif -%}
         {%- endif -%}
+        {%- if order.cancelled == false -%}
+          {%- comment -%} Cancel single pieces: filled by od-cancel-items.js from /apps/returns/cancel-options, sent to /apps/returns/cancel-items {%- endcomment -%}
+          <button type="button" class="_btn_lnddl_30 _returnProduct_3mwtq_54 od-ci-show" data-ci-show="{{ order.id }}" hidden>{{ 'account.ci.button' | t }}</button>
+          <div class="od-acct-cancel od-ci" data-ci-box="{{ order.id }}" data-order-name="{{ order.name | escape }}" inert><div class="od-acct-cancel__in" data-ci-body></div></div>
+        {%- endif -%}
         <div data-acct-drawer-rest>
+        <p class="od-ci-note" data-ci-note hidden></p>
 
         {%- for line_item in order.line_items -%}
           <div class="_container__pCard_3mwtq_92">

@@ -384,3 +384,32 @@ body.template-page-my-account ._myAccountContainer_16lzy_123 { padding-top: 24px
 @media (prefers-reduced-motion: reduce) {
   .od-acct *, .od-acct-drawer, .od-acct-drawer * { animation: none !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
 }
+
+/* ---------- cancel single pieces (od-cancel-items.js) ---------- */
+.od-ci { grid-template-columns:minmax(0,1fr); width:100%; }
+.od-ci input[type=checkbox] { position:absolute; opacity:0; width:1px; height:1px; }
+.od-ci i { width:18px; height:18px; flex:none; border:1px solid #551c25; background:#fff; display:grid; place-items:center; transition:background-color .25s; }
+.od-ci i::after { content:""; width:9px; height:5px; border:solid #fff; border-width:0 0 1.5px 1.5px; transform:translateY(-1px) rotate(-45deg) scale(0); transition:transform .3s var(--ease); }
+.od-ci input:checked + i { background:#551c25; } .od-ci input:checked + i::after { transform:translateY(-1px) rotate(-45deg) scale(1); }
+.od-ci input:focus-visible + i { outline:2px solid #595b33; outline-offset:2px; }
+.od-ci label { cursor:pointer; position:relative; }
+.od-ci__list { border-top:1px solid #e0d3cf; margin-bottom:14px; }
+.od-ci__all, .od-ci__ok { display:flex; align-items:center; gap:12px; font-size:12px; padding:12px 0; }
+.od-ci__all { border-bottom:1px solid #e0d3cf; }
+.od-ci__row { border-bottom:1px solid #e0d3cf; }
+.od-ci__piece { display:flex; align-items:center; gap:12px; padding:12px 0; }
+.od-ci__piece img { width:56px; height:74px; object-fit:cover; background:#f1eeea; flex:none; }
+.od-ci__t { flex:1; min-width:0; } .od-ci__t b { display:block; font-weight:400; font-size:14px; line-height:1.35; } .od-ci__t small { display:block; font-size:12px; opacity:.75; }
+.od-ci__p { font-size:14px; } .od-ci .od-acct-inl svg { height:11px; width:auto; margin-inline-end:3px; vertical-align:-1px; }
+.od-ci__row.is-off .od-ci__piece { cursor:default; } .od-ci__row.is-off img, .od-ci__row.is-off b, .od-ci__row.is-off i, .od-ci__row.is-off .od-ci__p { opacity:.4; }
+.od-ci__q { display:flex; justify-content:space-between; align-items:center; font-size:12px; padding:0 0 12px; padding-inline-start:98px; }
+.od-ci__st { display:flex; border:1px solid #d9c9b8; } .od-ci__st button { width:36px; height:34px; background:none; border:0; color:#551c25; font-size:16px; cursor:pointer; } .od-ci__st button[disabled] { opacity:.3; } .od-ci__st b { width:28px; text-align:center; line-height:34px; font-weight:400; font-size:14px; }
+.od-ci__why { display:block; } .od-ci__why span { display:block; font-size:12px; margin-bottom:6px; }
+.od-ci__why select { width:100%; height:44px; border:1px solid #d9c9b8; border-radius:0; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23551c25'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; color:#551c25; font:inherit; font-size:14px; padding:0 14px; appearance:none; -webkit-appearance:none; }
+[dir=rtl] .od-ci__why select { background-position:left 14px center; }
+.od-ci__sum { background:#efe6d8; padding:14px; margin:14px 0 2px; } .od-ci__sum p { display:flex; justify-content:space-between; font-size:12px; margin:0 0 6px; } .od-ci__sum p.is-b { font-size:14px; } .od-ci__sum small { font-size:12px; opacity:.8; }
+.od-ci .od-acct-cancel__err { margin-top:6px; } .od-ci__done { text-align:center; padding-top:48px; } .od-ci__done .od-acct-cancel__title { margin-top:14px; } .od-ci__done .od-acct-cancel__text { margin-bottom:24px; }
+[dir=rtl] .od-ci__t b, [dir=rtl] .od-ci__p, [dir=rtl] .od-ci__sum p.is-b, [dir=rtl] .od-ci select { font-size:15px; } [dir=rtl] .od-ci small, [dir=rtl] .od-ci .od-acct-cancel__text, [dir=rtl] .od-ci .od-acct-cancel__note, [dir=rtl] .od-ci__all, [dir=rtl] .od-ci__ok, [dir=rtl] .od-ci__q, [dir=rtl] .od-ci__why span, [dir=rtl] .od-ci__sum p, [dir=rtl] .od-ci .od-acct-cancel__err { font-size:13px; }
+.od-ci__sk { display: block; height: 98px; margin-bottom: 1px; } .od-ci .od-acct-cancel__title { margin-top: 4px; }
+.od-ci-note { background: #efe6d8; color: #551c25; font-size: 12px; line-height: 1.5; padding: 10px 14px; margin: 0 0 14px; } .od-ci-note .od-acct-inl svg { height: 10px; width: auto; vertical-align: -1px; } [dir=rtl] .od-ci-note { font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .od-ci i, .od-ci i::after { transition: none; } }
