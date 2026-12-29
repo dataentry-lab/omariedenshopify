@@ -100,9 +100,9 @@
           "settings": {
             "category": "delivery",
             "question": "When will my order be shipped?",
-            "answer": "<p>Orders are processed within 1–2 business days before dispatch.</p><p>Orders placed after 6:00 PM (KSA time) or during public holidays will be processed on the next working day</p>",
+            "answer": "<p>Orders are processed within 1–2 business days before dispatch.</p><p>Orders placed after 5:00 PM (KSA time) or during public holidays will be processed on the next working day</p>",
             "question_ar": "متى يتم شحن طلبي؟",
-            "answer_ar": "<p>يتم تجهيز الطلبات خلال 1–2 يوم عمل قبل الشحن.</p><p>الطلبات التي يتم تقديمها بعد الساعة 6:00 مساءً (بتوقيت السعودية) أو خلال العطلات الرسمية سيتم معالجتها في يوم العمل التالي.</p>"
+            "answer_ar": "<p>يتم تجهيز الطلبات خلال 1–2 يوم عمل قبل الشحن.</p><p>الطلبات التي يتم تقديمها بعد الساعة 5:00 مساءً (بتوقيت السعودية) أو خلال العطلات الرسمية سيتم معالجتها في يوم العمل التالي.</p>"
           }
         },
         "d2": {
@@ -110,9 +110,9 @@
           "settings": {
             "category": "delivery",
             "question": "How long does delivery take?",
-            "answer": "<p>For orders placed before 5:00 PM (KSA time) on a working day:</p><ul><li>Al Khobar and Dammam: same day</li><li>Riyadh: 2–3 working days</li><li>Other regions in Saudi Arabia: 3–4 working days</li><li>Bahrain: 3–4 working days</li><li>Other GCC countries: 3–7 working days</li></ul>",
+            "answer": "<p>For orders placed before 5:00 PM (KSA time) on a working day:</p><ul><li>Al Khobar, Dammam and Dhahran: 2 working days</li><li>Riyadh: 3–4 working days</li><li>Other regions in Saudi Arabia: 4–5 working days</li><li>Bahrain: 5–7 working days</li><li>Other GCC countries: 5–7 working days</li></ul>",
             "question_ar": "كم يستغرق التوصيل؟",
-            "answer_ar": "<p>للطلبات المقدَّمة قبل الساعة 5:00 مساءً (بتوقيت المملكة) في أيام العمل:</p><ul><li>الخبر والدمام: في اليوم نفسه</li><li>الرياض: 2–3 أيام عمل</li><li>باقي مناطق المملكة: 3–4 أيام عمل</li><li>البحرين: 3–4 أيام عمل</li><li>باقي دول الخليج: 3–7 أيام عمل</li></ul>"
+            "answer_ar": "<p>للطلبات المقدَّمة قبل الساعة 5:00 مساءً (بتوقيت المملكة) في أيام العمل:</p><ul><li>الخبر والدمام والظهران: يومان عمل</li><li>الرياض: 3–4 أيام عمل</li><li>باقي مناطق المملكة: 4–5 أيام عمل</li><li>البحرين: 5–7 أيام عمل</li><li>باقي دول الخليج: 5–7 أيام عمل</li></ul>"
           }
         },
         "d3": {
