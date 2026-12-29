@@ -17,6 +17,10 @@
 <html lang="{{ request.locale.iso_code }}">
   <head>
     <meta charset="UTF-8">
+    {%- comment -%} Sign out in My Account lands on the home page: go on to My Account, which says "You are signed out" (od-account.js sets the mark, the account page removes it). Before paint, so no flash. {%- endcomment -%}
+    {%- if request.page_type == 'index' and customer == nil and request.design_mode == false -%}
+    <script>(function(){try{var t=+sessionStorage.getItem('od_signed_out');if(t&&Date.now()-t<120000)location.replace({{ routes.root_url | append: '/pages/my-account' | replace: '//', '/' | json }});}catch(e){}})();</script>
+    {%- endif -%}
     {%- comment -%} /collections/all is Shopify's system collection with no admin sort setting: open it newest first (round 12). Runs before paint, so no flash. {%- endcomment -%}
     {%- if template.name == 'collection' and collection.handle == 'all' and collection.sort_by == blank -%}
     <script>(function(){var u=new URL(location.href);if(!u.searchParams.get('sort_by')){u.searchParams.set('sort_by','created-descending');location.replace(u.toString());}})();</script>
@@ -172,6 +176,8 @@
           wlSize: {{ 'wishlist.only_size' | t: size: '__S__' | json }},
           wlSignIn: {{ 'wishlist.sign_in_more' | t | json }},
           wlRemove: {{ 'wishlist.remove' | t | json }},
+          viewCart: {{ 'products.product.view_cart' | t | json }},
+          viewWishlist: {{ 'wishlist.view' | t | json }},
           wlPick: {{ 'wishlist.select_size' | t | json }},
           wlBox: {{ 'wishlist.size' | t: size: '__S__' | json }},
           wlBoxSold: {{ 'wishlist.size_sold_out' | t: size: '__S__' | json }},

@@ -1,0 +1,88 @@
+{%- comment -%}
+  29 Dec 2026: riyal amounts inside written text (FAQ answers, policy pages): "SAR 500", "500 SAR", "500 ريال", "500 ر.س" are printed with the
+  riyal symbol before the number. Usage: {% render 'sar-text', html: page.content %}. Prints the HTML exactly as given, except for these.
+  (¤ marks the end: split drops an empty last part.) Changed only when the word stands directly beside a plain number (digits, comma, point) and outside of a tag; everything else
+  ("Saudi riyals (SAR)", "ريال سعودي" without a number, links, attributes) stays letter by letter.
+{%- endcomment -%}
+{%- liquid
+  assign w_all = 'SAR | SAR| ريال| ر.س' | split: '|'
+  assign digits = '0,1,2,3,4,5,6,7,8,9,٠,١,٢,٣,٤,٥,٦,٧,٨,٩' | split: ','
+  assign ends = ' |¤|<|.|,|،|;|؛|:|)|!|؟|?|&|/' | split: '|'
+  assign marks = '.|,|،|;|؛|:' | split: '|'
+  assign cuts = ' |<|)|&|(|/|،|؛|;' | split: '|'
+  assign txt = html | append: '¤' 
+-%}
+{%- capture sym -%}<span class="od-sum" data-cur-skip>{% render 'sar' %}[[n]]</span>{%- endcapture -%}
+{%- for w in w_all -%}
+  {%- unless txt contains w -%}{%- continue -%}{%- endunless -%}
+  {%- assign parts = txt | split: w -%}
+  {%- capture out -%}
+    {%- for part in parts -%}
+      {%- liquid
+        assign num = ''
+        assign tail = ''
+        assign seg = part
+        unless forloop.last
+          assign nx = forloop.index
+          assign next = parts[nx]
+          assign open = part | split: '<' | last
+          assign in_tag = false
+          if part contains '<'
+            unless open contains '>'
+              assign in_tag = true
+            endunless
+          endif
+          if in_tag == false and w == 'SAR '
+            assign tok = next
+            for c in cuts
+              assign tok = tok | split: c | first
+              if next == '' or tok == blank
+                break
+              endif
+            endfor
+            assign first = tok | slice: 0
+            if digits contains first
+              assign lastc = tok | slice: -1
+              if marks contains lastc
+                assign tok = tok | remove_last: lastc
+              endif
+              assign num = tok
+            endif
+          elsif in_tag == false
+            assign nc = next | slice: 0
+            if next == '' or ends contains nc
+              assign tok = part | split: '>' | last | split: ' ' | last | split: '(' | last | split: ';' | last
+              assign lc = part | slice: -1
+              assign fc = tok | slice: 0
+              if digits contains lc and digits contains fc
+                assign num = tok
+              endif
+            endif
+          endif
+          if num != ''
+            assign rest = num | remove: ',' | remove: '.'
+            for d in digits
+              assign rest = rest | remove: d
+            endfor
+            if rest != ''
+              assign num = ''
+            endif
+          endif
+        endunless
+      -%}
+      {%- if skip_num -%}{%- assign seg = part | remove_first: skip_num -%}{%- endif -%}
+      {%- assign skip_num = nil -%}
+      {%- if w == ' ريال' and drop_word -%}{%- assign f7 = seg | slice: 0, 6 -%}{%- if f7 == ' سعودي' -%}{%- assign f8 = seg | slice: 6 -%}{%- if f8 == blank or ends contains f8 -%}{%- assign seg = seg | remove_first: ' سعودي' -%}{%- endif -%}{%- endif -%}{%- endif -%}
+      {%- assign drop_word = false -%}
+      {%- if num == '' -%}
+        {{- seg -}}{%- unless forloop.last -%}{{- w -}}{%- endunless -%}
+      {%- elsif w == 'SAR ' -%}
+        {{- seg }}{{ sym | replace: '[[n]]', num }}{%- assign skip_num = num -%}
+      {%- else -%}
+        {{- seg | remove_last: num }}{{ sym | replace: '[[n]]', num }}{%- assign drop_word = true -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- assign txt = out -%}
+{%- endfor -%}
+{{- txt | remove_last: '¤' -}}

@@ -1,6 +1,7 @@
 {%- comment -%}
-  Cart drawer ("Shopping Bag"). Rendered once in layout/theme.liquid inside #modal and
-  re-rendered through the Section Rendering API (?sections=cart-drawer) by assets/od-cart.js.
+  Cart drawer ("Shopping Bag"). Rendered once in layout/theme.liquid inside #modal; assets/od-cart.js keeps it up to date
+  and compares it with this section (?sections=cart-drawer). Rows carry data-key, data-line-info / -prices / -qty and data-step
+  (- / +): only those parts are ever changed (29 Dec 2026), keep them the same in itemHTML() of od-cart.js.
   Markup reuses the original site's drawer CSS module (_1bfe0 / _1tn6c / _9316i); Shopify-only
   additions are prefixed od-cartd- (assets/od-cart.css).
 {%- endcomment -%}
@@ -39,8 +40,8 @@
             {%- if remaining <= 0 -%}
               <p data-cartd-shipping-text>{{ 'cart.shipping.unlocked' | t }}</p>
             {%- else -%}
-              {%- assign remaining_amount = remaining | money_without_currency -%}
-              <p data-cartd-shipping-text>{{ 'cart.shipping.remaining_html' | t: amount: remaining_amount }}</p>
+              {%- capture remaining_amount -%}<span class="od-sum" data-cur-skip>{% render 'sar' %}{{ remaining | money_without_currency }}</span>{%- endcapture -%}
+              <p data-cartd-shipping-text>{{ 'cart.shipping.remaining_html' | t: amount: '[[amt]]' | replace: '[[amt]]', remaining_amount }}</p>
             {%- endif -%}
             <div class="_bag__shippingBar__bar_1bfe0_327"><div class="_bag__shippingBar__bar__progress_1bfe0_334 {% if rtl %}_progressBarRtl_1bfe0_30{% endif %}" style="width: {{ progress | at_most: 100 }}%;" data-cartd-shipping-bar></div></div>
           </div>
@@ -49,7 +50,7 @@
           <div class="od-po-note od-po-note--bag od-lim-note{% if ship_bottom %} od-lim-note--top{% endif %}">{% render 'icon-clock' %}<span><b>{{ 'cart.limited.title' | t }}</b> {{ 'cart.limited.text' | t }}</span></div>
 {%- endcapture -%}
 <div class="_backdrop_9316i_30 undefined" data-modal-backdrop="cart" data-show-class="_backdropShow_1bfe0_295"></div>
-<div class="_modal_9316i_132 undefined od-cartd {% if rtl %}_modalAddClsRtl_1bfe0_251 od-cartd--rtl{% else %}_modalAddCls_1bfe0_251{% endif %}" data-modal="cart" data-show-class="_show_1bfe0_289" data-cart-drawer data-section-id="{{ section.id }}" role="dialog" aria-modal="true" aria-label="{{ 'cart.title' | t }}"
+<div class="_modal_9316i_132 undefined od-cartd {% if rtl %}_modalAddClsRtl_1bfe0_251 od-cartd--rtl{% else %}_modalAddCls_1bfe0_251{% endif %}" data-modal="cart" data-show-class="_show_1bfe0_289" data-cart-drawer data-section-id="{{ section.id }}" role="dialog" aria-modal="true" aria-label="{{ 'cart.title' | t }}" data-t-max="{{ 'cart.general.max_quantity' | t | escape }}"
   data-threshold="{{ threshold }}"
   data-color-name="{{ color_name | escape }}"
   data-size-name="{{ size_name | escape }}"
@@ -68,7 +69,7 @@
   <div class="od-cartd__inner" data-cart-drawer-content data-cart-item-count="{{ cart.item_count }}">
     <div class="_mHeader_9316i_67 od-cartd__header">
       <div class="_mHeader__imgContainer_9316i_89">
-        <h2 class="od-cartd__title{% if rtl %} _h2Rtl_9316i_50{% endif %}">{{ 'cart.title' | t }} <span data-cart-drawer-count>({{ cart.item_count }})</span></h2>
+        <h2 class="od-cartd__title{% if rtl %} _h2Rtl_9316i_50{% endif %}">{{ 'cart.title' | t }} <span data-cart-drawer-count aria-live="polite">({{ cart.item_count }})</span></h2>
       </div>
       <div class="_globalImg_1tf1q_38 _close_9316i_125" data-close-modal="cart" role="button" tabindex="0" aria-label="{{ 'general.accessibility.close' | t }}"><img fetchpriority="auto" alt="" src="{{ 'icons_cross.svg' | asset_url }}" width="20" height="20"></div>
     </div>
@@ -84,7 +85,7 @@
 
           <div class="_bag__cards_1bfe0_359 od-cartd__items" data-cartd-items>
             {%- for item in cart.items -%}
-              <div class="_checkoutCard_1tn6c_70 od-cartd-item" data-cartd-item data-key="{{ item.key }}" data-line="{{ forloop.index }}"{% if item.properties['_gwp'] != blank %} data-gwp{% endif %}>
+              <div class="_checkoutCard_1tn6c_70 od-cartd-item" data-cartd-item data-key="{{ item.key }}"{% if item.properties['_gwp'] != blank %} data-gwp{% endif %}>
                 <a class="_globalImg_1tf1q_38 _checkoutCard__pImg_1tn6c_77 od-cartd-item__img" href="{{ item.url }}">
                   {%- if item.image -%}
                     <img fetchpriority="auto" alt="{{ item.title | escape }}" src="{{ item.image | image_url: width: 300 }}" width="{{ item.image.width }}" height="{{ item.image.height }}" loading="lazy">
@@ -94,7 +95,7 @@
                 </a>
                 <div class="_checkoutCard__right_1tn6c_82 od-cartd-item__right">
                   <div class="_checkoutCard__right__details_1tn6c_88 od-cartd-item__details">
-                    <div class="_checkoutCard__right__details__info_1tn6c_115 od-cartd-item__info">
+                    <div class="_checkoutCard__right__details__info_1tn6c_115 od-cartd-item__info" data-line-info>
                       <div class="_checkoutCard__right__details__info__text_1tn6c_122 od-cartd-item__text">
                         <p>{{ item.vendor }}</p>
                         <p><a href="{{ item.url }}" class="od-cartd-item__link">{{ item.product.title }}</a></p>
@@ -111,7 +112,7 @@
                         <p class="od-po-line">{% render 'icon-clock' %}<span>{{ 'products.preorder.badge' | t }}: {{ item.properties['Pre-order'] }}</span></p>
                       {%- endif -%}
                     </div>
-                    <div class="od-cartd-item__prices">
+                    <div class="od-cartd-item__prices" data-line-prices>
                       <p class="_checkoutCard__right__details__price_1tn6c_95 null">{% render 'sar' %}{{ item.final_line_price | money_without_currency }}</p>
                       {%- if item.original_line_price > item.final_line_price -%}
                         <p class="_checkoutCard__right__details__price_1tn6c_95 _strikeThrough_1tn6c_34 od-cartd-item__was">{% render 'sar' %}{{ item.original_line_price | money_without_currency }}</p>
@@ -120,17 +121,17 @@
                   </div>
 
                   <div class="_incDec_58mpv_55 od-cartd-qty" dir="ltr">
-                    <button type="button" class="_globalImg_1tf1q_38 _incDec__icon_58mpv_99 od-cartd-qty__btn" data-cartd-change data-key="{{ item.key }}" data-qty="{{ item.quantity | minus: 1 }}" aria-label="{{ 'cart.general.decrease' | t }}"><img fetchpriority="auto" alt="" src="{{ 'icons_light_minus.svg' | asset_url }}" width="16" height="16"></button>
-                    <div class="_incDec__q_58mpv_80" aria-live="polite">{{ item.quantity }}</div>
-                    <button type="button" class="_globalImg_1tf1q_38 _incDec__icon_58mpv_99 od-cartd-qty__btn" data-cartd-change data-key="{{ item.key }}" data-qty="{{ item.quantity | plus: 1 }}" aria-label="{{ 'cart.general.increase' | t }}"><img fetchpriority="auto" alt="" src="{{ 'icons_light_plus.svg' | asset_url }}" width="16" height="16"></button>
+                    <button type="button" class="_globalImg_1tf1q_38 _incDec__icon_58mpv_99 od-cartd-qty__btn" data-cartd-change data-step="-1" data-qty="{{ item.quantity | minus: 1 }}" aria-label="{{ 'cart.general.decrease' | t }}"><img fetchpriority="auto" alt="" src="{{ 'icons_light_minus.svg' | asset_url }}" width="16" height="16"></button>
+                    <div class="_incDec__q_58mpv_80" data-line-qty aria-live="polite">{{ item.quantity }}</div>
+                    <button type="button" class="_globalImg_1tf1q_38 _incDec__icon_58mpv_99 od-cartd-qty__btn" data-cartd-change data-step="1" data-qty="{{ item.quantity | plus: 1 }}" aria-label="{{ 'cart.general.increase' | t }}"><img fetchpriority="auto" alt="" src="{{ 'icons_light_plus.svg' | asset_url }}" width="16" height="16"></button>
                   </div>
 
                   <div class="_checkoutCard__right__icons_1tn6c_175 od-cartd-item__actions">
-                    {%- assign wl_colour = '' -%}{%- assign wl_size = '' -%}{%- for option in item.options_with_values -%}{%- assign on = option.name | downcase -%}{%- if option.name == settings.color_option_name or on contains 'colo' or on contains 'اللون' -%}{%- assign wl_colour = option.value -%}{%- elsif item.product.has_only_default_variant == false -%}{%- if wl_size != '' -%}{%- assign wl_size = wl_size | append: ' / ' -%}{%- endif -%}{%- assign wl_size = wl_size | append: option.value -%}{%- endif -%}{%- endfor -%}<button type="button" class="undefined _border_9vfph_30 _iconWithText_9vfph_36 od-cartd-item__wl" data-cartd-wishlist data-key="{{ item.key }}" data-handle="{{ item.product.handle }}" data-product-id="{{ item.product_id }}" data-variant-id="{{ item.variant_id }}" data-colour="{{ wl_colour | escape }}" data-size="{{ wl_size | escape }}">
+                    {%- assign wl_colour = '' -%}{%- assign wl_size = '' -%}{%- for option in item.options_with_values -%}{%- assign on = option.name | downcase -%}{%- if option.name == settings.color_option_name or on contains 'colo' or on contains 'اللون' -%}{%- assign wl_colour = option.value -%}{%- elsif item.product.has_only_default_variant == false -%}{%- if wl_size != '' -%}{%- assign wl_size = wl_size | append: ' / ' -%}{%- endif -%}{%- assign wl_size = wl_size | append: option.value -%}{%- endif -%}{%- endfor -%}<button type="button" class="undefined _border_9vfph_30 _iconWithText_9vfph_36 od-cartd-item__wl" data-cartd-wishlist data-handle="{{ item.product.handle }}" data-product-id="{{ item.product_id }}" data-variant-id="{{ item.variant_id }}" data-colour="{{ wl_colour | escape }}" data-size="{{ wl_size | escape }}">
                       <div class="_globalImg_1tf1q_38 _iconWithText__icon_9vfph_45"><img fetchpriority="auto" alt="" src="{{ 'icons_light_wishlist.svg' | asset_url }}" width="16" height="16"></div>
                       <p>{{ 'cart.general.move_to_wishlist' | t }}</p>
                     </button>
-                    <button type="button" class="undefined _border_9vfph_30 _iconWithText_9vfph_36 od-cartd-item__trash" data-cartd-change data-key="{{ item.key }}" data-qty="0" aria-label="{{ 'cart.general.remove' | t }}">
+                    <button type="button" class="undefined _border_9vfph_30 _iconWithText_9vfph_36 od-cartd-item__trash" data-cartd-change data-qty="0" aria-label="{{ 'cart.general.remove' | t }}">
                       <div class="_globalImg_1tf1q_38 _iconWithText__icon_9vfph_45"><img fetchpriority="auto" alt="" src="{{ 'icons_light_trash.svg' | asset_url }}" width="16" height="16"></div>
                     </button>
                   </div>

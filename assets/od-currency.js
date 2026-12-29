@@ -46,7 +46,8 @@
     s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     return s.join('.');
   }
-  function sarLabel(txt) { return String(T.sar || 'SAR {{ amount }}').replace('{{ amount }}', txt); }
+  /* what is charged is always in riyals: symbol + number, never converted */
+  function sarSum(txt) { return '<span class="od-sum" data-cur-skip>' + (OD.SAR || 'SAR ') + txt + '</span>'; }
 
   function isStruck(span) {
     var p = span.parentElement;
@@ -108,8 +109,7 @@
     for (i = 0; i < els.length; i++) {
       var scope = els[i].closest('[data-cur-scope]') || doc;
       var s = sarOf(scope, els[i].getAttribute('data-cur-sar-of'));
-      var label = s ? sarLabel(s) : '';
-      if (els[i].textContent !== label) els[i].textContent = label;
+      if (els[i].__sar !== s || !!s !== !!els[i].firstChild) { els[i].__sar = s; els[i].innerHTML = s ? sarSum(s) : ''; }
     }
   }
 

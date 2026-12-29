@@ -33,6 +33,7 @@
     <div class="od-rx__steps" data-rx-steps hidden></div>
   </header>
 
+  <template data-rx-sar>{% render 'sar' %}</template>
   <main class="od-rx__main">
     {%- if customer -%}
       <div data-rx-view>
@@ -48,9 +49,7 @@
     {%- endif -%}
   </main>
 </div>
-{%- if customer -%}
-  <script src="{{ 'od-portal.js' | asset_url }}" defer></script>
-{%- endif -%}
+<script src="{{ 'od-portal.js' | asset_url }}" defer></script>
 
 {% schema %}
 {

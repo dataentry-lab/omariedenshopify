@@ -41,7 +41,7 @@
           {%- if b.heading != blank or b.text != blank or b.button_label != blank or b.caption != blank -%}
             <div class="od-imgrow__body">
               {%- if b.heading != blank -%}<h3 class="od-imgrow__heading">{% if b.link != blank %}<a href="{{ b.link }}">{{ b.heading }}</a>{% else %}{{ b.heading }}{% endif %}</h3>{%- endif -%}
-              {%- if b.text != blank -%}<p class="od-imgrow__text">{{ b.text }}</p>{%- elsif b.caption != blank -%}<p class="od-imgrow__text">{{ b.caption }}</p>{%- endif -%}
+              {%- if b.text != blank -%}<p class="od-imgrow__text">{% render 'sar-text', html: b.text %}</p>{%- elsif b.caption != blank -%}<p class="od-imgrow__text">{{ b.caption }}</p>{%- endif -%}
               {%- if b.button_label != blank -%}{%- render 'od-button', label: b.button_label, url: b.link, style: st.button_style -%}{%- endif -%}
             </div>
           {%- endif -%}

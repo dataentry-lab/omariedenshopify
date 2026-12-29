@@ -159,14 +159,15 @@
       "coming_soon": "Coming soon",
       "extra_20_included": "Extra 20% off",
       "unavailable": "Unavailable",
-      "added_to_cart": "Product added to cart successfully",
+      "added_to_cart": "Added to cart",
       "free_shipping_over": "Free Shipping within Saudi Arabia on orders over",
       "description": "Description",
       "material": "Material Composition",
       "care": "Details & Care",
       "scroll_up": "Scroll up",
       "scroll_down": "Scroll down",
-      "you_might_also_like": "You might also like"
+      "you_might_also_like": "You might also like",
+      "view_cart": "View cart"
     },
     "card": {
       "colours": "{{ count }} colour(s)",
@@ -223,7 +224,8 @@
     "select_size": "Select size",
     "size": "Size {{ size }}",
     "size_sold_out": "Size {{ size }}, sold out",
-    "drawer_title": "Wishlists"
+    "drawer_title": "Wishlists",
+    "view": "View wishlist"
   },
   "cart": {
     "title": "Shopping Bag",
@@ -233,11 +235,12 @@
       "increase": "Increase quantity",
       "decrease": "Decrease quantity",
       "remove": "Remove",
-      "move_to_wishlist": "Move to wishlist"
+      "move_to_wishlist": "Move to wishlist",
+      "max_quantity": "The maximum quantity of this item is already in your cart."
     },
     "shipping": {
       "unlocked": "🎉 You've unlocked FREE shipping!",
-      "remaining_html": "You're {{ amount }} SAR away from FREE shipping"
+      "remaining_html": "You're {{ amount }} away from FREE shipping"
     },
     "empty": {
       "title": "Your cart is empty",
@@ -267,10 +270,10 @@
       "see_offer": "See the offer",
       "line_count_one": "Buy [n] [name] pieces and get a gift.",
       "line_count_choose": "Buy [n] [name] pieces and choose your gift.",
-      "line_spend_one": "Spend SAR [n] on [name] and get a gift.",
-      "line_spend_choose": "Spend SAR [n] on [name] and choose your gift.",
+      "line_spend_one": "Spend [sar][n] on [name] and get a gift.",
+      "line_spend_choose": "Spend [sar][n] on [name] and choose your gift.",
       "tier_count": "Buy [n] or more pieces",
-      "tier_spend": "Spend SAR [n] or more",
+      "tier_spend": "Spend [sar][n] or more",
       "locked": "Locked",
       "unlocked": "Unlocked",
       "chosen": "Chosen",
@@ -278,9 +281,9 @@
       "worth": "worth",
       "your_gift": "Your gift",
       "more_count": "Add [n] more to unlock your gift.",
-      "more_spend": "Add SAR [n] more to unlock your gift.",
+      "more_spend": "Add [sar][n] more to unlock your gift.",
       "more_next_count": "Gift unlocked. Add [n] more to choose a gift instead.",
-      "more_next_spend": "Gift unlocked. Add SAR [n] more to choose a gift instead.",
+      "more_next_spend": "Gift unlocked. Add [sar][n] more to choose a gift instead.",
       "unlocked_msg": "Gift unlocked.",
       "unlocked_choose": "Gift unlocked. Choose yours.",
       "choose_title": "Choose your [name] gift",
@@ -732,7 +735,7 @@
       "emirate": "Emirate",
       "choose": "Choose",
       "city": "City",
-      "address1": "Street and building",
+      "address1": "Street, building and apartment",
       "address2": "Apartment or national address short code",
       "zip": "Postal code (optional)",
       "make_default": "Use as my default address",
@@ -755,7 +758,29 @@
         "UQ": "Umm Al Quwain"
       },
       "new_address": "Add a new address",
-      "save_address": "Save address"
+      "save_address": "Save address",
+      "national": "National address",
+      "national_hint": "Short code: 4 letters and 4 numbers, like RHOA1234",
+      "national_required": "Please enter your national address: 4 letters and 4 numbers.",
+      "national_invalid": "Please check the code: 4 letters, then 4 numbers, like RHOA1234.",
+      "area": "Area or block",
+      "governorate": "Governorate",
+      "governorates": {
+        "AH": "Al Ahmadi",
+        "KU": "Al Asimah (Kuwait City)",
+        "FA": "Al Farwaniyah",
+        "JA": "Al Jahra",
+        "HA": "Hawalli",
+        "MU": "Mubarak Al Kabeer"
+      },
+      "city_hint": "Suggestions appear while you type. A city that is not in the list can be typed in full.",
+      "city_found": "Suggestions: %n%",
+      "err_marked": "Please fill in the marked fields.",
+      "delete_title": "Delete address",
+      "delete_q": "Delete this address?",
+      "keep": "Keep it",
+      "saved_address": "Address saved.",
+      "default_changed": "Default address changed."
     },
     "payment_status": "Payment Status",
     "first_name": "First Name",
@@ -942,6 +967,30 @@
       "p2n": "2 pieces",
       "pf": "%n% pieces",
       "pm": "%n% pieces"
+    },
+    "menu": {
+      "hello": "Hello, {{ name }}",
+      "wishlist": "Wishlist",
+      "help": "Need help?",
+      "help_text": "Our team is here Sunday to Thursday, 9am to 4pm.",
+      "help_button": "WhatsApp",
+      "sign_out": "Sign out",
+      "signing_out": "Signing out",
+      "orders_one": "1 order",
+      "orders_two": "{{ n }} orders",
+      "orders_few": "{{ n }} orders",
+      "orders_many": "{{ n }} orders"
+    },
+    "guest": {
+      "title": "Welcome",
+      "text": "Sign in to see your orders, returns and saved pieces.",
+      "out_title": "You are signed out",
+      "out_text": "Thank you for visiting. Your wishlist and bag are saved for your next visit.",
+      "shop": "Continue shopping",
+      "again": "Sign in again",
+      "orders": "Your orders",
+      "wishlist": "Your wishlist",
+      "addresses": "Your addresses"
     }
   },
   "catalogue": {

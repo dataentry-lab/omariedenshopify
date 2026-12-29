@@ -18,6 +18,36 @@ button { font: inherit; color: inherit; }
 :dir(rtl) .od-toast { font-family: Arabic-Regular; }
 .od-toast__icon { display: flex; margin: 0 6px 0 4px; }
 .od-toast__msg { display: flex; justify-content: center; margin: 4px 10px; color: inherit; flex: 1 1 auto; white-space: pre-line; }
+/* message that names the piece (29 Dec 2026, theme.js toastItem): the whole message is a button, arrow at the end */
+[data-od-toaster] { inset: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)) !important; }
+.od-toast-wrap--item { pointer-events: none; transition: transform .48s cubic-bezier(.22, 1, .36, 1), opacity .3s ease; }
+.od-toast-wrap--item.is-swap { transform: none; opacity: 0; }
+.od-toast-wrap--item.is-still { transition: opacity .3s ease; }
+button.od-toast--item { appearance: none; gap: 10px; max-width: min(400px, 100%); min-width: 0; margin: 0; padding: 10px 14px; border: 0; color: #fff; text-align: start; line-height: 1.35; cursor: pointer; }
+button.od-toast--item:hover { background: #4d4f2c; }
+button.od-toast--item:focus-visible { outline: 2px solid #fcf8f2; outline-offset: -4px; }
+.od-toast--item .od-toast__icon { flex: none; margin: 0; }
+.od-toast__text { display: block; flex: 1 1 auto; min-width: 0; }
+.od-toast__head { display: block; font-size: 14px; }
+.od-toast__line { display: flex; min-width: 0; margin-top: 1px; font-size: 12px; white-space: nowrap; }
+.od-toast__title { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.od-toast__rest { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.od-toast__line i { font-style: normal; white-space: pre; }
+.is-long .od-toast__line { flex-wrap: wrap; }
+.is-long .od-toast__title { flex: 0 0 auto; max-width: 100%; }
+.is-long .od-toast__rest { max-width: 100%; white-space: normal; }
+.is-long .od-toast__title + .od-toast__rest > i:first-child { display: none; }
+.od-toast__note { display: block; margin-top: 4px; font-size: 12px; opacity: .85; }
+.od-toast__go { flex: none; display: block; }
+:dir(rtl) .od-toast__go { transform: scaleX(-1); }
+:dir(rtl) .od-toast__head { font-size: 15px; }
+:dir(rtl) .od-toast__line, :dir(rtl) .od-toast__note { font-size: 13px; }
+/* the emoji of the free delivery line gets its own font: Bricolage has no emoji, Chrome then reloads all its faces and other text of that
+   size (sizes in the quick view) is blank for a moment while the cart is drawn again in the background */
+@font-face { font-family: OdEmoji; src: local("Apple Color Emoji"), local("Segoe UI Emoji"), local("Noto Color Emoji"); unicode-range: U+1F300-1FAFF; }
+[data-cartd-shipping-text] { font-family: OdEmoji, Bricolage, sans-serif !important; }
+[dir="rtl"] [data-cartd-shipping-text] { font-family: OdEmoji, Arabic-Regular, sans-serif !important; }
+@media (prefers-reduced-motion: reduce) { .od-toast-wrap--item, .od-toast-wrap--item.is-out { transform: none; transition: opacity .2s ease; } }
 
 /* skeletons (round 9): ONE shared shimmer for every placeholder (grid / next page / drawers / search / gallery):
    warm sand base, a soft cream sweep travelling left to right (right to left in RTL) on a pseudo-element
@@ -298,18 +328,33 @@ button._login_with_social_button_111bg_296 { width: 100%; font-family: inherit; 
 .od-stl-item.is-shake .od-stl-item__select ._select_box_9l1c3_51 { border-color: var(--crimson-red); }
 :dir(rtl) .od-stl-item__brand, :dir(rtl) .od-stl-item__name, :dir(rtl) .od-stl-item__price { font-family: Arabic-Regular; }
 
-/* ---- button spinner (add to cart, quick-add, shop the look "+"): original ._spinner_n0fwu_38 look, sized for buttons ---- */
+/* ---- button feedback (29 Dec 2026): one thin ring for the whole shop (.od-ring), then a drawn tick (.od-tick), theme.js setLoading / setDone ---- */
+.od-ring { display: inline-block; box-sizing: border-box; flex: none; width: 16px; height: 16px; border: 1.5px solid currentColor; border-color: color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; border-radius: 50%; animation: od-spin .9s linear infinite; }
 .od-busy { position: relative; color: transparent !important; pointer-events: none; }
 .od-busy > *:not(.od-btn-spinner) { visibility: hidden; }
 .od-btn-spinner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-.od-btn-spinner__ring { width: 20px; height: 20px; display: grid; }
-.od-btn-spinner__ring::before, .od-btn-spinner__ring::after { content: ""; grid-area: 1 / 1; border: 2px solid; border-radius: 50%; border-color: #e5d9c7 #e5d9c7 rgba(229, 217, 199, .25) rgba(229, 217, 199, .25); animation: od-spin 1s infinite linear; }
-.od-btn-spinner__ring::after { border-color: rgba(229, 217, 199, .25) rgba(229, 217, 199, .25) rgba(255, 255, 255, .6) rgba(255, 255, 255, .6); animation-direction: reverse; }
-.od-stl-item__add.od-busy .od-btn-spinner__ring, .od-cartd-trend__add.od-busy .od-btn-spinner__ring, ._trendingCard__add_102j2_47.od-busy .od-btn-spinner__ring { width: 16px; height: 16px; }
-.od-stl-item__add.od-busy .od-btn-spinner__ring::before, .od-cartd-trend__add.od-busy .od-btn-spinner__ring::before { border-color: #551c25 #551c25 rgba(85, 28, 37, .2) rgba(85, 28, 37, .2); }
-.od-stl-item__add.od-busy .od-btn-spinner__ring::after, .od-cartd-trend__add.od-busy .od-btn-spinner__ring::after { border-color: rgba(85, 28, 37, .2) rgba(85, 28, 37, .2) rgba(85, 28, 37, .5) rgba(85, 28, 37, .5); }
+.od-btn-spinner .od-ring { width: 18px; height: 18px; }
+.od-tick { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.od-tick circle { stroke-dasharray: 70; animation: od-tick-ring .45s ease both; }
+.od-tick path { stroke-dasharray: 16; animation: od-tick-mark .3s ease .38s both; }
+@keyframes od-tick-ring { from { stroke-dashoffset: 70; } to { stroke-dashoffset: 0; } }
+@keyframes od-tick-mark { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
+.od-stl-item__add .od-btn-spinner, .od-cartd-trend__add .od-btn-spinner, ._trendingCard__add_102j2_47 .od-btn-spinner { color: #551c25 !important; }
+.od-stl-item__add .od-ring, .od-cartd-trend__add .od-ring, ._trendingCard__add_102j2_47 .od-ring { width: 16px; height: 16px; }
+.od-stl-item__add .od-tick, .od-cartd-trend__add .od-tick, ._trendingCard__add_102j2_47 .od-tick { width: 22px; height: 22px; }
 @keyframes od-spin { to { transform: rotate(1turn); } }
 .od-busy[disabled], .od-busy:disabled { opacity: 1 !important; cursor: wait; }
+.od-done[disabled], .od-done:disabled { cursor: default; }
+/* heart that was just filled, number on the bag icon after an add */
+.od-pop { animation: od-pop .45s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes od-pop { 0% { transform: scale(.8); } 45% { transform: scale(1.25); } 100% { transform: none; } }
+.od-bump { animation: od-bump .42s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes od-bump { 40% { transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) {
+  .od-ring { animation: od-breathe 1.6s ease-in-out infinite; }
+  .od-tick circle, .od-tick path, .od-pop, .od-bump { animation: none; }
+}
+@keyframes od-breathe { 50% { opacity: .35; } }
 
 /* images fade in on load (theme.js fadeImages; lazy images only, hover-swap image excluded) */
 .js img.od-img { opacity: 0; transition: opacity .45s ease; }

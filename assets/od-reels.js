@@ -37,7 +37,7 @@
     try { if (navigator.share) { await navigator.share({ title, url }); return; } } catch (e) { return; }
     try { await navigator.clipboard.writeText(url); OD.toast && OD.toast(T.copied); } catch (e) { window.prompt(T.share, url); }
   };
-  const heartHTML = (p) => p ? '<button type="button" class="od-rl__btn" data-wishlist-toggle data-wishlist-id="' + esc(p.getAttribute('data-product-id')) + '" data-wishlist-handle="' + esc(p.getAttribute('data-handle')) + '" aria-label="' + esc(T.wishlist) + '"><img src="' + esc((OD.assets && OD.assets.wishlist) || '') + '" alt=""></button>' : '';
+  const heartHTML = (p) => p ? '<button type="button" class="od-rl__btn" data-wishlist-toggle data-wishlist-id="' + esc(p.getAttribute('data-product-id')) + '" data-wishlist-handle="' + esc(p.getAttribute('data-handle')) + '" data-wishlist-title="' + esc(p.getAttribute('data-title')) + '" aria-label="' + esc(T.wishlist) + '"><img src="' + esc((OD.assets && OD.assets.wishlist) || '') + '" alt=""></button>' : '';
   const paintHearts = (root) => { OD.wlPaint && OD.wlPaint(root); };
 
   /* =====================================================================

@@ -297,7 +297,7 @@
      Opened from a wishlist row it stands for that row; taken off, later taps on a size do not bring it back, a new tap on the heart does. */
   function heartPiece() {
     const v = currentVariant(), many = !Q.s.data.single && new Set(Q.s.data.variants.map(sizeLabel)).size > 1, size = Q.tapped && many && v ? sizeLabel(v) : '';
-    return { ids: variantsForColor().map((x) => String(x.id)), v: v ? String(v.id) : '', size, label: size && OD.sizeEU ? OD.sizeEU(qa, size) : size, from: 'quick' };
+    return { ids: variantsForColor().map((x) => String(x.id)), v: v ? String(v.id) : '', size, label: size && OD.sizeEU ? OD.sizeEU(qa, size) : size, title: Q.s.data.title || '', from: 'quick' };
   }
   function paintHeart() {
     const b = qa && $('[data-qa-heart]', qa); if (!b || !Q.s || !OD.wlHas) return;
@@ -310,6 +310,7 @@
     if (Q.row) { const r = Q.row; Q.row = null; OD.wlDrop(r); OD.toast && OD.toast(OD.t.removedFromWishlist); }
     else {
       const o = heartPiece(), saved = OD.wlToggle(d.handle, d.id, Q.color || '', o);
+      if (saved && OD.heartPop) OD.heartPop($('[data-qa-heart]', qa));
       if (saved && Q.fromWl) Q.row = OD.wlGet().find((i) => OD.wlSame(i, { handle: d.handle, colour: Q.color || '', v: o.size ? o.v : o.ids[0], size: o.size })) || null; // a row again
     }
     paintHeart();
@@ -387,12 +388,24 @@
   function openQuickAdd(card, row) {
     if (!qa) return;
     Q.row = row || null; Q.fromWl = !!row; Q.tapped = false; Q.keep = '';
+    clearTimeout(Q.bye); Q.opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : $('[data-card-quickadd], [data-quick-add-open]', card);
+    Q.turn = (Q.turn || 0) + 1; // an add of the piece before may still be running: it no longer touches this button (addFromDrawer)
+    const last = $('[data-qa-atc]', qa); if (last && OD.setLoading) OD.setLoading(last, false);
     fill(card);
     qa.classList.toggle('od-qa--sheet', isMobile());
     if (OD.openModal) OD.openModal('quick-add');
     setTimeout(() => { if (Q.swiper) Q.swiper.update(); }, 500);
   }
-  function closeQuickAdd() { if (OD.closeModal) OD.closeModal('quick-add'); }
+  OD.quickOpener = () => Q.opener;
+  function closeQuickAdd() { clearTimeout(Q.bye); if (OD.closeModal) OD.closeModal('quick-add'); }
+  /* after the tick: the quick view leaves by itself and the focus goes back to where it was opened. A tap on something else in it
+     (size, colour, heart ...) keeps it open. */
+  function leaveQuickAdd() {
+    if (!OD.openModals || !OD.openModals.has('quick-add')) return;
+    const to = Q.opener; closeQuickAdd();
+    const f = to && to.isConnected && !to.closest('.is-leaving') ? to : (OD.openModals.has('wishlist') && wl ? $('[data-close-modal]', wl) : null);
+    if (f && f.focus) f.focus({ preventScroll: true });
+  }
 
   async function addFromDrawer(btn) {
     let id = Q.variantId;
@@ -404,19 +417,23 @@
     }
     const v = currentVariant();
     if (v && !v.available) return;
-    OD.setLoading ? OD.setLoading(btn, true) : (btn.disabled = true);
+    if (btn.classList.contains('od-busy')) return;
+    OD.setLoading(btn, true);
+    const turn = Q.turn, eu = {}; // sizes as shown now: when the answer comes another piece (and its size chart) may be open
+    if (v && OD.sizeEU) [1, 2, 3].map((i) => optVal(v, i)).forEach((s) => { if (s) eu[s] = OD.sizeEU(qa, s); });
     try {
       // pre-order: known text goes with the add; null = not a pre-order; anything else is looked up after the add
       const po = Q.s.data.preorder;
       const poArg = po && po.on ? (po.text ? po : undefined) : (po === null ? false : undefined);
-      if (OD.addToCart) await OD.addToCart(id, 1, poArg);
+      await OD.addToCart(id, 1, poArg, { eu: (s) => eu[s] || s });
       if (row && OD.wlDrop) OD.wlDrop(row); // it is in the bag now
-      // the cart drawer opens on od:cart:add and closes this one
-      if (OD.openModals && OD.openModals.has('quick-add')) closeQuickAdd();
+      if (turn !== Q.turn) return;
+      OD.setDone(btn);
+      clearTimeout(Q.bye); Q.bye = setTimeout(leaveQuickAdd, 1200);
     } catch (err) {
+      if (turn === Q.turn) OD.setLoading(btn, false);
       OD.toast && OD.toast(err.message || (OD.t && OD.t.cartError) || 'Error', 'error');
     }
-    OD.setLoading ? OD.setLoading(btn, false) : (btn.disabled = false);
   }
 
   /* ---------- drawer events ---------- */
@@ -424,6 +441,7 @@
     on(document, 'od:wishlist', paintHeart);
     on(qa, 'click', (e) => {
       const t = e.target;
+      if (t.closest('button, a') && !t.closest('[data-qa-atc]')) clearTimeout(Q.bye);
       const size = t.closest('[data-qa-size]');
       if (size) { e.preventDefault(); selectSize(size); if (size.classList.contains('is-selected')) { Q.tapped = true; paintHeart(); } if (Q.row && size.classList.contains('is-selected')) wlTap({ variant: size.getAttribute('data-variant-id') }); return; }
       const sw = t.closest('[data-qa-swatch]');
@@ -501,9 +519,6 @@
     if (s.pinned) { s.pinned = false; showImage(card, 0); } else paintDots(card);
   });
   function pin(card) { const s = state(card); s.pinned = true; s.hovering = false; const h = $('[data-card-image-hover]', card); if (h) h.classList.remove('is-on'); }
-
-  /* adding to cart from the wishlist drawer: close the wishlist so the cart drawer is visible */
-  on(document, 'od:cart:add', () => { if (OD.openModals && OD.openModals.has('wishlist') && OD.closeModal) OD.closeModal('wishlist'); });
 
   /* ---------- card events ---------- */
   on(document, 'click', (e) => {
@@ -764,7 +779,7 @@
       const pick = (html, attr) => { const m = String(html || '').match(new RegExp('<script[^>]*' + attr + '[^>]*>([\\s\\S]*?)<\\/script>')); try { return m ? JSON.parse(m[1]) : null; } catch (e) { return null; } };
       wlCache[handle] = Promise.all([
         fetch(base + '.js', { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : (r.status === 404 ? null : Promise.reject(new Error('product'))))),
-        fetch(base + '?sections=od-hidden-colours,od-size-chart,od-preorder', { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+        fetch(base + '?sections=od-hidden-colours,od-size-chart,od-preorder') /* no Accept header: with application/json Shopify answers the plain product instead of the sections */.then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
       ]).then(([p, x]) => {
         if (p) {
           p.hidden = OD.colourHide ? pick(x['od-hidden-colours'], 'data-hc-json') || [] : [];
@@ -818,7 +833,7 @@
     $$('[data-card-swatch]', c).forEach((b) => { b.removeAttribute('data-card-swatch'); b.setAttribute('data-wl-dot', ''); });
     const body = $('.od-card__body', c);
     if (m.one) { if (m.sold) body.insertAdjacentHTML('beforeend', '<p class="od-wlc__size">' + esc((OD.badges && OD.badges.soldOutLabel) || 'Sold out') + '</p>'); return c; }
-    const text = m.cur ? wlFill(m.ok(m.cur) ? T.wlBox : T.wlBoxSold, m.eu(m.sizeOf(m.cur))) : T.wlPick;
+    const text = m.cur ? wlFill(m.ok(m.cur) ? T.wlBox : T.wlBoxSold, '\u2068' + m.eu(m.sizeOf(m.cur)) + '\u2069') : T.wlPick; // isolated: "12-18 Months" would turn around in Arabic
     body.insertAdjacentHTML('beforeend', '<p class="od-wlc__size"><button type="button" data-wl-size aria-haspopup="dialog">' + esc(text) + '</button></p>');
     return c;
   }
@@ -851,15 +866,36 @@
     if (now) { OD.wlEdit(e, now); Q.row = Object.assign({}, e, now); }
   }
   const wlKey = (e) => [e.handle, e.size ? 's' : 'a', e.v || lc(e.colour)].join('|');
+  /* a row that goes away while the shopper looks at it: after its tick (1.2 s) it fades, then the others slide to their new places */
+  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  async function wlLeave(cards, grid, done) {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    cards.forEach((c) => { c.classList.add('is-leaving'); });
+    for (let i = 0; i < 80 && cards.some((c) => $('.od-busy:not(.od-done)', c)); i++) await wait(100);
+    if (cards.some((c) => $('.od-done', c))) await wait(1200);
+    if (!calm()) { cards.forEach((c) => c.classList.add('is-gone')); await wait(320); }
+    const rest = $$('.od-wlc', grid).filter((c) => cards.indexOf(c) < 0), was = rest.map((c) => c.getBoundingClientRect());
+    cards.forEach((c) => c.remove());
+    if (!calm()) rest.forEach((c, i) => {
+      const now = c.getBoundingClientRect(), x = was[i].left - now.left, y = was[i].top - now.top;
+      if ((x || y) && c.animate) c.animate([{ transform: 'translate(' + x + 'px,' + y + 'px)' }, { transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.4,0,.2,1)' });
+    });
+    done && done();
+  }
   async function wlRender(o) {
     const grid = o.grid; if (!grid || !OD.wlGet) return;
     const list = OD.wlGet().slice().sort((a, b) => (b.at || 0) - (a.at || 0));
     const token = grid._wlRun = {};
     if (o.count) o.count.textContent = '(' + list.length + ')';
-    if (!list.length) { grid.innerHTML = ''; o.empty.hidden = false; return; }
+    const seen = !calm() && (grid.closest('[data-wishlist-drawer]') ? OD.openModals && OD.openModals.has('wishlist') : !!grid.offsetParent) && !!$('.od-wlc', grid);
+    if (!list.length) {
+      const none = () => { if (OD.wlGet().length || token !== grid._wlRun) return; grid.innerHTML = ''; o.empty.hidden = false; o.empty.classList.add('od-fade-soft'); };
+      if (!seen) none(); else { const all = $$('.od-wlc:not(.is-leaving)', grid); if (all.length) wlLeave(all, grid, none); else setTimeout(none, 1700); }
+      return;
+    }
     o.empty.hidden = true;
     const have = {}, want = new Set(list.map(wlKey)), old = [];
-    $$('.od-wlc', grid).forEach((c) => { const k = c.getAttribute('data-wl-key'); if (want.has(k) && !have[k]) have[k] = c; else old.push(c); });
+    $$('.od-wlc:not(.is-leaving)', grid).forEach((c) => { const k = c.getAttribute('data-wl-key'); if (want.has(k) && !have[k]) have[k] = c; else old.push(c); });
     $$('[data-wl-skel]', grid).forEach((s) => s.remove());
     const need = list.filter((e) => !have[wlKey(e)]), wait = need.filter((e) => !(e.handle in wlReady));
     if (wait.length) {
@@ -871,9 +907,10 @@
     }
     need.forEach((e) => { const p = wlReady[e.handle], c = p && wlCard(e, p); if (c) { c.setAttribute('data-wl-key', wlKey(e)); have[wlKey(e)] = c; } });
     const focus = old.some((c) => c.contains(document.activeElement)) && grid._wlFocus;
-    old.forEach((c) => c.remove());
-    let at = grid.firstChild;
-    list.forEach((e) => { const c = have[wlKey(e)]; if (!c) return; if (c === at) at = at.nextSibling; else grid.insertBefore(c, at); });
+    if (seen && old.length && !need.length) wlLeave(old, grid); else old.forEach((c) => c.remove()); // another size or colour of a row is exchanged at once
+    const skip = (n) => { while (n && n.classList && n.classList.contains('is-leaving')) n = n.nextSibling; return n; };
+    let at = skip(grid.firstChild);
+    list.forEach((e) => { const c = have[wlKey(e)]; if (!c) return; if (c === at) at = skip(at.nextSibling); else grid.insertBefore(c, at); });
     init(grid);
     if (focus && have[focus.key]) { const f = $(focus.sel, have[focus.key]); f && f.focus({ preventScroll: true }); }
     grid._wlFocus = null;
@@ -887,10 +924,9 @@
     const { e, p, m } = card._wl;
     if (!m.cur || !m.ok(m.cur)) { openQuickAdd(card, e); return; }
     if (btn.classList.contains('od-busy')) return;
-    OD.setLoading && OD.setLoading(btn, true);
-    try { await OD.addToCart(m.cur.id, 1, p.preorder && p.preorder.on ? p.preorder : (OD.preorder ? false : undefined)); OD.wlDrop(e); } // in the bag: off the wishlist
-    catch (err) { OD.toast && OD.toast(err.message || (OD.t && OD.t.cartError) || 'Error', 'error'); }
-    OD.setLoading && OD.setLoading(btn, false);
+    OD.setLoading(btn, true);
+    try { await OD.addToCart(m.cur.id, 1, p.preorder && p.preorder.on ? p.preorder : (OD.preorder ? false : undefined), { eu: m.eu }); OD.setDone(btn); OD.wlDrop(e); } // in the bag: off the wishlist, the drawer stays open
+    catch (err) { OD.setLoading(btn, false); OD.toast && OD.toast(err.message || (OD.t && OD.t.cartError) || 'Error', 'error'); }
   }
   on(document, 'click', (e) => {
     const t = e.target, card = t.closest('.od-wlc');

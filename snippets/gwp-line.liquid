@@ -1,6 +1,7 @@
 {%- comment -%}
   Gift with Purchase: the offer sentence of offer n ("Buy 2 Gray Label pieces and choose your gift.").
   Not escaped: the caller escapes. The text typed in Theme settings wins (Arabic twin on the Arabic site); else it is built from the rule.
+  sum: true = the token [sar] stays in front of the amount, the caller puts the riyal symbol there (after escaping).
 {%- endcomment -%}
 {%- liquid
   assign p = 'gwp_' | append: n | append: '_'
@@ -29,5 +30,8 @@
     endif
     assign txt = key | t | replace: '[n]', o_need | replace: '[name]', o_name
   endif
+  unless sum
+    assign txt = txt | replace: '[sar]', 'SAR '
+  endunless
   echo txt
 -%}

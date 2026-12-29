@@ -289,7 +289,9 @@
 .od-wl__grid .od-skel--card { aspect-ratio: 2 / 3; }
 .od-wl__empty { text-align: center; padding: 40px 0; }
 .od-wl__empty h4 { margin: 0 0 8px; }
-.od-wl__empty ._shopBtn_1f8fu_30 { margin: 20px auto 0; display: inline-flex; align-items: center; justify-content: center; min-width: 160px; height: 46px; padding: 0 24px; background: var(--od-olive); color: #fff; border: 0; opacity: 1; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.od-wl__empty ._shopBtn_1f8fu_30 { margin: 20px auto 0; display: inline-flex; align-items: center; justify-content: center; min-width: 160px; height: 46px; padding: 0 24px; background: #595b33; color: #fff; border: 0; opacity: 1; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; } /* the colour itself: --od-olive is not set in this drawer, the button was invisible */
+.od-wl__empty ._shopBtn_1f8fu_30:hover { background: #4a4c2a; }
+:dir(rtl) .od-wl__empty ._shopBtn_1f8fu_30 { letter-spacing: 0; }
 @media (max-width: 768px) {
   .od-wl.od-wl--from-menu .od-wl__back { display: flex; }
   .od-wl__body { padding: 16px 16px 32px; }
@@ -427,3 +429,15 @@
 .od-qa .od-qa__buy .od-qa__heart img { display: block; flex: none; width: calc(var(--od-buy) * .47) !important; height: calc(var(--od-buy) * .47) !important; max-width: none; object-fit: contain; }
 .od-qa .od-qa__buy .od-qa__heart:focus-visible { outline: 1px solid var(--od-maroon); outline-offset: 2px; }
 @media (max-width: 767px) { .od-qa .od-qa__buy { --od-buy: 46px; margin-top: 14px; } }
+
+/* ---------- wishlist rows leave softly (29 Dec 2026, od-card.js wlLeave): fade here, the others slide with an animation ---------- */
+.od-wlc { transition: opacity .3s ease; }
+.od-wlc.is-leaving { pointer-events: none; }
+.od-wlc.is-gone { opacity: 0; }
+.od-fade-soft { animation: od-fade-soft .4s ease both; }
+@keyframes od-fade-soft { from { opacity: 0; } }
+/* ring and tick inside the round plus buttons */
+.od-card__plus .od-ring { width: 18px; height: 18px; }
+.od-card__plus .od-tick { width: 26px; height: 26px; }
+@media (max-width: 767px) { .od-card__plus .od-ring { width: 15px; height: 15px; } .od-card__plus .od-tick { width: 22px; height: 22px; } }
+@media (prefers-reduced-motion: reduce) { .od-wlc { transition: none; } .od-fade-soft { animation: none; } }

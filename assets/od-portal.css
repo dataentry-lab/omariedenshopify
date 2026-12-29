@@ -243,3 +243,12 @@ html.od-rx-lock { overflow: hidden; }
 [dir="rtl"] .od-rx .od-rx__btn, [dir="rtl"] .od-rx-drw .od-rx__btn { font-size: 13px; }
 [dir="rtl"] .od-rx .od-rx__p { font-size: 15px; }
 [dir="rtl"] .od-rx .od-rx__railstep em, [dir="rtl"] .od-rx .od-rx__sub { font-size: 13px; }
+
+/* 29 Dec 2026: amounts with the riyal symbol, thin ring in the place of the button text */
+.od-rx__amt { white-space: nowrap; }
+.od-rx .od-rx__amt > ._sar_1ef42_1, .od-rx .od-rx__pctx span .od-rx__amt > ._sar_1ef42_1 { display: inline !important; margin: 0 !important; }
+.od-rx .od-rx__amt svg { display: inline; height: .72em; width: auto; fill: currentColor; margin-inline-end: 3px; vertical-align: baseline; }
+.od-rx .od-rx__sum b > .od-rx__amt { margin: 0; }
+.od-rx-ringing { position: relative; color: transparent !important; opacity: 1 !important; pointer-events: none; transition: none !important; }
+.od-rx-ringing > .od-ring { position: absolute; inset: 0; margin: auto; }
+@media (prefers-reduced-motion: reduce) { .od-rx .od-ring { animation: od-breathe 1.6s ease-in-out infinite !important; } }

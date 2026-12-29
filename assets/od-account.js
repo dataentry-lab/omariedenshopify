@@ -1,27 +1,33 @@
 /* od-account.js - My Account page (sections/main-account.liquid)
-   Tabs: [data-acct-tab="orders|returns|wishlists|credit|profile|address"] (desktop column + mobile bar) show the matching
-   [data-acct-panel], update the title and the URL hash (pushState, back/forward + hashchange handled).
+   Tabs: [data-acct-tab="orders|returns|wishlists|credit|profile|address"] show the matching [data-acct-panel], update the title and
+   the URL hash (pushState, back/forward + hashchange handled). Desktop: left column. Phone (up to 768px): no hash = the menu
+   ([data-acct-menu]), a hash = that page ([data-acct-page]) with a back button; the two slide past each other (also "help").
    Order drawers open through theme.js (data-open-modal="order-<id>").
    Returns tab: GET /apps/returns/account (Cloudflare program omarieden-returns through the Shopify App Proxy),
    cancel a request: POST /apps/returns/cancel-request. Cancel an order: form inside the drawer, POST /apps/returns/cancel.
-   Profile + addresses: edited in place, POST /apps/returns/profile | /address | /address-delete | /address-default.
+   Profile: edited in place, POST /apps/returns/profile. Addresses: assets/od-address.js.
    Track order: panel per order (snippets/account-track-drawer.liquid), GET /apps/returns/track?order=<id>.
-   Load More: fetches the paginate next page, appends its order cards + drawers, moves the link on. */
+   Load More: fetches the paginate next page, appends its order cards + drawers, moves the link on.
+   Waiting: OD.ringBtn / OD.ringLink (thin ring, assets/od-cancel-items.js). */
 (function () {
   'use strict';
+  var OD = window.OD || {};
   var root = document.querySelector('[data-account]');
   if (!root) return;
 
-  var TABS = ['orders', 'returns', 'wishlists', 'credit', 'profile', 'address'];
+  var TABS = ['orders', 'returns', 'wishlists', 'credit', 'profile', 'address', 'help'];
   var still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-acct-tab]'));
   var panels = Array.prototype.slice.call(root.querySelectorAll('[data-acct-panel]'));
   var title = root.querySelector('[data-acct-title]');
   var current = '';
+  var ring = OD.ringBtn;
 
-  function fromHash() {
+  /* '' = no page asked for: the menu on the phone, the orders on desktop. "help" is a page of the phone only */
+  var small = window.matchMedia('(max-width: 768px)');
+  function hash() {
     var h = (window.location.hash || '').replace(/^#/, '').toLowerCase();
-    return TABS.indexOf(h) > -1 ? h : 'orders';
+    return TABS.indexOf(h) > -1 && (h !== 'help' || small.matches) ? h : '';
   }
 
   /* maroon marker that slides to the open tab (desktop) */
@@ -38,38 +44,137 @@
   /* plays a short entrance once: cls is an animation class in od-account.css */
   function play(el, cls) { if (!el || still) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 
-  function show(name, push) {
+  function show(name) {
     if (TABS.indexOf(name) === -1) name = 'orders';
     panels.forEach(function (p) { p.hidden = p.getAttribute('data-acct-panel') !== name; });
     tabs.forEach(function (t) {
-      var on = t.getAttribute('data-acct-tab') === name;
-      var desktop = t.classList.contains('_tab__link_dllx9_30');
-      t.classList.toggle('_active_dllx9_71', on && desktop);
-      t.classList.toggle('_active_16lzy_77', on && !desktop);
-      if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
-      if (on && title) title.textContent = t.getAttribute('data-acct-label') || t.textContent.trim();
+      var on = t.getAttribute('data-acct-tab') === name, desktop = t.classList.contains('_tab__link_dllx9_30');
+      if (desktop) {
+        t.classList.toggle('_active_dllx9_71', on);
+        if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+      }
+      if (on && title && desktop !== small.matches) title.textContent = t.getAttribute('data-acct-label') || t.textContent.trim();
     });
     root.setAttribute('data-acct-current', name);
-    if (push && name !== current) {
-      try { window.history.pushState({ acct: name }, '', '#' + name); } catch (e) { window.location.hash = name; }
-    }
     var moved = current && current !== name;
     current = name; moveBar();
     if (moved) panels.forEach(function (p) { if (!p.hidden) play(p, 'od-acct-in'); });
     if (name === 'returns') loadRx(false);
   }
 
+  /* ---------- phone: menu and page ---------- */
+  var menu = root.querySelector('[data-acct-menu]'), page = root.querySelector('[data-acct-page]'), menuY = 0, sliding = null;
+  var head = document.querySelector('[data-header]');
+  function measure() { /* the header stays on top while scrolling: the back button sits under it */
+    if (!head) return;
+    var p = window.getComputedStyle(head).position;
+    root.style.setProperty('--acct-top', (p === 'sticky' || p === 'fixed' ? head.offsetHeight : 0) + 'px');
+    root.style.setProperty('--acct-head', head.offsetHeight + 'px');
+  }
+  function jump(y) { window.scrollTo({ top: Math.max(0, y), behavior: 'instant' }); }
+  /* both lie on top of each other while they move: the one that leaves keeps its place on the screen, then it is gone */
+  function view(to, soft) {
+    var from = root.getAttribute('data-view'), inn = to === 'menu' ? menu : page, out = to === 'menu' ? page : menu;
+    if (from === to) return;
+    if (sliding) sliding();
+    if (!small.matches) { root.setAttribute('data-view', to); return; }
+    var y = window.pageYOffset, was = out.getBoundingClientRect().top, base = root.getBoundingClientRect().top + y - (parseFloat(root.style.getPropertyValue('--acct-top')) || 0);
+    if (from === 'menu') menuY = y;
+    root.classList.add('is-sliding'); root.setAttribute('data-view', to); inn.inert = false;
+    jump(to === 'menu' ? menuY : Math.min(y, base));
+    out.style.top = (was - root.getBoundingClientRect().top) + 'px'; out.inert = true;
+    var focus = to === 'menu' ? menu.querySelector('[data-acct-tab="' + current + '"]') : root.querySelector('[data-acct-back]');
+    if (focus) focus.focus({ preventScroll: true });
+    var end = function () { sliding = null; root.classList.remove('is-sliding'); out.style.top = ''; out.inert = false; runs.forEach(function (r) { r.cancel(); }); }, runs = [];
+    sliding = end;
+    if (!soft || still || !inn.animate) return end();
+    var d = document.documentElement.dir === 'rtl' || document.body.dir === 'rtl' ? -1 : 1, o = { duration: 480, easing: 'cubic-bezier(.25,.8,.4,1)', fill: 'both' };
+    var side = [{ transform: 'translateX(' + 100 * d + '%)' }, { transform: 'none' }], under = [{ transform: 'translateX(' + -26 * d + '%)', opacity: 0 }, { transform: 'none', opacity: 1 }];
+    if (to === 'menu') { side.reverse(); }
+    if (to === 'page') { under.reverse(); }
+    runs = [page.animate(side, o), menu.animate(under, o)];
+    runs[0].onfinish = function () { if (sliding === end) end(); };
+  }
+  /* draws what the address says. soft = with movement */
+  function sync(soft) {
+    var h = hash();
+    if (h || !small.matches) show(h || 'orders');
+    view(h ? 'page' : 'menu', soft);
+  }
+  function go(name) {
+    if (name === hash() || (!hash() && !small.matches && name === 'orders')) return;
+    try { window.history.pushState({ acct: name, menu: !hash() }, '', '#' + name); } catch (e) { window.location.hash = name; }
+    sync(true);
+  }
   root.addEventListener('click', function (e) {
     var t = e.target.closest('[data-acct-tab]');
-    if (!t || !root.contains(t)) return;
-    e.preventDefault();
-    show(t.getAttribute('data-acct-tab'), true);
-    // mobile: bring the panel title into view when switching from the bottom bar
-    if (window.innerWidth <= 768 && title && !t.classList.contains('_tab__link_dllx9_30')) {
-      var top = title.getBoundingClientRect().top + window.pageYOffset - 140;
-      if (window.pageYOffset > top) window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    if (t) { e.preventDefault(); go(t.getAttribute('data-acct-tab')); return; }
+    if (e.target.closest('[data-acct-back]')) {
+      if (window.history.state && window.history.state.menu) { window.history.back(); return; }
+      try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (err) { /* old browser */ }   /* opened from a link */
+      sync(true);
     }
   });
+  window.addEventListener('resize', measure);
+  window.addEventListener('load', measure);
+  var turn = function () { if (sliding) sliding(); measure(); sync(false); };
+  if (small.addEventListener) small.addEventListener('change', turn); else if (small.addListener) small.addListener(turn);
+  /* phone: an open order / track panel has its own step in the history, so "back" closes the panel and the page behind it stays.
+     Closed in another way (cross, dark area, Escape): its step is taken back too */
+  function panelOpen() { var n = ''; if (OD.openModals) OD.openModals.forEach(function (m) { if (root.querySelector('.od-acct-drawer[data-modal="' + m + '"]')) n = m; }); return n; }
+  function panelStep() {
+    var s = window.history.state || {}, n = panelOpen();
+    if (n && s.panel === n) return;
+    if (n && small.matches) { try { window.history[s.panel ? 'replaceState' : 'pushState']({ acct: s.acct, menu: s.menu, panel: n }, ''); } catch (e) { /* old browser */ } }
+    else if (!n && s.panel) window.history.back();
+  }
+  function panelBack() {   /* after a step in the history: true = a panel was closed or opened */
+    var want = (window.history.state || {}).panel || '', n = panelOpen();
+    if (n && n !== want) OD.closeModal(n);
+    if (want && n !== want && small.matches && OD.openModal && root.querySelector('.od-acct-drawer[data-modal="' + want + '"]')) OD.openModal(want);
+    return n !== want;
+  }
+  var watch = window.MutationObserver ? new MutationObserver(panelStep) : null;
+  document.addEventListener('od:modal:open', function (e) {
+    var m = e.detail && root.querySelector('.od-acct-drawer[data-modal="' + e.detail.name + '"]');
+    if (!m || !watch) return;
+    watch.observe(m, { attributes: true, attributeFilter: ['class'] }); panelStep();
+  });
+
+  /* scroll position: ours while the menu and the pages change places, so the browser must not move the page too */
+  var KEEP = 'od_acct_y', nav = (window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+  function manual() { try { window.history.scrollRestoration = small.matches ? 'manual' : 'auto'; } catch (e) { /* old browser */ } }
+  window.addEventListener('pagehide', function () { try { sessionStorage.setItem(KEEP, JSON.stringify([window.location.hash, window.pageYOffset, menuY])); } catch (e) { /* private window */ } });
+
+  /* ---------- Sign out and links that open another page ---------- */
+  function signingOut(a, on) {
+    var row = a.closest('._tab_dllx9_30') || a.parentNode, end = a.querySelector('[data-acct-end]'), word = a.querySelector('[data-acct-out]');
+    if (!!a._was === !!on) return;
+    row.parentNode.classList.toggle('od-acct-leaving', on); row.classList.toggle('is-leaving', on);
+    if (on) { a._was = [end.innerHTML, word.textContent]; end.innerHTML = '<span class="od-ring" aria-hidden="true"></span>'; word.textContent = T.signing_out; }
+    else { end.innerHTML = a._was[0]; word.textContent = a._was[1]; a._was = null; }
+  }
+  root.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-acct-logout]');
+    if (a) {
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (a._was && e.isTrusted) { e.preventDefault(); return; }   /* second tap. od-bag.js saves the bag first and clicks once more by itself */
+      signingOut(a, true); clearTimeout(a._t); a._t = setTimeout(function () { signingOut(a, false); }, 20000);
+      try { sessionStorage.setItem('od_signed_out', Date.now()); } catch (err) { /* private window */ }   /* the page after it says "You are signed out" */
+      return;
+    }
+    if ((a = e.target.closest('a.od-acct__btn--return, a.od-acct-return, a.od-acct-rx__start'))) OD.ringLink(a, e);
+  });
+  try { sessionStorage.removeItem('od_signed_out'); } catch (e) { /* private window */ }
+  window.addEventListener('pageshow', function (e) { if (e.persisted) Array.prototype.forEach.call(root.querySelectorAll('[data-acct-logout]'), function (a) { signingOut(a, false); }); });
+
+  /* pieces in the wishlist, on the menu row */
+  function wlCount() {
+    var el = root.querySelector('[data-acct-wl]'); if (!el || !OD.wlGet) return;
+    var n = OD.wlGet().length, C = {}; try { C = JSON.parse(root.querySelector('[data-ci-t]').textContent); } catch (e) { C = {}; }
+    el.textContent = !n ? '' : (n === 1 ? C.p1 : n === 2 ? C.p2n : AR && n % 100 >= 3 && n % 100 <= 10 ? C.pf : C.pm || '').replace('%n%', n);
+  }
+  document.addEventListener('od:wishlist', wlCount);
 
   /* ---------- strings + helpers ---------- */
   var T = {};
@@ -84,7 +189,8 @@
   /* ---------- Returns and exchanges tab ---------- */
   var rxState = '';
   var AR = /^ar/.test(T.locale || '');
-  function money(n) { var v = Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return AR ? v + ' ريال' : 'SAR ' + v; }
+  var SYM = root.querySelector('[data-ci-sar]'); SYM = SYM ? SYM.innerHTML.trim() : 'SAR ';   /* riyal symbol */
+  function money(n) { return '<span class="od-acct-inl" data-cur-skip>' + SYM + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</span>'; }   /* HTML */
   function when(iso, time) {
     if (!iso) return '';
     try {
@@ -112,7 +218,7 @@
     }).join('');
     return '<div class="od-acct-rx__card od-acct-in' + (r.stopped ? ' is-stopped' : '') + '" style="--n:' + (n || 0) + '" data-rx="' + esc(r.id) + '" data-order="' + esc(r.order_id) + '">' +
       '<div class="od-acct-rx__top"><h4>' + esc(r.exchange ? T.rx_exchange : T.rx_return) + ' <bdi dir="ltr">' + esc(r.name) + '</bdi></h4><span class="od-acct-rx__pill' + (r.status === 'CLOSED' ? ' is-ok' : '') + '">' + esc(st) + '</span></div>' +
-      pieces + (r.refunded > 0 ? '<p class="od-acct-rx__money">' + esc(T.rx_refunded) + ': <bdi>' + esc(money(r.refunded)) + '</bdi></p>' : (!r.stopped && !r.exchange && r.step < 4 ? '<p class="od-acct-rx__money">' + esc(T.rx_later) + '</p>' : '')) +
+      pieces + (r.refunded > 0 ? '<p class="od-acct-rx__money">' + esc(T.rx_refunded) + ': ' + money(r.refunded) + '</p>' : (!r.stopped && !r.exchange && r.step < 4 ? '<p class="od-acct-rx__money">' + esc(T.rx_later) + '</p>' : '')) +
       (r.stopped ? '' : steps) +
       (r.cancelable ? '<button type="button" class="_btn_lnddl_30 od-acct-rx__cancel" data-rx-cancel>' + esc(T.rx_cancel) + '</button><p class="od-acct-cancel__err" role="alert" data-rx-err hidden></p>' : '') + '</div>';
   }
@@ -224,12 +330,12 @@
     var card = b.closest('[data-rx]'), err = card.querySelector('[data-rx-err]');
     if (b.disabled) return;
     if (!b.hasAttribute('data-armed')) { b.setAttribute('data-armed', ''); b.textContent = T.rx_cancel_sure; return; }
-    b.disabled = true; b.textContent = T.busy;
+    b.disabled = true; ring(b, true);
     api('/cancel-request', { order: card.getAttribute('data-order'), ret: card.getAttribute('data-rx'), locale: T.locale }).then(function (d) {
       if (d && d.ok) { loadRx(true); return; }
-      b.disabled = false; b.removeAttribute('data-armed'); b.textContent = T.rx_cancel;
+      ring(b, false); b.disabled = false; b.removeAttribute('data-armed'); b.textContent = T.rx_cancel;
       err.textContent = d && d.error === 'too_late' ? T.rx_too_late : (d && d.error === 'rate' ? T.err_rate : T.err); err.hidden = false;
-    }).catch(function () { b.disabled = false; b.removeAttribute('data-armed'); b.textContent = T.rx_cancel; err.textContent = T.err; err.hidden = false; });
+    }).catch(function () { ring(b, false); b.disabled = false; b.removeAttribute('data-armed'); b.textContent = T.rx_cancel; err.textContent = T.err; err.hidden = false; });
   });
 
   /* ---------- Cancel order (form inside the order drawer) ---------- */
@@ -263,10 +369,10 @@
       bx2.querySelector('[data-acct-err="tick"]').hidden = tick.checked;
       eS.hidden = true;
       if (!reason || !tick.checked || t.disabled) return;
-      var label = t.textContent; t.disabled = true; t.textContent = T.busy;
+      t.disabled = true; ring(t, true);
       api('/cancel', { order: id, reason: reason, locale: T.locale }).then(function (d) {
         if (d && d.ok) {
-          bx2.setAttribute('data-done', '');
+          ring(t, false); bx2.setAttribute('data-done', '');
           bx2.querySelector('[data-acct-cancel-form]').hidden = true;
           bx2.querySelector('[data-acct-cancel-done]').hidden = false; play(bx2.querySelector('[data-acct-cancel-done]'), 'od-acct-in');
           var card = root.querySelector('[data-acct-order="' + id + '"]');
@@ -277,24 +383,22 @@
           var s2 = bx2.closest('.od-acct-drawer__container').querySelector('[data-acct-drawer-rest] [data-acct-status]'); if (s2) s2.textContent = T.cancelled;
           return;
         }
-        t.disabled = false; t.textContent = label;
+        t.disabled = false; ring(t, false);
         eS.textContent = d && (d.error === 'packed' || d.error === 'already_cancelled') ? T.err_packed : (d && d.error === 'rate' ? T.err_rate : T.err); eS.hidden = false;
-      }).catch(function () { t.disabled = false; t.textContent = label; eS.textContent = T.err; eS.hidden = false; });
+      }).catch(function () { t.disabled = false; ring(t, false); eS.textContent = T.err; eS.hidden = false; });
     }
   });
   document.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('[data-acct-cancel-tick]')) { var b = e.target.closest('[data-acct-cancel]'); b.querySelector('[data-acct-err="tick"]').hidden = true; } });
 
-  /* ---------- Profile and addresses: edit in place ----------
-     POST /apps/returns/profile | /address | /address-delete | /address-default. The program takes the customer
-     from Shopify's signed request, checks every address id against that customer's own list and answers with
-     the fresh profile + addresses, which is what gets drawn. */
+  /* ---------- Profile: edit in place ----------
+     POST /apps/returns/profile. The program takes the customer from Shopify's signed request and answers with the
+     fresh profile, which is what gets drawn. */
   function meErr(d) {
     if (!d || !d.error) return T.me_err;
     var f = (T.me_fields || {})[d.field] || '';
     if (d.error === 'required' && f) return T.me_err_required.replace('%field%', f);
     if (d.error === 'invalid' && f) return T.me_err_invalid.replace('%field%', f);
     if (d.error === 'phone_taken') return T.me_err_phone_taken;
-    if (d.error === 'too_many') return T.me_err_too_many;
     if (d.error === 'rate') return T.me_err_rate;
     return T.me_err;
   }
@@ -310,7 +414,7 @@
   }
   function meBusy(form, on) {
     var b = form.querySelector('[data-me-save]');
-    if (b) { b.disabled = on; b.textContent = on ? T.me_saving : (form.hasAttribute('data-addr-form') ? T.me_save_address : T.me_save); }
+    if (b) { b.disabled = on; ring(b, on); }
   }
   function meSend(form, path, body, done) {
     var msg = form.querySelector('[data-me-msg]');
@@ -335,98 +439,18 @@
     });
   });
 
-  var adBox = root.querySelector('[data-me-addresses]');
-  if (adBox) (function () {
-    var list = adBox.querySelector('[data-addr-list]'), form = adBox.querySelector('[data-addr-form]'), fold = adBox.querySelector('[data-addr-fold]');
-    var note = adBox.querySelector('[data-addr-msg]'), emirate = form.querySelector('[data-addr-emirate]'), home = document.createComment('form');
-    var addrs = [], openAt = '';
-    fold.parentNode.insertBefore(home, fold);
-    try { addrs = JSON.parse(adBox.querySelector('[data-me-json]').textContent).addresses || []; } catch (e) { addrs = []; }
-    addrs.sort(function (a, b) { return (b.is_default ? 1 : 0) - (a.is_default ? 1 : 0); });
-
-    function card(a, n) {
-      var line2 = [city(a.city), a.zip, a.country_name].filter(Boolean).map(function (x) { return '<bdi>' + esc(x) + '</bdi>'; }).join(AR ? '، ' : ', ');
-      return '<div class="od-acct-addr' + (a.is_default ? ' is-default' : '') + '" data-addr="' + esc(a.id) + '" style="--n:' + n + '">' +
-        (a.is_default ? '<span class="od-acct-rx__pill">' + esc(T.default_address) + '</span>' : '') + '<h4>' + esc((a.first + ' ' + a.last).trim()) + '</h4>' +
-        (a.phone ? '<p><bdi dir="ltr">' + esc(a.phone) + '</bdi></p>' : '') + '<p><bdi>' + esc(a.address1) + '</bdi>' + (a.address2 ? (AR ? '، ' : ', ') + '<bdi>' + esc(a.address2) + '</bdi>' : '') + '</p><p>' + line2 + '</p>' +
-        '<div class="od-acct-addr__act"><button type="button" data-addr-edit>' + esc(T.edit) + '</button><button type="button" data-addr-del>' + esc(T['delete']) + '</button>' +
-        (a.is_default ? '' : '<button type="button" class="od-acct-addr__def" data-addr-default>' + esc(T.me_set_default) + '</button>') + '</div></div>';
-    }
-    function draw(soft) {
-      if (fold.parentNode !== home.parentNode) home.parentNode.insertBefore(fold, home.nextSibling);
-      fold.classList.remove('is-open'); fold.inert = true; openAt = '';
-      list.innerHTML = addrs.map(card).join('') + '<div class="od-acct-addr od-acct-addr--new" data-addr="new">' + (addrs.length ? '' : '<p>' + esc(T.no_address) + '</p>') + '<button type="button" data-addr-add><span aria-hidden="true">+</span> ' + esc(T.me_new_address) + '</button></div>';
-      if (soft) Array.prototype.forEach.call(list.children, function (c) { play(c, 'od-acct-in'); });
-    }
-    function take(d, soft) { if (d && Array.isArray(d.addresses)) { addrs = d.addresses; draw(soft); } }
-    function byId(id) { for (var i = 0; i < addrs.length; i++) if (String(addrs[i].id) === String(id)) return addrs[i]; return null; }
-    function syncEmirate() { var ae = form.elements.country.value === 'AE'; emirate.hidden = !ae; if (!ae) form.elements.province.value = ''; }
-    /* the one form unfolds inside the card it belongs to */
-    function openForm(a, host) {
-      var id = host.getAttribute('data-addr');
-      if (openAt === id) { closeForm(); return; }
-      var f = form.elements, names = ['first', 'last', 'phone', 'city', 'address1', 'address2', 'zip'];
-      names.forEach(function (n) { f[n].value = a ? (a[n] || '') : ''; });
-      f.id.value = a ? a.id : '';
-      if (!a && pf) { f.first.value = pf.elements.first.value; f.last.value = pf.elements.last.value; f.phone.value = pf.elements.phone.value; }
-      var c = a && a.country ? a.country : 'SA';
-      f.country.value = c; if (f.country.value !== c) f.country.selectedIndex = 0;
-      syncEmirate(); f.province.value = a ? (a.province || '') : '';
-      f.is_default.checked = a ? !!a.is_default : addrs.length === 0;
-      form.querySelector('[data-addr-form-title]').textContent = a ? T.me_edit_title : T.me_add_title;
-      meMsg(form.querySelector('[data-me-msg]'), ''); meMark(form, ''); meMsg(note, '');
-      Array.prototype.forEach.call(list.children, function (x) { x.classList.toggle('is-editing', x === host); });
-      fold.classList.remove('is-open'); host.appendChild(fold); openAt = id; void fold.offsetHeight;
-      fold.classList.add('is-open'); fold.inert = false;
-      try { f.first.focus({ preventScroll: true }); } catch (e) {}
-      setTimeout(function () { if (openAt === id) host.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'nearest' }); }, still ? 0 : 480);
-    }
-    function closeForm(then) {
-      var host = fold.parentNode; fold.classList.remove('is-open'); fold.inert = true; openAt = '';
-      setTimeout(function () { if (!openAt && host.classList) host.classList.remove('is-editing'); if (then) then(); }, still ? 0 : 420);
-    }
-
-    draw(false);
-    form.elements.country.addEventListener('change', syncEmirate);
-    form.querySelector('[data-addr-cancel]').addEventListener('click', function () { closeForm(); });
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var f = form.elements;
-      meSend(form, '/address', { id: f.id.value || undefined, first: f.first.value, last: f.last.value, phone: f.phone.value, country: f.country.value, province: f.province.value,
-        city: f.city.value, address1: f.address1.value, address2: f.address2.value, zip: f.zip.value, is_default: f.is_default.checked }, function (d) {
-        closeForm(function () { take(d, true); meMsg(note, T.me_saved, false); });
-      });
-    });
-    list.addEventListener('click', function (e) {
-      var c = e.target.closest('[data-addr]'); if (!c) return;
-      var id = c.getAttribute('data-addr'), b;
-      if (e.target.closest('[data-addr-edit]')) { var a = byId(id); if (a) openForm(a, c); return; }
-      if (e.target.closest('[data-addr-add]')) { openForm(null, c); return; }
-      if ((b = e.target.closest('[data-addr-del]'))) {
-        if (!b.classList.contains('is-sure')) { b.classList.add('is-sure'); b.textContent = T.me_delete_sure; setTimeout(function () { if (b.isConnected) { b.classList.remove('is-sure'); b.textContent = T['delete']; } }, 4000); return; }
-        b.disabled = true; meMsg(note, '');
-        api('/address-delete', { id: id }).then(function (d) {
-          if (d && d.ok) {
-            var end = function () { take(d); meMsg(note, T.me_deleted, false); };
-            if (still || !c.animate) return end();
-            c.style.overflow = 'hidden'; c.animate([{ height: c.offsetHeight + 'px', opacity: 1 }, { height: 0, opacity: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0 }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).onfinish = end;
-          } else { b.disabled = false; meMsg(note, meErr(d), true); }
-        }).catch(function () { b.disabled = false; meMsg(note, T.me_err, true); });
-        return;
-      }
-      if ((b = e.target.closest('[data-addr-default]'))) {
-        if (b.disabled) return;
-        b.disabled = true; meMsg(note, '');
-        api('/address-default', { id: id }).then(function (d) {
-          if (d && d.ok) { take(d, true); meMsg(note, T.me_saved, false); } else { b.disabled = false; meMsg(note, meErr(d), true); }
-        }).catch(function () { b.disabled = false; meMsg(note, T.me_err, true); });
-      }
-    });
-  })();
-
-  window.addEventListener('popstate', function () { show(fromHash(), false); });
-  window.addEventListener('hashchange', function () { var h = fromHash(); if (h !== current) show(h, false); });
-  show(fromHash(), false);
+  /* a back swipe of the phone brings its own movement (hasUAVisualTransition): then none of ours */
+  window.addEventListener('popstate', function (e) { var p = panelBack(); sync(!e.hasUAVisualTransition && !p); });
+  window.addEventListener('hashchange', function () { sync(true); });
+  measure(); manual();
+  window.addEventListener('load', panelStep);   /* the page was loaded again on the step of a panel: the panel is closed now */
+  document.addEventListener('DOMContentLoaded', wlCount);   /* theme.js runs after this file */
+  if (small.addEventListener) small.addEventListener('change', manual);
+  root.setAttribute('data-view', small.matches && !hash() ? 'menu' : 'page'); show(hash() || 'orders');
+  if (small.matches && /^(back_forward|reload)$/.test(nav.type)) try {
+    var kept = JSON.parse(sessionStorage.getItem(KEEP) || 'null');
+    if (kept && kept[0] === window.location.hash) { menuY = kept[2] || 0; jump(kept[1] || 0); }
+  } catch (e) { /* private window */ }
 
   /* ---------- Load More (paginate next page) ---------- */
   root.addEventListener('click', function (e) {
@@ -437,8 +461,7 @@
     var href = a.getAttribute('href') || '';
     var url = href.split('#')[0];
     if (!url) return;
-    a.classList.add('is-loading');
-    a.setAttribute('aria-busy', 'true');
+    a.classList.add('is-loading'); ring(a, true);
     fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
       .then(function (html) {
@@ -466,6 +489,6 @@
         }
       })
       .catch(function () { window.location.href = href; })
-      .then(function () { a.classList.remove('is-loading'); a.removeAttribute('aria-busy'); });
+      .then(function () { a.classList.remove('is-loading'); ring(a, false); });
   });
 })();

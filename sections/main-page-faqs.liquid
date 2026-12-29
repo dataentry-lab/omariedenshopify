@@ -95,7 +95,7 @@
                   <div class="_accordion_container_ve0fr_30 _faqItem_1omwv_264" data-accordion data-faq-item {{ block.shopify_attributes }}>
                     <div>
                       <button class="_menu_button_ve0fr_36 _faqTitle_1omwv_248 " data-accordion-toggle type="button"><span>{{ q_text }}</span><span class="_icon_ve0fr_59 "><div class="_globalImg_1tf1q_38 _icon__img_ve0fr_59"><img fetchpriority="auto" alt="" src="{{ 'icons_light_plus.svg' | asset_url }}" data-icon-plus="{{ 'icons_light_plus.svg' | asset_url }}" data-icon-minus="{{ 'icons_light_minus.svg' | asset_url }}"></div></span></button>
-                      <div class="_content_ve0fr_84 _answerClass_1omwv_231" style="height: 0px; overflow: hidden; transition: height 0.3s; margin-bottom: 0px;" data-accordion-content>{{ a_text }}</div>
+                      <div class="_content_ve0fr_84 _answerClass_1omwv_231" style="height: 0px; overflow: hidden; transition: height 0.3s; margin-bottom: 0px;" data-accordion-content>{% render 'sar-text', html: a_text %}</div>
                     </div>
                   </div>
                 {%- endif -%}

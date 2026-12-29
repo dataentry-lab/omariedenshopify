@@ -3,21 +3,38 @@
    cancel = not packed, or packed and still with us; requested = the team is on it; none = out for delivery; return = delivered.
    Orders it says nothing about keep the buttons of the page (feature off, or an older order).
    Pieces, quantities and prices come from /cancel-options, the request goes to /cancel-items. The program checks every rule again.
-   Loaded before od-account.js, which calls OD.ciPaint with the answer and reloads it on the event od:acct:reload. */
+   Loaded before od-account.js, which calls OD.ciPaint with the answer and reloads it on the event od:acct:reload.
+   Also the thin ring for the account buttons: OD.ringBtn(button, on), OD.ringLink(link, clickEvent). */
 (function () {
   'use strict';
   var OD = window.OD = window.OD || {}, REASONS = ['mistake', 'price', 'size_colour', 'slow', 'changed_mind', 'other'];
   var root = null, T = {}, AR = false, SAR = '';
+
+  /* ---------- thin ring in the place of the text (.od-ring: theme-shopify.css). The button keeps its size, the text stays for screen readers ---------- */
+  OD.ringBtn = function (b, on) {
+    var r = b.querySelector('.od-ring'); if (!!r === !!on) return;
+    if (on) {
+      r = document.createElement('span'); r.className = 'od-ring'; r.setAttribute('aria-hidden', 'true'); r.style.color = window.getComputedStyle(b).color;
+      b.classList.add('od-ringing'); b.setAttribute('aria-busy', 'true'); b.appendChild(r);
+    } else { r.remove(); b.classList.remove('od-ringing'); b.removeAttribute('aria-busy'); }
+  };
+  /* a link that opens another page: ring until the page changes; a second tap does nothing */
+  OD.ringLink = function (a, e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
+    if (a.querySelector('.od-ring')) { e.preventDefault(); return; }
+    OD.ringBtn(a, true); setTimeout(function () { OD.ringBtn(a, false); }, 15000);
+  };
+  window.addEventListener('pageshow', function (e) { if (e.persisted) Array.prototype.forEach.call(document.querySelectorAll('a.od-ringing'), function (a) { OD.ringBtn(a, false); }); });
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function init(r) {
     if (root) return true;
     var t = r.querySelector('[data-ci-t]'); if (!t) return false;
     try { T = JSON.parse(t.textContent); } catch (e) { return false; }
-    root = r; AR = /^ar/.test(T.locale || ''); var s = r.querySelector('[data-ci-sar]'); SAR = s ? s.innerHTML : 'SAR '; bind(); return true;
+    root = r; AR = /^ar/.test(T.locale || ''); var s = r.querySelector('[data-ci-sar]'); SAR = s ? s.innerHTML.trim() : OD.SAR || 'SAR '; bind(); return true;
   }
   /* 1 piece, 2 pieces ... Arabic has its own forms; alone = as a word of its own (قطعتان), otherwise after "cancel" (قطعتين) */
   function pcs(n, alone) { return (n === 1 ? T.p1 : n === 2 ? (alone ? T.p2n : T.p2) : AR && n % 100 >= 3 && n % 100 <= 10 ? T.pf : T.pm).replace('%n%', n); }
-  function money(n) { return '<span class="od-acct-inl">' + SAR + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</span>'; }
+  function money(n) { return '<span class="od-acct-inl" data-cur-skip>' + SAR + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</span>'; }
   function api(path, body) {
     var o = { credentials: 'same-origin', headers: { 'Accept': 'application/json' } };
     if (body) { o.method = 'POST'; o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
@@ -101,8 +118,8 @@
     if (btn.disabled || err(1, !b._n)) return;
     var why = q('[data-ci-why]').value, e2 = err(2, !why), e3 = err(3, !q('[data-ci-ok]').checked); if (e2 || e3) return; err(4, false);
     var items = rows(b).filter(function (r) { return r.on; }).map(function (r) { return { id: r.p.id, qty: r.n, of: r.p.qty }; });
-    var lock = function (on) { btn.disabled = on; q('[data-ci-form]').inert = on; };
-    lock(true); btn.textContent = T.busy;
+    var lock = function (on) { btn.disabled = on; OD.ringBtn(btn, on); q('[data-ci-form]').inert = on; };
+    lock(true);
     api('/cancel-items', { order: id, items: items, reason: why, mode: b._d.mode, locale: AR ? 'ar' : 'en' }).then(function (d) {
       if (d && d.ok) return done(b, id, d);
       if (d && /^(changed|left|delivered|requested)$/.test(d.error)) { load(id, d.error === 'changed' ? T.err_changed : ''); return; }   /* draws the state of now, or says why it is too late */

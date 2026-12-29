@@ -3,9 +3,11 @@
   with the captured CSS-module classes (assets/omarieden.css.liquid) + small overrides in assets/od-account.css.
   The store uses Shopify's hosted customer accounts. Name, phone and addresses are edited here through the
   omarieden-returns program (App Proxy /apps/returns); the email is changed by our team (contact page). Tabs are switched by
-  assets/od-account.js from the URL hash (#orders | #returns | #wishlists | #credit | #profile | #address). The wishlist tab is the
+  assets/od-account.js from the URL hash (#orders | #returns | #wishlists | #credit | #profile | #address, on the phone also #help). The wishlist tab is the
   same shell as sections/main-page-wishlist.liquid so theme.js fills it. Order drawers reuse the cart drawer
   modal pattern (data-modal / data-modal-backdrop / data-show-class, opened with data-open-modal).
+  Phone (up to 768px): no hash = the menu list ([data-acct-menu]), a hash = that page with "< My Account" on top. The addresses are
+  snippets/account-address.liquid + od-address.js. Guests: the view at the end (after a sign out "You are signed out").
 {%- endcomment -%}
 {%- liquid
   assign rtl = false
@@ -23,13 +25,82 @@
   assign od_login = '/customer_authentication/login?return_to=' | append: od_self
 -%}
 {{ 'od-account.css' | asset_url | stylesheet_tag }}
+{%- if customer -%}{{ 'od-address.css' | asset_url | stylesheet_tag }}{%- endif -%}
 <script src="{{ 'od-cancel-items.js' | asset_url }}" defer></script>
 <script src="{{ 'od-account.js' | asset_url }}" defer></script>
+{%- if customer %}
+<script src="{{ 'od-address.js' | asset_url }}" defer></script>
+{%- endif %}
 
+{%- comment -%} thin line icons, same weight as icons_light_returns.svg {%- endcomment -%}
+{%- capture ic_orders -%}<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.33 8h11.34a2 2 0 0 1 1.98 2.3l-1.26 8.16a3 3 0 0 1-2.96 2.54H8.57a3 3 0 0 1-2.96-2.54L4.35 10.3A2 2 0 0 1 6.33 8z"/><path d="M9 11V6a3 3 0 0 1 6 0v5"/></svg>{%- endcapture -%}
+{%- capture ic_returns -%}<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13.5"/><path d="M14 4.5 17.5 8 14 11.5"/><path d="M20 16H6.5"/><path d="M10 12.5 6.5 16l3.5 3.5"/></svg>{%- endcapture -%}
+{%- capture ic_wishlists -%}<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12.57 12 20l-7.5-7.43A5 5 0 1 1 12 6a5 5 0 1 1 7.5 6.57"/></svg>{%- endcapture -%}
+{%- capture ic_credit -%}<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6"/><path d="M20 12v4h-4a2 2 0 0 1 0-4z"/></svg>{%- endcapture -%}
+{%- capture ic_profile -%}<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>{%- endcapture -%}
+{%- capture ic_address -%}<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 6 0 3 3 0 0 0-6 0"/><path d="M17.66 16.66 13.41 20.9a2 2 0 0 1-2.82 0l-4.25-4.24a8 8 0 1 1 11.32 0z"/></svg>{%- endcapture -%}
+{%- capture ic_help -%}<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-3.6A8 7.4 0 1 1 8.4 19z"/></svg>{%- endcapture -%}
+{%- capture ic_out -%}<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-2"/><path d="M9 12h12l-3-3"/><path d="M18 15l3-3"/></svg>{%- endcapture -%}
+{%- capture ic_chev -%}<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>{%- endcapture -%}
 {%- if customer -%}
 {%- paginate customer.orders by 10 -%}
-<div class="_container_1kxnl_30 _myAccountContainer_16lzy_123 od-acct" data-account data-section-id="{{ section.id }}">
-  <div class="_myAccountContent_16lzy_30">
+<div class="_container_1kxnl_30 _myAccountContainer_16lzy_123 od-acct" data-account data-section-id="{{ section.id }}" data-view="menu">
+  <script>/* phone: a link with a hash opens that page at once, not the menu */
+  (function (r) { if (/^#(orders|returns|wishlists|credit|profile|address|help)$/i.test(location.hash)) r.setAttribute('data-view', 'page'); })(document.currentScript.parentNode);</script>
+
+  {%- comment -%} Phone: the menu. A row slides its page in from the side {%- endcomment -%}
+  <nav class="od-acct-menu" data-acct-menu data-cur-skip aria-label="{{ 'account.title' | t | escape }}">
+    <h2 class="od-acct-menu__h">{{ 'account.title' | t }}</h2>
+    {%- if customer.first_name != blank %}<p class="od-acct-menu__hi">{{ 'account.menu.hello' | t: name: customer.first_name }}</p>{% endif -%}
+    {%- liquid
+      assign od_n = customer.orders_count
+      assign od_n100 = od_n | modulo: 100
+      assign od_nk = 'account.menu.orders_many'
+      if od_n == 1
+        assign od_nk = 'account.menu.orders_one'
+      elsif od_n == 2
+        assign od_nk = 'account.menu.orders_two'
+      elsif od_n100 >= 3 and od_n100 <= 10
+        assign od_nk = 'account.menu.orders_few'
+      endif
+      assign od_rows = 'orders,returns,wishlists,credit,profile,address,help' | split: ','
+    -%}
+    <ul>
+      {%- for r in od_rows -%}
+        {%- liquid
+          case r
+            when 'orders'
+              assign rl = 'account.orders' | t
+              assign ri = ic_orders
+            when 'returns'
+              assign rl = 'account.returns' | t
+              assign ri = ic_returns
+            when 'wishlists'
+              assign rl = 'account.menu.wishlist' | t
+              assign ri = ic_wishlists
+            when 'credit'
+              assign rl = 'account.store_credit' | t
+              assign ri = ic_credit
+            when 'profile'
+              assign rl = 'account.profile' | t
+              assign ri = ic_profile
+            when 'address'
+              assign rl = 'account.address' | t
+              assign ri = ic_address
+            when 'help'
+              assign rl = 'account.menu.help' | t
+              assign ri = ic_help
+          endcase
+        -%}
+        <li><a class="od-acct-menu__r" href="#{{ r }}" data-acct-tab="{{ r }}" data-acct-label="{{ rl | escape }}">{{ ri }}<span>{{ rl }}</span><span class="od-acct-menu__e">
+          {%- if r == 'orders' and od_n > 0 -%}<span>{{ od_nk | t: n: od_n }}</span>{%- elsif r == 'wishlists' -%}<span data-acct-wl></span>{%- elsif r == 'credit' -%}<span class="od-acct-inl">{% render 'sar' %}{{ od_credit | money_without_currency }}</span>{%- endif -%}
+          {{ ic_chev }}</span></a></li>
+      {%- endfor -%}
+      <li><a class="od-acct-menu__r" href="{{ routes.account_logout_url }}" data-acct-logout>{{ ic_out }}<span data-acct-out>{{ 'account.menu.sign_out' | t }}</span><span class="od-acct-menu__e" data-acct-end>{{ ic_chev }}</span></a></li>
+    </ul>
+  </nav>
+
+  <div class="_myAccountContent_16lzy_30" data-acct-page>
 
     {%- comment -%} Desktop: left tab column {%- endcomment -%}
     <div class="_tabContainer_15vco_30" data-acct-tabs>
@@ -56,7 +127,7 @@
       <div class="_tab_dllx9_30">
         <a class="_tab__link_dllx9_30" href="#credit" data-acct-tab="credit" data-acct-label="{{ 'account.store_credit' | t | escape }}">
           <h3>{{ 'account.store_credit' | t }}</h3>
-          <span class="od-acct__amt">{% render 'sar' %}{{ od_credit | money_without_currency }}</span>
+          <span class="od-acct__amt" data-cur-skip>{% render 'sar' %}{{ od_credit | money_without_currency }}</span>
         </a>
       </div>
       <div class="_tab_dllx9_30">
@@ -73,19 +144,19 @@
       </div>
       <div class="_tab_dllx9_30">
         <a class="_tab__link_dllx9_30" href="{{ routes.account_logout_url }}" data-acct-logout>
-          <h3>{{ 'account.sign_out' | t }}</h3>
-          <div class="_globalImg_1tf1q_38 od-acct__arrow"><img fetchpriority="auto" alt="" src="{{ 'icons_light_arrow_right.svg' | asset_url }}" width="20" height="20"></div>
+          <h3 data-acct-out>{{ 'account.sign_out' | t }}</h3>
+          <div class="_globalImg_1tf1q_38 od-acct__arrow" data-acct-end><img fetchpriority="auto" alt="" src="{{ 'icons_light_arrow_right.svg' | asset_url }}" width="20" height="20"></div>
         </a>
       </div>
     </div>
 
     {%- comment -%} Right column: title + one panel at a time {%- endcomment -%}
     <div class="_rightMarginBottom_v3tvj_57 _right_v3tvj_30">
+      <button type="button" class="od-acct-back" data-acct-back>{{ ic_chev }}<span>{{ 'account.title' | t }}</span></button>
       <div class="_right__top_v3tvj_33"><h2 data-acct-title>{{ 'account.orders' | t }}</h2></div>
 
       {%- comment -%} ORDERS {%- endcomment -%}
       <div class="od-acct__panel" data-acct-panel="orders">
-        <a class="od-acct__credit-row" href="#credit" data-acct-tab="credit" data-acct-label="{{ 'account.store_credit' | t | escape }}"><span>{{ 'account.store_credit' | t }}</span><span>{% render 'sar' %}{{ od_credit | money_without_currency }}</span></a>
         <div class="_orders_jb4vg_30" data-acct-orders>
           {%- for order in customer.orders -%}
             {%- render 'account-order-card', order: order -%}
@@ -107,7 +178,7 @@
       </div>
 
       {%- comment -%} RETURNS AND EXCHANGES: filled by od-account.js from /apps/returns/account (Cloudflare program omarieden-returns) {%- endcomment -%}
-      <div class="od-acct__panel" data-acct-panel="returns" hidden>
+      <div class="od-acct__panel" data-acct-panel="returns" data-cur-skip hidden>
         <div class="od-acct-rx" data-acct-rx data-url="/apps/returns" data-portal="{{ od_portal }}">
           <a class="_btn_lnddl_30 od-acct-rx__start" href="{{ od_portal }}">{{ 'account.rx.start' | t }}</a>
           <div class="od-acct-rx__list" data-acct-rx-list><span class="od-skel od-acct-rx__sk"></span><span class="od-skel od-acct-rx__sk"></span><span class="od-visually-hidden">{{ 'account.rx.loading' | t }}</span></div>
@@ -133,7 +204,7 @@
       </div>
 
       {%- comment -%} STORE CREDIT: balance from the customer's Shopify store credit account {%- endcomment -%}
-      <div class="od-acct__panel" data-acct-panel="credit" hidden>
+      <div class="od-acct__panel" data-acct-panel="credit" data-cur-skip hidden>
         <div class="od-acct-credit">
           <p class="od-acct-credit__l">{{ 'account.credit.balance' | t }}</p>
           <p class="od-acct-credit__n">{% render 'sar' %}{{ od_credit | money_without_currency }}</p>
@@ -187,129 +258,19 @@
         </form>
       </div>
 
-      {%- comment -%}
-        ADDRESS: add, edit, delete and set default here (od-account.js, POST /apps/returns/address,
-        /address-delete, /address-default). The cards below are the first paint; the script draws them
-        again from the JSON under them and after every change from the program's answer.
-      {%- endcomment -%}
+      {%- comment -%} ADDRESS: cards and form = snippets/account-address.liquid, assets/od-address.js {%- endcomment -%}
       <div class="od-acct__panel" data-acct-panel="address" hidden>
-        <div class="_addContent_16lzy_65 od-acct__addresses" data-me-addresses>
-          <div class="od-acct-fold" data-addr-fold inert><div>
-          <form class="od-acct-me od-acct-me--addr" data-addr-form novalidate>
-            <h4 class="od-acct-me__title" data-addr-form-title>{{ 'account.me.add_title' | t }}</h4>
-            <input type="hidden" name="id" value="">
-            <div class="od-acct-me__grid">
-              <div class="_inputWithLabel_1s8yh_30">
-                <label class="_label_1g1i8_30" for="od-addr-first">{{ 'account.first_name' | t }}</label>
-                <input id="od-addr-first" class="_input_1vioh_49" type="text" name="first" maxlength="60" autocomplete="given-name">
-              </div>
-              <div class="_inputWithLabel_1s8yh_30">
-                <label class="_label_1g1i8_30" for="od-addr-last">{{ 'account.last_name' | t }}</label>
-                <input id="od-addr-last" class="_input_1vioh_49" type="text" name="last" maxlength="60" autocomplete="family-name">
-              </div>
-              <div class="_inputWithLabel_1s8yh_30">
-                <label class="_label_1g1i8_30" for="od-addr-phone">{{ 'account.phone_number' | t }}</label>
-                <input id="od-addr-phone" class="_input_1vioh_49" type="tel" name="phone" maxlength="20" autocomplete="tel" inputmode="tel" dir="ltr" placeholder="05XXXXXXXX">
-              </div>
-              <div class="_inputWithLabel_1s8yh_30">
-                <label class="_label_1g1i8_30" for="od-addr-country">{{ 'account.me.country' | t }}</label>
-                <select id="od-addr-country" class="_input_1vioh_49 od-acct-me__select" name="country" autocomplete="country">
-                  {%- for c in localization.available_countries -%}
-                    <option value="{{ c.iso_code }}"{% if c.iso_code == 'SA' %} selected{% endif %}>{{ c.name }}</option>
-                  {%- endfor -%}
-                </select>
-              </div>
-              <div class="_inputWithLabel_1s8yh_30" data-addr-emirate hidden>
-                <label class="_label_1g1i8_30" for="od-addr-province">{{ 'account.me.emirate' | t }}</label>
-                <select id="od-addr-province" class="_input_1vioh_49 od-acct-me__select" name="province">
-                  <option value="">{{ 'account.me.choose' | t }}</option>
-                  {%- assign em_codes = 'AZ,AJ,DU,FU,RK,SH,UQ' | split: ',' -%}
-                  {%- for em in em_codes -%}
-                    {%- assign em_key = 'account.me.emirates.' | append: em -%}
-                    <option value="{{ em }}">{{ em_key | t }}</option>
-                  {%- endfor -%}
-                </select>
-              </div>
-              <div class="_inputWithLabel_1s8yh_30">
-                <label class="_label_1g1i8_30" for="od-addr-city">{{ 'account.me.city' | t }}</label>
-                <input id="od-addr-city" class="_input_1vioh_49" type="text" name="city" maxlength="60" autocomplete="address-level2">
-              </div>
-              <div class="_inputWithLabel_1s8yh_30 od-acct-me__wide">
-                <label class="_label_1g1i8_30" for="od-addr-a1">{{ 'account.me.address1' | t }}</label>
-                <input id="od-addr-a1" class="_input_1vioh_49" type="text" name="address1" maxlength="120" autocomplete="address-line1">
-              </div>
-              <div class="_inputWithLabel_1s8yh_30">
-                <label class="_label_1g1i8_30" for="od-addr-a2">{{ 'account.me.address2' | t }}</label>
-                <input id="od-addr-a2" class="_input_1vioh_49" type="text" name="address2" maxlength="120" autocomplete="address-line2">
-              </div>
-              <div class="_inputWithLabel_1s8yh_30">
-                <label class="_label_1g1i8_30" for="od-addr-zip">{{ 'account.me.zip' | t }}</label>
-                <input id="od-addr-zip" class="_input_1vioh_49" type="text" name="zip" maxlength="12" autocomplete="postal-code" dir="ltr">
-              </div>
-            </div>
-            <label class="od-acct-me__tick"><input type="checkbox" name="is_default"> <span>{{ 'account.me.make_default' | t }}</span></label>
-            <p class="od-acct-me__msg" data-me-msg role="status" hidden></p>
-            <div class="od-acct-me__actions">
-              <button type="submit" class="_btn_lnddl_30 _profile__pBtn_jyk9f_92 od-acct-me__save" data-me-save>{{ 'account.me.save_address' | t }}</button>
-              <button type="button" class="_btn_lnddl_30 od-acct-me__cancel" data-addr-cancel>{{ 'account.me.cancel' | t }}</button>
-            </div>
-          </form>
-          </div></div>
-          <p class="od-acct-me__msg" data-addr-msg role="status" hidden></p>
-          <div class="od-acct__addr-list" data-addr-list>
-          {%- for address in customer.addresses -%}
-            {%- assign is_default = false -%}
-            {%- if customer.default_address and address.id == customer.default_address.id -%}{%- assign is_default = true -%}{%- endif -%}
-            <div class="_addressCard_mwe20_72{% if is_default %} od-acct__addr--default{% endif %}">
-              <div class="_addressCard__left_mwe20_155">
-                <h4>{{ address.first_name }} {{ address.last_name }}</h4>
-                {%- if address.phone != blank -%}<p style="margin-bottom: 0px;" dir="ltr">{{ address.phone }}</p>{%- endif -%}
-                <p style="margin-bottom: 0px;">{{ address.address1 }}{% if address.address2 != blank %}, {{ address.address2 }}{% endif %}</p>
-                <p>{{ address.city }}{% if address.province != blank %}, {{ address.province }}{% endif %}{% if address.country != blank %}, {{ address.country }}{% endif %}</p>
-              </div>
-            </div>
-          {%- else -%}
-            <div class="od-acct__addr-empty">
-              <p>{{ 'account.no_address' | t }}</p>
-            </div>
-          {%- endfor -%}
-          </div>
-          <script type="application/json" data-me-json>
-            {"addresses":[
-              {%- for address in customer.addresses -%}
-                {%- assign is_default = false -%}
-                {%- if customer.default_address and address.id == customer.default_address.id -%}{%- assign is_default = true -%}{%- endif -%}
-                {"id":{{ address.id | append: '' | json }},"first":{{ address.first_name | default: '' | json }},"last":{{ address.last_name | default: '' | json }},"phone":{{ address.phone | default: '' | json }},"address1":{{ address.address1 | default: '' | json }},"address2":{{ address.address2 | default: '' | json }},"city":{{ address.city | default: '' | json }},"province":{{ address.province_code | default: '' | json }},"zip":{{ address.zip | default: '' | json }},"country":{{ address.country_code | default: '' | json }},"country_name":{{ address.country | default: '' | json }},"is_default":{{ is_default | json }}}{% unless forloop.last %},{% endunless %}
-              {%- endfor -%}
-            ]}
-          </script>
+        {% render 'account-address' %}
+      </div>
+
+      {%- comment -%} NEED HELP: phone only (a row of the menu) {%- endcomment -%}
+      <div class="od-acct__panel" data-acct-panel="help" hidden>
+        <div class="od-acct-help">
+          <p>{{ 'account.menu.help_text' | t }}</p>
+          <a class="_btn_lnddl_30 od-acct-help__b" href="https://wa.me/966532135050" target="_blank" rel="noopener">{{ 'account.menu.help_button' | t }}</a>
         </div>
       </div>
     </div>
-  </div>
-
-  {%- comment -%} Mobile bottom bar {%- endcomment -%}
-  <div class="_myAccountContentForMobile_16lzy_128">
-    <ul>
-      <a class="_active_16lzy_77" href="#orders" data-acct-tab="orders" data-acct-label="{{ 'account.orders' | t | escape }}" aria-current="page">
-        <li><div class="_globalImg_1tf1q_38"><img fetchpriority="auto" alt="" src="{{ 'icons_light_order.svg' | asset_url }}" width="24" height="24"></div><span>{{ 'account.orders' | t }}</span></li>
-      </a>
-      <a href="#returns" data-acct-tab="returns" data-acct-label="{{ 'account.returns' | t | escape }}">
-        <li><div class="_globalImg_1tf1q_38"><img fetchpriority="auto" alt="" src="{{ 'icons_light_returns.svg' | asset_url }}" width="24" height="24"></div><span>{{ 'account.returns_short' | t }}</span></li>
-      </a>
-      <a href="#wishlists" data-acct-tab="wishlists" data-acct-label="{{ 'account.wishlists' | t | escape }}">
-        <li><div class="_globalImg_1tf1q_38"><img fetchpriority="auto" alt="" src="{{ 'icons_light_wishlist.svg' | asset_url }}" width="24" height="24"></div><span>{{ 'account.wishlists' | t }}</span></li>
-      </a>
-      <a href="#profile" data-acct-tab="profile" data-acct-label="{{ 'account.personal_data' | t | escape }}">
-        <li><div class="_globalImg_1tf1q_38"><img fetchpriority="auto" alt="" src="{{ 'icons_light_profile.svg' | asset_url }}" width="24" height="24"></div><span>{{ 'account.profile' | t }}</span></li>
-      </a>
-      <a href="#address" data-acct-tab="address" data-acct-label="{{ 'account.address' | t | escape }}">
-        <li><div class="_globalImg_1tf1q_38"><img fetchpriority="auto" alt="" src="{{ 'icons_light_address.svg' | asset_url }}" width="24" height="24"></div><span>{{ 'account.address' | t }}</span></li>
-      </a>
-      <a class="od-acct__mlogout" href="{{ routes.account_logout_url }}" data-acct-logout>
-        <li class="_logout_16lzy_99"><div class="_globalImg_1tf1q_38"><img fetchpriority="auto" alt="" src="{{ 'icons_light_logout.svg' | asset_url }}" width="24" height="24"></div><span>{{ 'account.logout' | t }}</span></li>
-      </a>
-    </ul>
   </div>
 
   <script type="application/json" data-acct-t>
@@ -319,7 +280,6 @@
       "err": {{ 'account.cancel.err_server' | t | json }},
       "err_packed": {{ 'account.cancel.err_packed' | t | json }},
       "err_rate": {{ 'account.cancel.err_rate' | t | json }},
-      "busy": {{ 'account.cancel.busy' | t | json }},
       "rx_empty": {{ 'account.rx.empty' | t | json }},
       "rx_error": {{ 'account.rx.error' | t | json }},
       "rx_exchange": {{ 'account.rx.exchange' | t | json }},
@@ -333,18 +293,12 @@
         "s": { "soon": {{ 'account.track.s.soon' | t | json }}, "ready": {{ 'account.track.s.ready' | t | json }}, "own": {{ 'account.track.s.own' | t | json }}, "courier": {{ 'account.track.s.courier' | t | json }}, "seen": {{ 'account.track.s.seen' | t | json }}, "expected": {{ 'account.track.s.expected' | t | json }}, "by": {{ 'account.track.s.by' | t | json }}, "attempted": {{ 'account.track.s.attempted' | t | json }}, "back": {{ 'account.track.s.back' | t | json }} },
         "u": { "collected": {{ 'account.track.u.collected' | t | json }}, "transit": {{ 'account.track.u.transit' | t | json }}, "customs": {{ 'account.track.u.customs' | t | json }}, "out": {{ 'account.track.u.out' | t | json }}, "attempt": {{ 'account.track.u.attempt' | t | json }}, "ready": {{ 'account.track.u.ready' | t | json }}, "problem": {{ 'account.track.u.problem' | t | json }}, "delayed": {{ 'account.track.u.delayed' | t | json }} },
         "later": {{ 'account.track.later' | t | json }}, "expected": {{ 'account.track.expected' | t | json }}, "courier": {{ 'account.track.courier' | t | json }}, "details": {{ 'account.track.details' | t | json }}, "by": {{ 'account.track.by' | t | json }}, "own": {{ 'account.track.own' | t | json }}, "number_own": {{ 'account.track.number_own' | t | json }}, "number": {{ 'account.track.number' | t | json }}, "link": {{ 'account.track.link' | t | json }}, "copy": {{ 'account.track.copy' | t | json }}, "copied": {{ 'account.track.copied' | t | json }}, "address": {{ 'account.track.address' | t | json }}, "on": {{ 'account.track.on' | t | json }}, "on_any": {{ 'account.track.on_any' | t | json }}, "help": {{ 'account.track.help' | t | json }}, "parcel": {{ 'account.track.parcel' | t | json }}, "more": {{ 'account.track.more' | t | json }}, "err": {{ 'account.track.err' | t | json }}, "retry": {{ 'account.track.retry' | t | json }} },
-      "return_exchange": {{ 'account.return_exchange' | t | json }}, "rx_later": {{ 'account.rx.later_refund' | t | json }}, "me_save_address": {{ 'account.me.save_address' | t | json }}, "me_new_address": {{ 'account.me.new_address' | t | json }},
+      "return_exchange": {{ 'account.return_exchange' | t | json }}, "rx_later": {{ 'account.rx.later_refund' | t | json }}, "signing_out": {{ 'account.menu.signing_out' | t | json }},
       "rx_refunded": {{ 'account.rx.refunded' | t | json }},
-      "edit": {{ 'account.edit' | t | json }},
-      "delete": {{ 'account.delete' | t | json }},
-      "default_address": {{ 'account.default_address' | t | json }},
-      "no_address": {{ 'account.no_address' | t | json }},
-      "me_save": {{ 'account.me.save' | t | json }}, "me_saving": {{ 'account.me.saving' | t | json }}, "me_saved": {{ 'account.me.saved' | t | json }},
-      "me_add_title": {{ 'account.me.add_title' | t | json }}, "me_edit_title": {{ 'account.me.edit_title' | t | json }},
-      "me_delete_sure": {{ 'account.me.delete_sure' | t | json }}, "me_set_default": {{ 'account.me.set_default' | t | json }}, "me_deleted": {{ 'account.me.deleted' | t | json }},
+      "me_saved": {{ 'account.me.saved' | t | json }},
       "me_err_required": {{ 'account.me.err_required' | t | json }}, "me_err_invalid": {{ 'account.me.err_invalid' | t | json }}, "me_err_phone_taken": {{ 'account.me.err_phone_taken' | t | json }},
-      "me_err_too_many": {{ 'account.me.err_too_many' | t | json }}, "me_err_rate": {{ 'account.me.err_rate' | t | json }}, "me_err": {{ 'account.me.err' | t | json }},
-      "me_fields": { "first": {{ 'account.first_name' | t | json }}, "last": {{ 'account.last_name' | t | json }}, "phone": {{ 'account.phone_number' | t | json }}, "address1": {{ 'account.me.address1' | t | json }}, "address2": {{ 'account.me.address2' | t | json }}, "city": {{ 'account.me.city' | t | json }}, "country": {{ 'account.me.country' | t | json }}, "province": {{ 'account.me.emirate' | t | json }}, "zip": {{ 'account.me.zip' | t | json }} },
+      "me_err_rate": {{ 'account.me.err_rate' | t | json }}, "me_err": {{ 'account.me.err' | t | json }},
+      "me_fields": { "first": {{ 'account.first_name' | t | json }}, "last": {{ 'account.last_name' | t | json }}, "phone": {{ 'account.phone_number' | t | json }} },
       "st": { "REQUESTED": {{ 'account.rx.st.requested' | t | json }}, "OPEN": {{ 'account.rx.st.approved' | t | json }}, "PICKUP": {{ 'account.rx.st.pickup' | t | json }}, "CLOSED": {{ 'account.rx.st.complete' | t | json }}, "CANCELED": {{ 'account.rx.st.cancelled' | t | json }}, "DECLINED": {{ 'account.rx.st.declined' | t | json }} },
       "steps": [{{ 'account.rx.st.requested' | t | json }}, {{ 'account.rx.st.approved' | t | json }}, {{ 'account.rx.pickup_short' | t | json }}, {{ 'account.rx.st.complete' | t | json }}]
     }
@@ -374,7 +328,6 @@
       "go_now": {{ 'account.ci.go_now' | t | json }},
       "go_all": {{ 'account.ci.go_all' | t | json }},
       "go_request": {{ 'account.ci.go_request' | t | json }},
-      "busy": {{ 'account.ci.busy' | t | json }},
       "err_pieces": {{ 'account.ci.err_pieces' | t | json }},
       "err_reason": {{ 'account.ci.err_reason' | t | json }},
       "err_tick": {{ 'account.ci.err_tick' | t | json }},
@@ -410,7 +363,7 @@
   </script>
 
   {%- comment -%} One hidden order drawer per order on this page (appended by Load More) {%- endcomment -%}
-  <div data-acct-drawers>
+  <div data-acct-drawers data-cur-skip>
     {%- for order in customer.orders -%}
       {%- render 'account-order-drawer', order: order, rtl: rtl -%}
       {%- if order.cancelled == false and order.financial_status != 'refunded' and order.financial_status != 'voided' -%}
@@ -423,10 +376,38 @@
 
 {%- else -%}
 <div class="_container_1kxnl_30 _myAccountContainer_16lzy_123 od-acct od-acct--guest" data-section-id="{{ section.id }}">
-  <div class="od-acct__signin">
-    <h2>{{ 'account.sign_in_title' | t }}</h2>
-    <a class="_btn_lnddl_30 od-acct__signin-btn" href="{{ od_login }}">{{ 'account.sign_in' | t }}</a>
+  <div class="od-acct-guest" role="status">
+    <svg class="od-acct-guest__tick" data-g-out width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="22" cy="22" r="20" pathLength="1"/><path d="M13.5 22.5l6 6 11-12" pathLength="1"/></svg>
+    <h2 data-g-in>{{ 'account.guest.title' | t }}</h2>
+    <h2 data-g-out>{{ 'account.guest.out_title' | t }}</h2>
+    <p data-g-in>{{ 'account.guest.text' | t }}</p>
+    <p data-g-out>{{ 'account.guest.out_text' | t }}</p>
+    <div class="od-acct-guest__b" data-g-in>
+      <a class="_btn_lnddl_30 is-main" data-g-link href="{{ od_login }}">{{ 'account.sign_in' | t }}</a>
+      <a class="_btn_lnddl_30" data-g-link href="{{ routes.root_url }}">{{ 'account.guest.shop' | t }}</a>
+    </div>
+    <div class="od-acct-guest__b" data-g-out>
+      <a class="_btn_lnddl_30 is-main" data-g-link href="{{ routes.root_url }}">{{ 'account.guest.shop' | t }}</a>
+      <a class="_btn_lnddl_30" data-g-link href="{{ od_login }}">{{ 'account.guest.again' | t }}</a>
+    </div>
+    <ul>
+      <li>{{ ic_orders }}<span>{{ 'account.guest.orders' | t }}</span></li>
+      <li>{{ ic_returns }}<span>{{ 'account.returns' | t }}</span></li>
+      <li>{{ ic_wishlists }}<span>{{ 'account.guest.wishlist' | t }}</span></li>
+      <li>{{ ic_address }}<span>{{ 'account.guest.addresses' | t }}</span></li>
+    </ul>
   </div>
+  <script>/* right after a sign out (mark set by od-account.js, used once): "You are signed out"; otherwise "Welcome" */
+  (function (r) {
+    var h = document.querySelector('[data-header]'), k = 'od_signed_out', at = 0;
+    function top() { if (h && h.offsetHeight) r.style.setProperty('--acct-top', h.offsetHeight + 'px'); }
+    top(); window.addEventListener('resize', top); window.addEventListener('load', top);
+    try { at = +sessionStorage.getItem(k) || 0; sessionStorage.removeItem(k); } catch (e) { /* private window */ }
+    if (at && Date.now() - at < 6e5) r.classList.add('is-out');
+    r.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-g-link]'); if (a && window.OD && OD.ringLink) OD.ringLink(a, e);
+    });
+  })(document.currentScript.parentNode);</script>
 </div>
 {%- endif -%}
 

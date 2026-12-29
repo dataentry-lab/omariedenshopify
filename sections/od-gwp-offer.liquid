@@ -39,6 +39,7 @@
   endif
   assign tier_key = 'cart.gift.tier_' | append: o_rule
 -%}
+{%- capture sar_sym -%}<span class="od-sum" data-cur-skip>{% render 'sar' %}</span>{%- endcapture -%}
 {%- unless settings.gwp_enabled -%}{{ 'od-gwp.css' | asset_url | stylesheet_tag }}{%- endunless -%}
 <div class="od-gwpo" data-section-id="{{ section.id }}">
   {%- if st.video != blank or st.video_mobile != blank -%}
@@ -58,7 +59,7 @@
     <div class="od-gwpo__head">
       <p class="od-gwpo__eyebrow">{{ 'cart.gift.tag' | t }}</p>
       <h1 class="od-gwpo__title">{{ title }}</h1>
-      {%- if text != blank -%}<div class="od-gwpo__text">{{ text }}</div>{%- endif -%}
+      {%- if text != blank -%}<div class="od-gwpo__text">{% render 'sar-text', html: text %}</div>{%- endif -%}
     </div>
 
     {%- if live -%}
@@ -77,7 +78,7 @@
             endif
           -%}
           <div class="od-gwpo__tier" data-gwp-tier="{{ t }}">
-            <div class="od-gwpo__th"><p>{{ tier_key | t | replace: '[n]', need }}{% if gl.size > 1 %} · {{ 'cart.gift.choose_btn' | t }}{% endif %}</p><span data-gwp-lock>{{ 'cart.gift.locked' | t }}</span></div>
+            <div class="od-gwpo__th"><p>{{ tier_key | t | replace: '[n]', need | replace: '[sar]', sar_sym }}{% if gl.size > 1 %} · {{ 'cart.gift.choose_btn' | t }}{% endif %}</p><span data-gwp-lock>{{ 'cart.gift.locked' | t }}</span></div>
             <div class="od-gwpo__list">
               {%- for g in gl -%}
                 {%- assign gv = g.selected_or_first_available_variant -%}
@@ -89,7 +90,7 @@
             </div>
           </div>
         {%- endfor -%}
-        <div class="od-gwpo__progress"><div class="od-gwp__bar"><i data-gwp-bar style="width:0"></i></div><p data-gwp-msg>{% capture ol %}{% render 'gwp-line', n: n %}{% endcapture %}{{ ol | strip | escape }}</p></div>
+        <div class="od-gwpo__progress"><div class="od-gwp__bar"><i data-gwp-bar style="width:0"></i></div><p data-gwp-msg>{% capture ol %}{% render 'gwp-line', n: n, sum: true %}{% endcapture %}{{ ol | strip | escape | replace: '[sar]', sar_sym }}</p></div>
         <p class="od-gwpo__foot">{{ 'cart.gift.footer' | t }}</p>
       </div>
     {%- elsif request.design_mode -%}

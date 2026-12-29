@@ -23,6 +23,8 @@
   function fill(s, map) { return String(s || '').replace(/\[(\w+)\]/g, function (m, k) { return map[k] != null ? map[k] : m; }); }
   function money(c) { return (OD.SAR || '') + (OD.formatMoney ? OD.formatMoney(c) : (c / 100).toFixed(2)); }
   function sar(c) { var v = c / 100; return v % 1 ? v.toFixed(2) : String(v); }
+  /* spend texts carry "[sar][n]": the riyal symbol and the number, always in riyals (never converted) */
+  function sum(html) { return html.replace(/\[sar\]\s*([\d.,]+)/g, function (m, n) { return '<span class="od-sum" data-cur-skip>' + (OD.SAR || 'SAR ') + n + '</span>'; }); }
   function read(store, key) { try { return JSON.parse(store.getItem(key) || '{}') || {}; } catch (e) { return {}; } }
   function write(store, key, v) { try { store.setItem(key, JSON.stringify(v)); } catch (e) {} }
 
@@ -157,7 +159,7 @@
         return '<img alt="' + esc(g.title) + '" title="' + esc(g.title) + '" src="' + esc(g.img) + '" width="56" height="56">';
       }).join('');
       var head = '<div class="od-gwp__head">' + (pics ? '<div class="od-gwp__pics">' + pics + '</div>' : '') + '<div class="od-gwp__txt">' +
-        '<p class="od-gwp__msg"><b>' + esc(T.tag) + '</b><span>' + esc(o.name || '') + ': ' + esc(message(o)) + '</span>' +
+        '<p class="od-gwp__msg"><b>' + esc(T.tag) + '</b><span>' + esc(o.name || '') + ': ' + sum(esc(message(o))) + '</span>' +
         (o.url && o.tier === 0 ? '<a href="' + esc(o.url) + '">' + esc(T.see_offer) + '</a>' : '') + '</p>' +
         (o.tier === 0 || (o.tier === 1 && o.need2 > 0) ? '<div class="od-gwp__bar"><i style="width:' + pct + '%"></i></div>' : '') + '</div></div>';
       var pick = p.choose ? '<p class="od-gwp__pt">' + esc(fill(T.choose_title, { name: o.name || '' })) + '</p><div class="od-gwp__list">' +
@@ -167,6 +169,7 @@
   }
   /* write only when it changes: the page is watched for new nodes, a blind rewrite would loop */
   function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
+  function setMsg(el, t) { if (el.__msg !== t) { el.__msg = t; el.innerHTML = sum(esc(t)); } }
   function paintOffer(root) {
     var n = +root.getAttribute('data-gwp-offer');
     var o = state && state.on && state.offers.filter(function (x) { return x.n === n; })[0];
@@ -184,7 +187,7 @@
       });
     });
     var msg = root.querySelector('[data-gwp-msg]'), bar = root.querySelector('[data-gwp-bar]');
-    if (msg) setText(msg, message(o));
+    if (msg) setMsg(msg, message(o));
     if (bar) bar.style.width = Math.min(100, Math.round(100 * o.metric / Math.max(1, o.need2 || o.need))) + '%';
   }
   function pending() { return !!(state && state.on && state.offers.some(function (o) { return plan(o).pending; })); }

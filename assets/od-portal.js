@@ -11,6 +11,7 @@
   var view = root.querySelector('[data-rx-view]');
   var subEl = root.querySelector('[data-rx-sub]');
   var stepsEl = root.querySelector('[data-rx-steps]');
+  var SYM = root.querySelector('[data-rx-sar]'); SYM = SYM ? SYM.innerHTML.trim() : 'SAR ';   /* riyal symbol (theme.js may load later) */
 
   var EN = {
     steps: ['Your order', 'Your pieces', 'Review'],
@@ -86,8 +87,10 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(s, o) { return String(s).replace(/\{(\w)\}/g, function (m, k) { return o[k] == null ? m : RTL && /^#/.test(o[k]) ? '\u2066' + o[k] + '\u2069' : o[k]; }); }
   function num(n) { return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function sar(n) { return RTL ? num(n) + ' ريال' : 'SAR ' + num(n); }
-  function rial(n) { return ((window.OD && OD.SAR) || 'SAR ') + num(n); }
+  function rial(n) { return '<span class="od-rx__amt" data-cur-skip>' + SYM + num(n) + '</span>'; }   /* HTML: symbol and number stay together, always the riyals that were charged */
+  function fmtH(s, o) { var h = {}, k; for (k in o) h[k] = k === 'p' ? o[k] : esc(o[k]); return fmt(esc(s), h); }   /* HTML: {p} is an amount from rial() */
+  /* thin ring in the place of the text (.od-ring: theme-shopify.css); the text stays for screen readers */
+  function ring(b) { if (b.querySelector('.od-ring')) return; var r = document.createElement('span'); r.className = 'od-ring'; r.setAttribute('aria-hidden', 'true'); r.style.color = getComputedStyle(b).color; b.classList.add('od-rx-ringing'); b.setAttribute('aria-busy', 'true'); b.appendChild(r); }
   function date(iso, y) { try { var o = { day: 'numeric', month: 'short' }; if (y) o.year = 'numeric'; return new Date(iso).toLocaleDateString(RTL ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', o); } catch (e) { return iso; } }
   function img(u, w) { if (!u) return ''; return u + (u.indexOf('?') > -1 ? '&' : '?') + 'width=' + (w || 400); }
   function isColour(n) { return /colou?r|اللون|لون/i.test(n || ''); }
@@ -204,7 +207,7 @@
     else if (c.action === 'exchange') {
       if (c.pick) {
         var d = diff(c.pick.price - it.paid);
-        h = '<div class="od-rx__picked">' + thumb(c.pick.image, 'od-rx__picked-i', 120) + '<div><small>' + esc(T.newPiece) + '</small><b>' + esc(c.pick.variantTitle) + '</b><span>' + esc(d > 0 ? fmt(T.toPay, { p: sar(d) }) : d < 0 ? fmt(T.back, { p: sar(-d) }) : T.same) + '</span></div><button type="button" class="od-rx__link" data-rx-pick>' + esc(T.edit) + '</button></div>';
+        h = '<div class="od-rx__picked">' + thumb(c.pick.image, 'od-rx__picked-i', 120) + '<div><small>' + esc(T.newPiece) + '</small><b>' + esc(c.pick.variantTitle) + '</b><span>' + (d > 0 ? fmtH(T.toPay, { p: rial(d) }) : d < 0 ? fmtH(T.back, { p: rial(-d) }) : esc(T.same)) + '</span></div><button type="button" class="od-rx__link" data-rx-pick>' + esc(T.edit) + '</button></div>';
       } else h = '<button type="button" class="od-rx__btn od-rx__btn--line" data-rx-pick>' + esc(T.choose) + '</button>';
     } else if (c.action === 'return') h = c.note || c.noteOpen || c.reason === 'other' ? '<textarea class="od-rx__ta" rows="2" maxlength="300" placeholder="' + esc(T.note) + '" data-rx-note>' + esc(c.note || '') + '</textarea>' : '<button type="button" class="od-rx__link" data-rx-addnote>' + esc(X.addNote) + '</button>';
     p.querySelector('[data-rx-last]').innerHTML = h;
@@ -215,9 +218,9 @@
   function total() {
     var n = 0, net = 0, t = '', ready = true;
     S.order.items.forEach(function (it) { var c = S.ch[it.fli]; if (!c || !c.on) return; n++; if (c.action === 'return') net -= it.paid; else if (c.action === 'exchange' && c.pick) net += diff(c.pick.price - it.paid); else ready = false; });
-    if (n && ready) t = net < 0 ? fmt(X.refund, { p: sar(-net) }) : net > 0 ? fmt(X.diff, { p: sar(net) }) : X.same;
+    if (n && ready) t = net < 0 ? fmtH(X.refund, { p: rial(-net) }) : net > 0 ? fmtH(X.diff, { p: rial(net) }) : esc(X.same);
     var a = view.querySelector('[data-rx-n]'); if (!a) return;
-    a.textContent = !n ? X.none : n === 1 ? X.one : many(n, X.two, X.many, X.lots); view.querySelector('[data-rx-t]').textContent = t;
+    a.textContent = !n ? X.none : n === 1 ? X.one : many(n, X.two, X.many, X.lots); view.querySelector('[data-rx-t]').innerHTML = t;
   }
   function bindPiece(p) {
     var fli = p.getAttribute('data-rx-piece');
@@ -279,7 +282,7 @@
     S.cur = fli; S.pdp = null; S.sel = {}; S.gal = 0;
     var it = item(fli);
     var body = drw.querySelector('[data-rx-db]');
-    body.innerHTML = '<p class="od-rx-drw__for">' + esc(fmt(T.drwFor, { v: optText(it.options), p: sar(it.paid) })) + '</p><span class="od-skel od-rx-drw__sk1"></span><span class="od-skel od-rx-drw__sk2"></span><span class="od-skel od-rx-drw__sk3"></span>';
+    body.innerHTML = '<p class="od-rx-drw__for">' + fmtH(T.drwFor, { v: optText(it.options), p: rial(it.paid) }) + '</p><span class="od-skel od-rx-drw__sk1"></span><span class="od-skel od-rx-drw__sk2"></span><span class="od-skel od-rx-drw__sk3"></span>';
     drw.querySelector('[data-rx-df]').innerHTML = '';
     document.documentElement.classList.add('od-rx-lock');
     requestAnimationFrame(function () { shade.classList.add('is-open'); drw.classList.add('is-open'); drw.querySelector('[data-rx-x]').focus({ preventScroll: true }); });
@@ -325,7 +328,7 @@
     var z = state(), it = z.it, p = z.p, body = drw.querySelector('[data-rx-db]'), foot = drw.querySelector('[data-rx-df]');
     var price = z.showV ? z.showV.price : 0, d = diff(price - it.paid);
     var keepScroll = body.scrollTop;
-    var h = '<p class="od-rx-drw__for">' + esc(fmt(T.drwFor, { v: optText(it.options), p: sar(it.paid) })) + '</p>';
+    var h = '<p class="od-rx-drw__for">' + fmtH(T.drwFor, { v: optText(it.options), p: rial(it.paid) }) + '</p>';
     h += '<div class="od-rx-drw__gal">' + (z.gal.length ? z.gal.map(function (m) { return '<img src="' + esc(img(m.url, 700)) + '" alt="' + esc(m.alt || '') + '">'; }).join('') : '<span class="od-rx__ph"></span>') + '</div>';
     h += '<div class="_ProductDetails_1fx6h_36 od-rx-det"><div class="_ProductBrand_1fx6h_141"><h2>' + esc(p.vendor) + '</h2></div><div class="_ProductTitle_1fx6h_156"><h1>' + esc(p.title) + '</h1></div>' +
       '<div class="_ProductPrice_1fx6h_203"><p><span>' + rial(price) + '</span>' + (z.showV && z.showV.compare && z.showV.compare > price ? ' <span class="od-rx-det__was">' + rial(z.showV.compare) + '</span>' : '') + '</p></div>';
@@ -345,7 +348,7 @@
     body.innerHTML = h;
     if (!first) body.scrollTop = keepScroll;
     foot.innerHTML = '<button type="button" class="od-rx__btn od-rx__btn--full" data-rx-take' + (z.chosen ? '' : ' disabled') + '>' + esc(z.chosen ? T.confirm : T.selectSize) + '</button>' +
-      '<p class="od-rx-drw__note">' + esc(d > 0 ? fmt(T.payNote, { p: sar(d) }) : d < 0 ? fmt(T.backNote, { p: sar(-d) }) : T.sameNote) + '</p>';
+      '<p class="od-rx-drw__note">' + (d > 0 ? fmtH(T.payNote, { p: rial(d) }) : d < 0 ? fmtH(T.backNote, { p: rial(-d) }) : esc(T.sameNote)) + '</p>';
     S._z = z;
   }
   function onDrawerClick(e) {
@@ -385,7 +388,7 @@
     show(h, function (box) {
       box.querySelector('[data-rx-send]').onclick = function (e) {
         var btn = e.currentTarget;
-        if (S.busy) return; S.busy = true; btn.disabled = true; btn.classList.add('is-busy'); btn.textContent = T.sending;
+        if (S.busy) return; S.busy = true; btn.disabled = true; ring(btn);
         var items = acts.map(function (it) { var c = S.ch[it.fli]; return { fli: it.fli, qty: 1, action: c.action, reason: c.reason, note: c.note || '', variant: c.pick ? c.pick.variant : null, product: c.pick ? c.pick.product : null }; });
         api('/submit', { method: 'POST', body: JSON.stringify({ order: S.order.id, items: items, locale: RTL ? 'ar' : 'en' }) }).then(function (j) {
           S.busy = false;
@@ -414,6 +417,13 @@
     if (S.step === 'pieces') { S.order = null; return go('orders'); }
     location.href = HOME;
   };
+
+  /* links that open another page (home, sign in): ring until it changes, a second tap does nothing */
+  root.addEventListener('click', function (e) {
+    var a = e.target.closest('a.od-rx__btn'); if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (a.querySelector('.od-ring')) { e.preventDefault(); return; } ring(a);
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) root.querySelectorAll('a.od-rx-ringing').forEach(function (a) { a.querySelector('.od-ring').remove(); a.classList.remove('od-rx-ringing'); a.removeAttribute('aria-busy'); }); });
 
   if (view) loadOrders();
 })();

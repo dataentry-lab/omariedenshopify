@@ -1,0 +1,92 @@
+{%- comment -%}
+  My Account, Address tab: the customer's addresses as cards of one size, edited in place (assets/od-address.js + .css).
+  The cards below are the first paint; the script draws them again from the JSON. Saving, deleting and "use as default"
+  go to POST /apps/returns/address | /address-delete | /address-default (program omarieden-returns), which answers with
+  the fresh list. Saudi Arabia: national address (4 letters + 4 numbers) in address line 2; the other countries: area or
+  block, also line 2. A saved postal code has no field any more and is sent back unchanged.
+  City suggestions: assets/od-cities-<country>.json, loaded when the city field is used. City names: GeoNames (CC BY 4.0).
+{%- endcomment -%}
+{%- assign comma = ', ' -%}{%- assign lang = request.locale.iso_code | slice: 0, 2 -%}{%- if lang == 'ar' -%}{%- assign comma = '، ' -%}{%- endif -%}
+<div class="od-addr" data-addr-box>
+  <div class="od-addr__grid" data-addr-grid>
+    {%- for address in customer.addresses -%}
+      {%- assign is_default = false -%}
+      {%- if customer.default_address and address.id == customer.default_address.id -%}{%- assign is_default = true -%}{%- endif -%}
+      <div class="od-addr__card{% if is_default %} is-default{% endif %}"><div class="od-addr__in"><div class="od-addr__txt">
+        <h4><bdi>{{ address.first_name | escape }} {{ address.last_name | escape }}</bdi></h4>
+        <p>{% if address.phone != blank %}<bdi dir="ltr">{{ address.phone | escape }}</bdi><br>{% endif %}<bdi>{{ address.address1 | escape }}</bdi><br>{% if address.address2 != blank %}<bdi>{{ address.address2 | escape }}</bdi>{{ comma }}{% endif %}<bdi>{{ address.city | escape }}</bdi>{{ comma }}<bdi>{{ address.country | escape }}</bdi></p>
+      </div></div></div>
+    {%- else -%}
+      <div class="od-addr__card is-new"><div class="od-addr__in"><div class="od-addr__txt"><p>{{ 'account.no_address' | t }}</p></div></div></div>
+    {%- endfor -%}
+  </div>
+  <p class="od-addr__status" data-addr-status role="status"></p>
+
+  <form class="od-addr__form" data-addr-form novalidate inert>
+    <h4 class="od-addr__title" data-addr-title tabindex="-1">{{ 'account.me.add_title' | t }}</h4>
+    <div class="od-addr__fields">
+      <div class="od-addr__f"><label for="od-ad-first">{{ 'account.first_name' | t }}</label>
+        <input id="od-ad-first" class="_input_1vioh_49" type="text" dir="auto" name="first" maxlength="60" autocomplete="given-name" aria-required="true" aria-describedby="od-ad-err"></div>
+      <div class="od-addr__f"><label for="od-ad-last">{{ 'account.last_name' | t }}</label>
+        <input id="od-ad-last" class="_input_1vioh_49" type="text" dir="auto" name="last" maxlength="60" autocomplete="family-name" aria-required="true" aria-describedby="od-ad-err"></div>
+      <div class="od-addr__f"><label for="od-ad-phone">{{ 'account.phone_number' | t }}</label>
+        <input id="od-ad-phone" class="_input_1vioh_49" type="tel" name="phone" maxlength="20" autocomplete="tel" inputmode="tel" dir="ltr" placeholder="05XXXXXXXX" aria-required="true" aria-describedby="od-ad-err"></div>
+      <div class="od-addr__f"><label for="od-ad-country">{{ 'account.me.country' | t }}</label>
+        <select id="od-ad-country" class="_input_1vioh_49 od-addr__select" name="country" autocomplete="country">
+          {%- for c in localization.available_countries -%}
+            <option value="{{ c.iso_code }}"{% if c.iso_code == 'SA' %} selected{% endif %}>{{ c.name }}</option>
+          {%- endfor -%}
+        </select></div>
+      <div class="od-addr__f od-addr__city"><label for="od-ad-city">{{ 'account.me.city' | t }}</label>
+        <input id="od-ad-city" class="_input_1vioh_49" type="text" dir="auto" name="city" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="od-ad-cities" aria-required="true" aria-describedby="od-ad-city-hint od-ad-err">
+        <span class="od-addr__sr" id="od-ad-city-hint">{{ 'account.me.city_hint' | t }}</span>
+        <span class="od-addr__sr" data-addr-found aria-live="polite"></span>
+        <div class="od-addr__drop" data-addr-drop hidden>
+          <ul id="od-ad-cities" role="listbox" aria-label="{{ 'account.me.city' | t | escape }}"></ul>
+          <small dir="ltr">City names: GeoNames (CC BY 4.0)</small>
+        </div></div>
+      <div class="od-addr__f"><label for="od-ad-a2" data-addr-a2-label>{{ 'account.me.national' | t }}</label>
+        <input id="od-ad-a2" class="_input_1vioh_49" type="text" dir="auto" name="address2" maxlength="120" autocomplete="off" spellcheck="false" aria-required="true" aria-describedby="od-ad-hint od-ad-err">
+        <span class="od-addr__hint" id="od-ad-hint" data-addr-hint>{{ 'account.me.national_hint' | t }}</span></div>
+      <div class="od-addr__f" data-addr-province hidden><label for="od-ad-province" data-addr-province-label>{{ 'account.me.emirate' | t }}</label>
+        <select id="od-ad-province" class="_input_1vioh_49 od-addr__select" name="province" aria-required="true" aria-describedby="od-ad-err"><option value="">{{ 'account.me.choose' | t }}</option></select></div>
+      <div class="od-addr__f od-addr__f--wide" data-addr-street><label for="od-ad-a1">{{ 'account.me.address1' | t }}</label>
+        <input id="od-ad-a1" class="_input_1vioh_49" type="text" dir="auto" name="address1" maxlength="120" autocomplete="address-line1" aria-required="true" aria-describedby="od-ad-err"></div>
+    </div>
+    <label class="od-addr__tick"><input type="checkbox" name="is_default"> <span>{{ 'account.me.make_default' | t }}</span></label>
+    <p class="od-addr__err" id="od-ad-err" data-addr-err role="alert"></p>
+    <div class="od-addr__acts">
+      <button type="submit" class="od-addr__btn od-addr__btn--save" data-addr-save>{{ 'account.me.save_address' | t }}</button>
+      <button type="button" class="od-addr__btn" data-addr-cancel>{{ 'account.me.cancel' | t }}</button>
+    </div>
+  </form>
+
+  <script type="application/json" data-addr-json>
+    {
+      "locale": {{ request.locale.iso_code | json }}, "max": 10,
+      "first": {{ customer.first_name | default: '' | json }}, "last": {{ customer.last_name | default: '' | json }}, "phone": {{ customer.phone | default: '' | json }},
+      "cities": { "SA": {{ 'od-cities-sa.json' | asset_url | json }}, "AE": {{ 'od-cities-ae.json' | asset_url | json }}, "BH": {{ 'od-cities-bh.json' | asset_url | json }}, "KW": {{ 'od-cities-kw.json' | asset_url | json }}, "OM": {{ 'od-cities-om.json' | asset_url | json }}, "QA": {{ 'od-cities-qa.json' | asset_url | json }} },
+      "provinces": {
+        "AE": { {%- assign codes = 'AZ,AJ,DU,FU,RK,SH,UQ' | split: ',' -%}{%- for p in codes -%}{%- assign k = 'account.me.emirates.' | append: p -%}{{ p | json }}: {{ k | t | json }}{% unless forloop.last %}, {% endunless %}{%- endfor -%} },
+        "KW": { {%- assign codes = 'KU,HA,FA,AH,JA,MU' | split: ',' -%}{%- for p in codes -%}{%- assign k = 'account.me.governorates.' | append: p -%}{{ p | prepend: 'KW-' | json }}: {{ k | t | json }}{% unless forloop.last %}, {% endunless %}{%- endfor -%} }
+      },
+      "t": {
+        "edit": {{ 'account.edit' | t | json }}, "edit_a": {{ 'account.me.edit_title' | t | json }}, "del": {{ 'account.delete' | t | json }}, "del_a": {{ 'account.me.delete_title' | t | json }},
+        "del_q": {{ 'account.me.delete_q' | t | json }}, "keep": {{ 'account.me.keep' | t | json }}, "def": {{ 'account.default_address' | t | json }}, "use": {{ 'account.me.set_default' | t | json }},
+        "none": {{ 'account.no_address' | t | json }}, "add": {{ 'account.me.new_address' | t | json }}, "t_add": {{ 'account.me.add_title' | t | json }}, "t_edit": {{ 'account.me.edit_title' | t | json }},
+        "choose": {{ 'account.me.choose' | t | json }}, "saving": {{ 'account.me.saving' | t | json }}, "saved": {{ 'account.me.saved_address' | t | json }}, "deleted": {{ 'account.me.deleted' | t | json }}, "changed": {{ 'account.me.default_changed' | t | json }},
+        "national": {{ 'account.me.national' | t | json }}, "area": {{ 'account.me.area' | t | json }}, "emirate": {{ 'account.me.emirate' | t | json }}, "governorate": {{ 'account.me.governorate' | t | json }},
+        "nat_hint": {{ 'account.me.national_hint' | t | json }}, "nat_req": {{ 'account.me.national_required' | t | json }}, "nat_bad": {{ 'account.me.national_invalid' | t | json }},
+        "marked": {{ 'account.me.err_marked' | t | json }}, "required": {{ 'account.me.err_required' | t | json }}, "invalid": {{ 'account.me.err_invalid' | t | json }}, "too_many": {{ 'account.me.err_too_many' | t | json }}, "rate": {{ 'account.me.err_rate' | t | json }}, "err": {{ 'account.me.err' | t | json }},
+        "found": {{ 'account.me.city_found' | t | json }}
+      },
+      "list": [
+        {%- for address in customer.addresses -%}
+          {%- assign is_default = false -%}
+          {%- if customer.default_address and address.id == customer.default_address.id -%}{%- assign is_default = true -%}{%- endif -%}
+          {"id":{{ address.id | append: '' | json }},"first":{{ address.first_name | default: '' | json }},"last":{{ address.last_name | default: '' | json }},"phone":{{ address.phone | default: '' | json }},"address1":{{ address.address1 | default: '' | json }},"address2":{{ address.address2 | default: '' | json }},"city":{{ address.city | default: '' | json }},"province":{{ address.province_code | default: '' | json }},"zip":{{ address.zip | default: '' | json }},"country":{{ address.country_code | default: '' | json }},"country_name":{{ address.country | default: '' | json }},"is_default":{{ is_default | json }}}{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ]
+    }
+  </script>
+</div>
