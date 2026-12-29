@@ -1060,6 +1060,11 @@
       const i = parseInt(el.closest('[data-option-index]').getAttribute('data-option-index'), 10);
       selected[i] = el.getAttribute('data-option-value');
       if (i === sizeIdx) sizeTapped = true; // the page preselects a size; only a tapped one is saved with the heart
+      /* 15 Dec 2026: if the chosen colour has no variant in the current size, switch to the nearest available variant of that colour */
+      if (i === colorIdx && !findVariant()) {
+        const alt = product.variants.find((pv) => pv.options[i] === selected[i] && pv.available) || product.variants.find((pv) => pv.options[i] === selected[i]);
+        if (alt) { alt.options.forEach((o, k) => { selected[k] = o; }); sizeTapped = false; }
+      }
       paint();
     });
     paint();
