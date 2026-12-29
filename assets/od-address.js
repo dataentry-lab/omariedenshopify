@@ -108,14 +108,14 @@
     focus(window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? titleEl : F.first);
     setTimeout(function () { if (open === id && titleEl.getBoundingClientRect().top > window.innerHeight - 200) form.scrollIntoView({ behavior: STILL ? 'auto' : 'smooth', block: 'start' }); }, 640);
   }
-  function hide(back) {
+  function hide(back, to) {   /* to: the card that must be in view afterwards (a new address), else the one that was open */
     var c = els[open]; if (!c) return;
     var b = c.querySelector('[data-addr-edit]'); if (b) b.setAttribute('aria-expanded', 'false');
     drop(); open = ''; c.classList.remove('is-open'); form.classList.remove('is-on'); form.inert = true;
     addBtn.classList.remove('is-off'); addBtn.inert = false;
     /* the save button sits far below the card on a phone: bring the card back into view instead of leaving the customer at the footer */
     rest(); lay();
-    var by = grid.getBoundingClientRect().top + parseFloat(c.style.top) - covered() - 16;   /* where the card will be when everything has moved */
+    var by = grid.getBoundingClientRect().top + parseFloat((to || c).style.top) - covered() - 16;   /* where the card will be when everything has moved */
     if (grid.clientWidth && !box.closest('.is-sliding') && by < 0) window.scrollBy({ top: by, behavior: STILL ? 'auto' : 'smooth' });
     if (back) focus(b || addBtn);
   }
@@ -220,7 +220,7 @@
         var n = els[id], k = add.style; n.style[SIDE] = k[SIDE]; n.style.top = k.top; n.style.width = k.width; n.style.height = H + 'px'; n.style.opacity = 0;
       });
       if (news.length) { void grid.offsetHeight; grid.classList.remove('is-still'); news.forEach(function (id) { els[id].style.opacity = ''; }); }
-      hide(); say(T.saved); var c = els[a ? a.id : news[0]]; focus(c ? c.querySelector('[data-addr-edit]') : addBtn);
+      var c = els[a ? a.id : news[0]]; hide(false, c); say(T.saved); focus(c ? c.querySelector('[data-addr-edit]') : addBtn);
     });
   });
 
