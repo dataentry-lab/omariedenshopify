@@ -50,9 +50,9 @@
           "settings": {
             "category": "orders",
             "question": "How long does it take to process my order?",
-            "answer": "<p>Orders typically require 1–2 business days for processing before dispatch</p>",
+            "answer": "<p>Orders placed before 5:00 PM (KSA time) on a working day are processed the same day.</p><p>Orders placed after 5:00 PM or during public holidays are processed on the next working day.</p>",
             "question_ar": "كم يستغرق تجهيز الطلب قبل الشحن؟",
-            "answer_ar": "<p>يستغرق تجهيز الطلب عادةً من يوم إلى يومي عمل قبل شحنه</p>"
+            "answer_ar": "<p>الطلبات المقدَّمة قبل الساعة 5:00 مساءً (بتوقيت المملكة) في يوم عمل يتم تجهيزها في اليوم نفسه.</p><p>الطلبات المقدَّمة بعد الساعة 5:00 مساءً أو خلال العطلات الرسمية يتم تجهيزها في يوم العمل التالي.</p>"
           }
         },
         "o3": {
@@ -100,9 +100,9 @@
           "settings": {
             "category": "delivery",
             "question": "When will my order be shipped?",
-            "answer": "<p>Orders are processed within 1–2 business days before dispatch.</p><p>Orders placed after 5:00 PM (KSA time) or during public holidays will be processed on the next working day</p>",
+            "answer": "<p>Orders placed before 5:00 PM (KSA time) on a working day are processed the same day.</p><p>Orders placed after 5:00 PM or during public holidays are processed on the next working day.</p>",
             "question_ar": "متى يتم شحن طلبي؟",
-            "answer_ar": "<p>يتم تجهيز الطلبات خلال 1–2 يوم عمل قبل الشحن.</p><p>الطلبات التي يتم تقديمها بعد الساعة 5:00 مساءً (بتوقيت السعودية) أو خلال العطلات الرسمية سيتم معالجتها في يوم العمل التالي.</p>"
+            "answer_ar": "<p>الطلبات المقدَّمة قبل الساعة 5:00 مساءً (بتوقيت المملكة) في يوم عمل يتم تجهيزها في اليوم نفسه.</p><p>الطلبات المقدَّمة بعد الساعة 5:00 مساءً أو خلال العطلات الرسمية يتم تجهيزها في يوم العمل التالي.</p>"
           }
         },
         "d2": {
