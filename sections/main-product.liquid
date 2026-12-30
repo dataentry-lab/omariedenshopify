@@ -252,15 +252,55 @@
               {%- for option in product.options_with_values -%}
                 {%- unless option.name == color_name -%}
                   {%- comment -%} 18 Nov 2026 size guide: when the product has a size chart the boxes show the EU size (the value stays the brand label), see assets/od-size.js {%- endcomment -%}
+                  {%- comment -%} 30 Dec 2026, word in brackets after Size (sz_sys): EU only when the sizes this product shows are bare numbers; ages and letters under an EU title show no brackets; a first column called Age shows Age {%- endcomment -%}
                   {%- liquid
                     assign sz_on = false
                     if option.name == size_name and sc_rows != ''
                       assign sz_on = true
                     endif
+                    assign sz_sys = ''
+                    if sz_on
+                      assign sc_c0 = sc_rows[0] | split: '|' | first | strip | downcase
+                      if sc_c0 == 'age'
+                        assign sz_sys = 'age'
+                      elsif sc_c0 == 'eu'
+                        assign sz_vals = '|'
+                        for value in option.values
+                          assign v_norm = value | strip | downcase | append: '|' | prepend: '|'
+                          assign sz_vals = sz_vals | append: v_norm
+                        endfor
+                        assign sz_hit = false
+                        assign sz_hit_num = true
+                        assign sz_all_num = true
+                        for sc_row in sc_rows offset: 1
+                          assign sc_cells = sc_row | split: '|'
+                          assign sc_eu = sc_cells[0] | strip
+                          if sc_eu == blank
+                            continue
+                          endif
+                          assign sc_lab = sc_cells[1] | strip | downcase | append: '|' | prepend: '|'
+                          assign sc_rest = sc_eu | remove: '0' | remove: '1' | remove: '2' | remove: '3' | remove: '4' | remove: '5' | remove: '6' | remove: '7' | remove: '8' | remove: '9' | remove: '.' | remove: ',' | remove: '/' | remove: '-' | strip
+                          if sc_rest != ''
+                            assign sz_all_num = false
+                          endif
+                          if sz_vals contains sc_lab
+                            assign sz_hit = true
+                            if sc_rest != ''
+                              assign sz_hit_num = false
+                            endif
+                          endif
+                        endfor
+                        if sz_hit and sz_hit_num
+                          assign sz_sys = 'eu'
+                        elsif sz_hit == false and sz_all_num
+                          assign sz_sys = 'eu'
+                        endif
+                      endif
+                    endif
                   -%}
                   <div>
                     <div class="_SizeSection_1fx6h_113" data-option-index="{{ forloop.index0 }}"{% if sz_on %} data-sz-option{% endif %}>
-                      <div class="_Title_1fx6h_88{% if sz_on %} od-sz-title{% endif %}"><h3>{% if option.name == size_name %}{{ 'products.product.size' | t }}{% if sz_on %} ({{ 'products.size_guide.eu' | t }}){% endif %}{% else %}{{ option.name }}{% endif %}:<span data-option-value-label>{{ option.selected_value }}</span></h3>{% if sz_on %}<button type="button" class="od-sz-link" data-sz-open hidden>{{ 'products.size_guide.link' | t }}</button>{% endif %}</div>
+                      <div class="_Title_1fx6h_88{% if sz_on %} od-sz-title{% endif %}"><h3>{% if option.name == size_name %}{{ 'products.product.size' | t }}{% if sz_sys == 'eu' %} ({{ 'products.size_guide.eu' | t }}){% elsif sz_sys == 'age' %} ({{ 'products.size_guide.age' | t }}){% endif %}{% else %}{{ option.name }}{% endif %}:<span data-option-value-label>{{ option.selected_value }}</span></h3>{% if sz_on %}<button type="button" class="od-sz-link" data-sz-open hidden>{{ 'products.size_guide.link' | t }}</button>{% endif %}</div>
                       <div class="_SizeList_1fx6h_113">
                         {%- for value in option.values -%}
                           {%- assign box_txt = value -%}
