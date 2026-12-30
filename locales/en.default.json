@@ -146,6 +146,8 @@
       "chart": "Size chart",
       "on_label_size": "Size on the label",
       "convert": "Show the size in",
+      "show_more": "Show more",
+      "show_less": "Show less",
       "size_system": "Size {{ system }}",
       "col_foot_length": "Foot length",
       "col_age_group": "Age group",

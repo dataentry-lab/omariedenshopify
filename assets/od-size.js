@@ -226,9 +226,10 @@
   function productPart(ch) {
     var p = ch.product, d = lines(p.desc), ph = photosOf(p, cur.colour);
     var h = '<div class="od-szg__txt"><p class="od-szg__brand">' + esc(ch.brand) + '</p><h3>' + esc(p.title) + '</h3>';
+    h += '<div class="od-szg__desc" id="od-szg-desc" data-szg-desc>';
     d.p.forEach(function (x) { h += '<p>' + esc(x) + '</p>'; });
     if (d.li.length) h += '<ul>' + d.li.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
-    h += '</div>';
+    h += '</div><button type="button" class="od-szg__more" data-szg-more aria-controls="od-szg-desc" aria-expanded="false" hidden>' + esc(XT.more || '') + '</button></div>';
     if (ph.length) h += '<div class="od-szg__pics' + (ph.length === 1 ? ' od-szg__pics--one' : '') + '">' + ph.map(function (x) { return '<img src="' + esc(x.src) + '" alt="' + esc(p.title) + '" width="112" height="160">'; }).join('') + '</div>';
     return h;
   }
@@ -251,6 +252,44 @@
       return '<div class="od-szg__two od-szg__r' + (cur.sel && key === cur.sel ? ' is-on' : '') + '" data-szg-row="' + esc(key) + '"><div><bdi dir="ltr">' + esc(r.label) + '</bdi></div><div><bdi dir="ltr">' + esc(v) + '</bdi>' + unit + '</div></div>';
     }).join('');
   }
+  /* long descriptions end level with the photos (phone and products without a photo: five lines), then "Show more" */
+  function clampDesc(box) {
+    var de = box.querySelector('[data-szg-desc]'), bt = box.querySelector('[data-szg-more]'), pics = box.querySelector('.od-szg__pics');
+    if (!de || !bt || bt.getAttribute('aria-expanded') === 'true') return;
+    de.style.maxHeight = bt.style.marginTop = ''; de.classList.remove('is-cut'); bt.hidden = true;
+    var line = parseFloat(getComputedStyle(de).lineHeight) || 19, full = de.offsetHeight, top = de.getBoundingClientRect().top;
+    if (!full) return;
+    var pr = pics && pics.getBoundingClientRect(), beside = pr && pr.top < top;
+    var room = beside ? pr.bottom - top : line * 5;
+    if (full <= room + line * 1.5) return; // a line more than the photo is fine, no button for that
+    var n = Math.max(2, Math.floor((room - (beside ? line : 0) + 2) / line));
+    de.style.maxHeight = n * line + 'px';
+    if (beside) bt.style.marginTop = Math.max(0, room - (n + 1) * line) + 'px'; // ends on the photo's edge
+    de.classList.add('is-cut');
+    bt.hidden = false;
+  }
+  function toggleDesc(bt) {
+    var de = bt.parentNode.querySelector('[data-szg-desc]'), open = bt.getAttribute('aria-expanded') === 'true';
+    if (!de) return;
+    if (!open) {
+      de.__szCut = de.style.maxHeight;
+      de.style.maxHeight = de.scrollHeight + 'px';
+      de.classList.remove('is-cut');
+      setTimeout(function () { if (bt.getAttribute('aria-expanded') === 'true') de.style.maxHeight = 'none'; }, 560);
+    } else {
+      de.style.maxHeight = de.offsetHeight + 'px';
+      de.offsetHeight; // start point of the movement
+      de.style.maxHeight = de.__szCut || '';
+      de.classList.add('is-cut');
+    }
+    bt.setAttribute('aria-expanded', open ? 'false' : 'true');
+    bt.textContent = (open ? XT.more : XT.less) || '';
+  }
+  var rsz;
+  window.addEventListener('resize', function () {
+    clearTimeout(rsz);
+    rsz = setTimeout(function () { var b = doc.querySelector('.od-szg--prod'); if (b) clampDesc(b); }, 150);
+  });
   /* switches the drawer between the two layouts; "fresh" = just opened */
   function productMode(box, ch) {
     var on = !!ch.product, all = !on || cur.conv === 'all';
@@ -264,7 +303,7 @@
     var pr = q('[data-szg-prod]'), pk = q('[data-szg-pick]'), tw = q('[data-szg-two]'), sc = q('[data-szg-scroll]'), sl = q('[data-szg-conv]');
     if (cur.fresh) {
       cur.fresh = false;
-      if (pr) { pr.innerHTML = on ? productPart(ch) : ''; pr.hidden = !on; }
+      if (pr) { pr.innerHTML = on ? productPart(ch) : ''; pr.hidden = !on; if (on) clampDesc(box); }
       if (sl) { sl.innerHTML = on ? options(ch, box.__szBar || '') : ''; if (on) { sl.selectedIndex = 0; cur.conv = sl.value; all = cur.conv === 'all'; } }
       var br = q('[data-szg-brand]');
       if (br) br.textContent = on ? ch.brand : '';
@@ -343,6 +382,8 @@
     render();
   });
   doc.addEventListener('click', function (e) {
+    var mo = e.target.closest && e.target.closest('[data-szg-more]');
+    if (mo) { toggleDesc(mo); return; }
     var u = e.target.closest && e.target.closest('[data-szg-unit]');
     if (u) { cur.unit = u.getAttribute('data-szg-unit'); render(); return; }
     var rw = e.target.closest && e.target.closest('[data-szg-row]');

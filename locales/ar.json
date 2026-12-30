@@ -146,6 +146,8 @@
       "chart": "جدول المقاسات",
       "on_label_size": "المقاس على الملصق",
       "convert": "عرض المقاس بنظام",
+      "show_more": "عرض المزيد",
+      "show_less": "عرض أقل",
       "size_system": "مقاس {{ system }}",
       "col_foot_length": "طول القدم",
       "col_age_group": "الفئة العمرية",
