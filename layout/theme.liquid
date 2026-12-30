@@ -106,9 +106,10 @@
       addEventListener('pagereveal',function(e){
         document.querySelectorAll('[data-od-vtn]').forEach(function(n){n.style.viewTransitionName='';n.removeAttribute('data-od-vtn')});
         H.removeAttribute('data-od-vt');H.removeAttribute('data-od-hd');s=take();
-        var v=e.viewTransition;if(!v||!s)return;
+        var v=e.viewTransition,h=document.querySelector('[data-header]');if(!v)return;
+        if(h){h.style.viewTransitionName='od-header';h.setAttribute('data-od-vtn','');v.finished.catch(function(){}).then(function(){h.style.viewTransitionName='';h.removeAttribute('data-od-vtn')})}
+        if(!s)return;
         if(s.v)H.setAttribute('data-od-vt',s.v);
-        var h=document.querySelector('[data-header]');
         if((!h?0:h.getAttribute('data-dark')==='true'&&scrollY<=40?2:1)!==s.h)H.setAttribute('data-od-hd','');
         var n=null,q;
         if(s.g){

@@ -16,7 +16,8 @@
    layout/theme.liquid (Theme settings > Movement); browsers without it, and shoppers who asked for less movement, change pages as before.
    Three pictures: the header (stays), "root" = everything else that is on screen, footer included, and sometimes a photo or an open panel.
    root and not <main>: only the visible part is pictured, a long list would cost memory and would slide by its scroll position. */
-[data-header] { view-transition-name: od-header; }
+/* the header gets its name "od-header" only for the moment of a page change (od-pages.js, script in the head): with a name that stays, the
+   browser blurs only the header behind an open panel, not the page */
 ::view-transition { background: #fcf8f2; pointer-events: none; }
 
 ::view-transition-old(root) { animation: od-page-out .18s ease-out both; mix-blend-mode: normal; }

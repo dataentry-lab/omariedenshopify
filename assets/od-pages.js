@@ -102,7 +102,8 @@
   window.addEventListener('pageswap', (e) => {
     if (typeof OD.cartCount === 'number') ss('od_cart_n', String(OD.cartCount));
     if (!e.viewTransition) return;
-    const h = $('[data-header]'), out = { t: Date.now(), h: !h ? 0 : h.getAttribute('data-dark') === 'true' && window.scrollY <= 40 ? 2 : 1 }, open = OD.openModals ? Array.from(OD.openModals) : [];
+    const h = $('[data-header]'); if (h) name(h, 'od-header');
+    const out = { t: Date.now(), h: !h ? 0 : h.getAttribute('data-dark') === 'true' && window.scrollY <= 40 ? 2 : 1 }, open = OD.openModals ? Array.from(OD.openModals) : [];
     const key = open[open.length - 1], panel = key && $('[data-modal="' + key + '"]'), mega = $('[data-nav-item].is-open > ._megaMenu_5jgb7_39');
     if (panel) {
       const veil = $('[data-modal-backdrop="' + key + '"]');
