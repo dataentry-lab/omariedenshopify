@@ -933,14 +933,24 @@
        pieces are then read in the language of the page and every link stays there. Colours are a product field with English and Arabic
        values side by side, so the category link carries both. */
     const other = ROOT !== '/';
-    const catUrl = (c, colour) => other && colour ? c.u + (c.u.indexOf('?') > -1 ? '&' : '?') + [colour].concat(Object.keys(colourWords).filter((w) => colourWords[w] === colour && !/^[a-z]/i.test(w)).slice(0, 1)).map((v) => 'filter.p.m.custom.color_filter=' + encodeURIComponent(v)).join('&') : c.u + (colour ? (c.u.indexOf('?') > -1 ? '&' : '?') + encodeURIComponent(modal.getAttribute('data-colour-param') || 'filter.v.option.color') + '=' + encodeURIComponent(colour) : '');
+    const colourUrl = (c, colour) => other && colour ? c.u + (c.u.indexOf('?') > -1 ? '&' : '?') + [colour].concat(Object.keys(colourWords).filter((w) => colourWords[w] === colour && !/^[a-z]/i.test(w)).slice(0, 1)).map((v) => 'filter.p.m.custom.color_filter=' + encodeURIComponent(v)).join('&') : c.u + (colour ? (c.u.indexOf('?') > -1 ? '&' : '?') + encodeURIComponent(modal.getAttribute('data-colour-param') || 'filter.v.option.color') + '=' + encodeURIComponent(colour) : '');
+    /* a category without a piece in that colour opens whole: the shop is asked first (sections/od-count.liquid), once per address */
+    const inStock = new Map();
+    const catUrl = (c, colour) => { const u = colourUrl(c, colour); return colour && inStock.get(u) !== true ? c.u : u; };
+    const askColours = (q) => {
+      const c = matchCats(q); if (!c.top || !c.colour) return Promise.resolve();
+      const list = [c.top.item].concat(c.hits.slice(0, 4).map((h) => h.item)).map((x) => colourUrl(x, c.colour));
+      return Promise.all(list.filter((u, i) => list.indexOf(u) === i && !inStock.has(u)).map((u) => fetch(u + '&section_id=od-count').then((r) => (r.ok ? r.text() : '')).then((t) => {
+        const m = t.match(/data-od-count="(\d+)"/); if (m) inStock.set(u, +m[1] > 0);
+      }).catch(() => {})));
+    };
     const decide = (q) => {
       const b = matchBrands(q);
       const c0 = b.top && b.top.score >= 1 ? matchCats(q) : null;
       // a typo-level brand match loses to an exact / prefix category match ("jeans" is the category, not AG Jeans)
       if (b.top && !(c0 && c0.hits.length && c0.hits[0].score <= 0.5)) return { kind: 'brand', name: b.top.item, url: OD.vendorUrl(b.top.item), brands: b.hits.slice(0, 5).map((h) => h.item), cats: [] };
       const c = matchCats(q);
-      if (c.top) return { kind: 'cat', name: c.top.item.n, colour: c.colour, word: c.word, url: catUrl(c.top.item, c.colour), brands: b.hits.slice(0, 5).map((h) => h.item), cats: c.hits.slice(0, 6).map((h) => h.item) };
+      if (c.top) return { kind: 'cat', name: c.top.item.n, asked: c.colour, colour: inStock.get(colourUrl(c.top.item, c.colour)) ? c.colour : null, word: c.word, url: catUrl(c.top.item, c.colour), brands: b.hits.slice(0, 5).map((h) => h.item), cats: c.hits.slice(0, 6).map((h) => h.item) };
       return { kind: 'none', brands: b.hits.slice(0, 5).map((h) => h.item), cats: c.hits.slice(0, 6).map((h) => h.item) };
     };
     let lastDecision = null;
@@ -970,7 +980,7 @@
       }
       if (dec.cats.length) {
         html += '<div class="od-search-brands od-search-cats" data-search-cats><span class="od-search-brands__label">' + esc(tt('categories', 'Categories')) + '</span>' +
-          dec.cats.map((c) => '<a class="od-search-brands__link" href="' + esc(catUrl(c, dec.kind === 'cat' ? dec.colour : null)) + '">' + esc(c.p) + '</a>').join('') + '</div>';
+          dec.cats.map((c) => '<a class="od-search-brands__link" href="' + esc(catUrl(c, dec.kind === 'cat' ? dec.asked : null)) + '">' + esc(c.p) + '</a>').join('') + '</div>';
       }
       const label = dec.kind === 'brand' ? tt('search-brand', 'Search __NAME__').replace('__NAME__', dec.name)
         : dec.kind === 'cat' ? tt('shop-cat', 'Shop __NAME__').replace('__NAME__', other && dec.colour ? dec.name + ' ' + tt('in-colour', '__COLOUR__').replace('__COLOUR__', dec.word) : (dec.colour ? dec.colour + ' ' : '') + dec.name) : '';
@@ -1008,8 +1018,10 @@
       results.hidden = false; results.innerHTML = skeleton;
       try {
         const url = (other ? '/search/suggest' : OD.predictiveSearchUrl) + '?q=' + encodeURIComponent(q) + '&resources[type]=product,query&resources[limit]=5&resources[limit_scope]=each&resources[options][unavailable_products]=last&resources[options][fields]=title,product_type,variants.title,vendor,tag';
+        const colours = askColours(q);
         const data = await fetch(url, { headers: { Accept: 'application/json' } }).then((r) => r.json());
         const full = await Promise.all(((data.resources.results.products || []).slice(0, 5)).map(fullOf));
+        await colours;
         if (other) (data.resources.results.products || []).forEach((p) => { p.url = ROOT + 'products/' + p.handle; });
         if (input.value.trim() !== q) return; // a newer search is already on its way
         render(q, data, full);
@@ -1019,8 +1031,11 @@
     on(clear, 'click', () => { input.value = ''; run(); input.focus(); });
     on($('[data-search-form]', modal), 'submit', (e) => {
       // Enter follows the same rule as the button: brand / unambiguous category page, else the normal results page
-      const dec = decide(input.value.trim());
-      if (dec.kind !== 'none' && dec.url) { e.preventDefault(); window.location.href = dec.url; }
+      const q = input.value.trim(), first = decide(q);
+      if (first.kind === 'none' || !first.url) return;
+      e.preventDefault();
+      if (first.kind === 'brand') window.location.href = first.url;
+      else askColours(q).then(() => { window.location.href = decide(q).url; });
     });
     on(modal, 'click', (e) => {
       const s = e.target.closest('[data-suggestion]');
