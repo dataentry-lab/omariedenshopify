@@ -61,7 +61,8 @@
      With the first bytes of the next page the browser stops drawing this one, and the shop sends the rest .4 to 2 s later: a movement that still runs
      then stands still half way. So this page moves first and is left after that.
      - Browsers with speculation rules (Chrome, Edge, Android): the page is asked for in the moment of the tap and comes in meanwhile, waiting here costs
-       nothing. Nobody says when it is complete, so the time the last pages needed is used (od_ms, never more than a second), and at least the movement.
+       nothing. It is left as soon as the movement has ended: everything stands in its place then, so nobody sees that it is no longer drawn, and the
+       real page shows the moment it is complete (waiting for the usual time of a page, as before, made it .2 to .3 s later in the client's Chrome).
      - The others (Safari): asking and leaving are one step there. 40 ms after the first moved picture, with shorter movements (.od-quick): the answer
        needs 180 ms or more, so everything stands in its place by then.
      - Asked for long ago (early loading, pointer on the link): it is here, leave at once. */
@@ -94,7 +95,7 @@
     }
     const go = () => { ss('od_go', JSON.stringify([ask ? at || now : 0, Date.now(), u.pathname + u.search])); window.location.href = a.href; };
     const whole = () => { if (line) { line.style.cssText = 'transition:transform .1s ease-out;transform:none'; } t6 = setTimeout(go, 140); }; // it reaches its end, then this page stands still
-    if (ask) t6 = setTimeout(whole, Math.max(sh.leaving ? 500 : a.closest('[data-nav]') ? 400 : 310, usual() - 40 - age) - 140);
+    if (ask) t6 = setTimeout(whole, (sh.leaving ? 500 : a.closest('[data-nav]') ? 400 : 310) - 140);
     else requestAnimationFrame(() => requestAnimationFrame(() => { if (going === a.href) t6 = setTimeout(go, 40); }));
     return true;
   }
