@@ -69,6 +69,13 @@
   const usual = () => Math.min(1000, Math.max(300, +ss('od_ms') || 650));
   /* Chrome loads nothing early while a service worker controls the page (seen 30 Dec 2026: an empty /serviceworker.js, not from this theme) */
   const SW = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+  /* left over from the old website (push messages, before Shopify): its file is empty today, but it keeps Chrome from loading pages early */
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then((g) => g.forEach((r) => {
+      const w = r.active || r.waiting || r.installing;
+      if (w && new URL(w.scriptURL).origin === window.location.origin && new URL(w.scriptURL).pathname === '/serviceworker.js') r.unregister();
+    })).catch(() => {});
+  } catch (e) { /* not allowed here */ }
   const early = () => RULES && !SW() && !LINE.saveData && +(ss('od_sr') || 0) < Date.now();
   function leave(a, u) { // true = this file goes to the page itself
     if (!kind(u) || a.closest('[data-listing-ajax], [data-listing-cats]')) { wait(a, over === a.href && performance.now() - since > 250); return false; }
