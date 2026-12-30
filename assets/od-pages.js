@@ -12,7 +12,7 @@
   const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { /* private window */ } return null; };
 
   /* ---------- waiting for the next page ---------- */
-  let line = null, sheet = null, t3 = 0, over = null, since = 0, ring = null, tapped = null, t5 = 0;
+  let line = null, sheet = null, t3 = 0, over = null, since = 0, ring = null, tapped = null, t5 = 0, t6 = 0, going = '';
   function busy(el, on) {
     if (!el) return;
     const r = $(':scope > .od-ring', el);
@@ -20,7 +20,7 @@
     if (!on) { el.classList.remove('od-ringing'); el.removeAttribute('aria-busy'); r && r.remove(); }
   }
   function reset(now) {
-    clearTimeout(t3); clearTimeout(t5);
+    clearTimeout(t3); clearTimeout(t5); clearTimeout(t6); going = ''; H.classList.remove('od-quick');
     if (line) line.classList.remove('is-on');
     unshell(now === true);
     if (sheet) { sheet.remove(); sheet = null; }
@@ -39,7 +39,8 @@
   function pull(late) { // the thin line
     const h = $('[data-header]');
     if (!line) { line = document.createElement('div'); (h || document.body).appendChild(line); }
-    line.className = 'od-load' + (h ? '' : ' od-load--top') + (late ? ' od-late' : '');
+    line.style.cssText = ''; // no running line where nobody can put it right in the moment the page is left: a whole one that breathes
+    line.className = 'od-load' + (h ? '' : ' od-load--top') + (late ? ' od-late' : '') + (window.PageRevealEvent ? '' : ' od-load--whole');
     void getComputedStyle(line).opacity;
     line.classList.add('is-on');
   }
@@ -52,12 +53,56 @@
       pull(late);
       if (!OD.openModals || !OD.openModals.size) soften(el, late);
     }
-    if (el && el.href) t5 = setTimeout(() => shell(el, menu), 60);
+    if (el && el.href && late !== null) t5 = setTimeout(() => shell(el, menu, 140), 60); // it should be here already and is not: the answer can come any moment
     t3 = setTimeout(reset, 20000); // nothing came: a file, a stopped page
   }
 
+  /* ---------- when to leave ----------
+     With the first bytes of the next page the browser stops drawing this one, and the shop sends the rest .4 to 2 s later: a movement that still runs
+     then stands still half way. So this page moves first and is left after that.
+     - Browsers with speculation rules (Chrome, Edge, Android): the page is asked for in the moment of the tap and comes in meanwhile, waiting here costs
+       nothing. Nobody says when it is complete, so the time the last pages needed is used (od_ms, never more than a second), and at least the movement.
+     - The others (Safari): asking and leaving are one step there. 40 ms after the first moved picture, with shorter movements (.od-quick): the answer
+       needs 180 ms or more, so everything stands in its place by then.
+     - Asked for long ago (early loading, pointer on the link): it is here, leave at once. */
+  const asked = new Map(), LINE = navigator.connection || {}, RULES = !!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'));
+  const usual = () => Math.min(1000, Math.max(300, +ss('od_ms') || 650));
+  const early = () => RULES && !LINE.saveData && +(ss('od_sr') || 0) < Date.now();
+  function leave(a, u) { // true = this file goes to the page itself
+    if (!kind(u) || a.closest('[data-listing-ajax], [data-listing-cats]')) { wait(a, over === a.href && performance.now() - since > 250); return false; }
+    const now = Date.now(), at = asked.get(a.href) || (over === a.href && performance.now() - since > 150 ? now - (performance.now() - since) + 150 : 0), age = at ? now - at : 0, ask = early();
+    if (ask && age > usual() + 300) { wait(a, true); return false; }
+    const menu = a.closest('[data-side-menu]');
+    wait(a, null);
+    if (!ask) H.classList.add('od-quick');
+    shell(a, menu);
+    if (!sh) { H.classList.remove('od-quick'); return false; }
+    going = a.href;
+    if (ask && !at) {
+      const s = document.createElement('script'); s.type = 'speculationrules';
+      s.textContent = JSON.stringify({ prefetch: [{ source: 'list', urls: [a.href], eagerness: 'immediate' }] });
+      document.head.appendChild(s); asked.set(a.href, now);
+    }
+    const go = () => { ss('od_go', JSON.stringify([ask ? at || now : 0, Date.now(), u.pathname + u.search])); window.location.href = a.href; };
+    const whole = () => { if (line) { line.style.cssText = 'transition:transform .1s ease-out;transform:none'; } t6 = setTimeout(go, 140); }; // it reaches its end, then this page stands still
+    if (ask) t6 = setTimeout(whole, Math.max(sh.leaving ? 500 : a.closest('[data-nav]') ? 400 : 310, usual() - 40 - age) - 140);
+    else requestAnimationFrame(() => requestAnimationFrame(() => { if (going === a.href) t6 = setTimeout(go, 40); }));
+    return true;
+  }
+  /* how long this page was on its way, for the next tap */
+  const learn = () => { try {
+    const n = performance.getEntriesByType('navigation')[0], g = JSON.parse(ss('od_go') || 'null'); ss('od_go', '');
+    if (!n || n.type !== 'navigate' || n.transferSize === 0 && !g) return;
+    const mine = g && g[2] === window.location.pathname + window.location.search && Math.abs(performance.timeOrigin - g[1]) < 2000, got = n.deliveryType === 'navigational-prefetch', was = usual();
+    if (mine && g[0] && !got) ss('od_sr', String(Date.now() + 600000)); // asked for, not used (switched off in the browser): ten minutes like the others
+    if (got && !(mine && g[1] - g[0] < 3000)) return;
+    const ms = got ? (n.responseEnd < 60 ? g[1] - g[0] - 120 : performance.timeOrigin + n.responseEnd - g[0]) : n.responseEnd - n.requestStart;
+    if (ms > 0) ss('od_ms', String(Math.round(Math.min(1000, Math.max(300, (was + ms) / 2)))));
+  } catch (e) { /* no matter */ } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', learn, { once: true }); else learn();
+
   /* ---------- the shell: what the next page looks like, built on this one ----------
-     Not here 60 ms after the tap = it was not fetched early. Then nobody waits for it: the photo goes to its place on the product page now, while this
+     Nobody waits for the next page: the photo goes to its place on the product page now, while this
      page has nothing else to do, with brand, name and price from the card; for a listing its title and grey places. Same markup and classes as
      sections/main-product.liquid and main-collection.liquid, so the places are the real ones. The page that arrives lies over it (.12s). */
   let sh = null;
@@ -106,7 +151,14 @@ const CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" style="visibility:
     h.querySelectorAll('._item_1fb5v_139').forEach((x) => x.classList.toggle(C.darkTopItem, !on));
     return true;
   }
-  function shell(a, menu) {
+  /* the header as a still picture for the moment in which the next page has none yet (browsers without page transitions) */
+  function bar(h) {
+    const n = h.cloneNode(true), r = h.getBoundingClientRect();
+    n.querySelectorAll('script, style, template, ._megaMenu_5jgb7_39, .od-load, .od-ring').forEach((x) => x.remove());
+    [n].concat(Array.from(n.querySelectorAll('*'))).forEach((x) => Array.from(x.attributes).forEach((t) => { if (t.name === 'id' || t.name.indexOf('data-') === 0) x.removeAttribute(t.name); }));
+    return '<div class="od-shell__head" aria-hidden="true" inert style="height:' + r.height + 'px">' + n.outerHTML + '</div>';
+  }
+  function shell(a, menu, brief) {
     let u; try { u = new URL(a.href); } catch (e) { return; }
     const k = kind(u), open = OD.openModals ? OD.openModals.size : 0, header = $('[data-header]'), main = $('#MainContent');
     if (!k || !main || !header || sh || (open && !(menu && open === 1))) return;
@@ -140,11 +192,11 @@ const CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" style="visibility:
     else if (ring) { busy(ring, false); ring = null; document.dispatchEvent(new CustomEvent('od:mega:close')); }
     if (first && !calm && r.bottom > 60 && r.top < window.innerHeight) {
       const b = photo.getBoundingClientRect(), z = r.width / b.width;
-      sh.fly = photo.animate([{ transform: 'translate(' + (r.left - b.left) + 'px,' + (r.top - b.top + (r.height - b.height * z) / 2) + 'px) scale(' + z + ')' }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      sh.fly = photo.animate([{ transform: 'translate(' + (r.left - b.left) + 'px,' + (r.top - b.top + (r.height - b.height * z) / 2) + 'px) scale(' + z + ')' }, { transform: 'none' }], { duration: brief || (H.classList.contains('od-quick') ? 220 : 280), easing: 'cubic-bezier(.2,.8,.2,1)' });
     } else if (photo) photo.classList.add('od-shell__in');
     sheet.style.clipPath = ''; sheet.classList.remove('od-late'); sheet.classList.add('is-full');
     el.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
-    if (!window.PageRevealEvent || calm) ss('od_sh', JSON.stringify({ t: Date.now(), u: u.pathname + u.search, h: el.outerHTML }));
+    if (!window.PageRevealEvent || calm) ss('od_sh', JSON.stringify({ t: Date.now(), u: u.pathname + u.search, h: el.outerHTML, k: bar(header) }));
     sh.t = setTimeout(() => { // when nothing moves any more: the old page can no longer be reached, and it is said once
       sh.quiet = [main].concat(Array.from(main.parentElement.children).filter((x) => x.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_PRECEDING));
       sh.quiet.forEach((x) => { x.inert = true; });
@@ -182,7 +234,12 @@ const CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" style="visibility:
     return true;
   }
   OD.pages = {
-    go(url, el) { wait(el); tapped = el || null; window.location.href = url; },
+    go(url, el) {
+      tapped = el || null;
+      let u; try { u = new URL(url, window.location.href); } catch (e) { /* the browser says so */ }
+      if (going && u && going === u.href) return;
+      if (!(el && u && el.href === u.href && leave(el, u))) { if (!(el && el.href)) wait(el); window.location.href = url; }
+    },
     busy, stop, waiting: () => ring
   };
 
@@ -197,8 +254,9 @@ const CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" style="visibility:
       if (u.hash) return;
       if (a.closest('[data-side-menu]') && OD.closeModal) { e.preventDefault(); OD.closeModal('menu'); return; } // already here
     }
+    if (going === a.href) { e.preventDefault(); return; } // tapped twice
     tapped = a;
-    wait(a, over === a.href && e.timeStamp - since > 250);
+    if (leave(a, u)) e.preventDefault();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !stop()) reset(); }, true);
   document.addEventListener('click', (e) => { if (ring && e.target.closest && e.target.closest('[data-close-modal="menu"], [data-modal-backdrop="menu"], [data-sm-back]')) stop(); }, true);
@@ -213,7 +271,7 @@ const CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" style="visibility:
      Limits, because the shop refuses an address that asks too often (429): per page 10 products on a computer and 6 on a phone (about 80 KB each), at most 5 and 3 of them at one rest,
      4 links of a menu, 1 way back to the listing, and 20 a minute over all pages. Never with Save-Data, a slow line or a page in the background. */
   (function ahead() {
-    const S = window.HTMLScriptElement, net = navigator.connection || {}, small = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+    const S = window.HTMLScriptElement, net = LINE, small = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
     let off = false; const done = new Set(), left = { product: small ? 6 : 10, menu: 4, back: 1 }; let turn = 0;
     const get = (k) => { try { return JSON.parse(ss(k) || '[]'); } catch (e) { return []; } };
     /* the page before asked for this one early, but it did not come from there: twice = refused, ten minutes without */
@@ -226,15 +284,17 @@ const CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" style="visibility:
       }
     } catch (e) { /* no matter */ }
     if (!S || !S.supports || !S.supports('speculationrules')) return;
-    /* the browser's guess counts the answer time of the shop as distance, so a good line is called "3g" now and then: with 2 Mbit and more that is no reason */
-    const quick = () => !net.effectiveType || net.effectiveType === '4g' || (net.effectiveType === '3g' && net.downlink >= 2);
+    /* the browser counts the answer time of the shop as distance and calls a good office line "3g": half the numbers then, nothing only below .7 Mbit */
+    const slow = net.effectiveType === '3g', most = slow ? 10 : 20;
+    if (slow) { left.product /= 2; left.menu = 2; }
+    const quick = () => !/2g/.test(net.effectiveType || '') && !(net.effectiveType === '3g' && net.downlink < .7);
     const may = () => !off && !document.hidden && !net.saveData && quick() && +(ss('od_pf_off') || 0) < Date.now() && !sh && !sheet;
     OD.pages.refused = () => { off = true; ss('od_pf_off', String(Date.now() + 600000)); };
     function ask(a, kindOf) {
       const u = new URL(a.href), key = u.pathname + u.search, now = Date.now(), log = get('od_pf').filter((x) => now - x[0] < 300000);
-      if (left[kindOf] < 1 || done.has(key) || key === window.location.pathname + window.location.search || !kind(u) || log.filter((x) => now - x[0] < 60000).length >= 20) return false;
+      if (left[kindOf] < 1 || done.has(key) || key === window.location.pathname + window.location.search || !kind(u) || log.filter((x) => now - x[0] < 60000).length >= most) return false;
       done.add(key); left[kindOf]--; log.push([now, key]); ss('od_pf', JSON.stringify(log.slice(-40)));
-      a.classList.add('od-ahead');
+      a.classList.add('od-ahead'); asked.set(a.href, now);
       return true;
     }
     let t = 0, busyTill = 0;
@@ -254,7 +314,7 @@ const CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" style="visibility:
         const far = Math.abs(y - h / 2) + Math.abs(x - w / 2) / 4;
         if (far < d) { d = far; best = a; }
       });
-      if (best && turn < (small ? 3 : 5) && ask(best, 'product')) { turn++; calm(small ? 600 : 400); }
+      if (best && turn < (slow ? 2 : small ? 3 : 5) && ask(best, 'product')) { turn++; calm(small ? 600 : 400); }
     }
     let y0 = window.scrollY;
     const rest = () => { busyTill = Date.now() + 300; if (Math.abs(window.scrollY - y0) > window.innerHeight / 3) { y0 = window.scrollY; turn = 0; } calm(320); };
@@ -308,13 +368,14 @@ const CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" style="visibility:
   }
   window.addEventListener('pageswap', (e) => {
     if (typeof OD.cartCount === 'number') ss('od_cart_n', String(OD.cartCount));
+    if (line && line.classList.contains('is-on')) line.style.cssText = 'transition:none;transform:none'; // from here on nothing moves: a whole line, not a half one
     if (!e.viewTransition) return;
     const h = $('[data-header]'); if (h) name(h, 'od-header');
     const out = { t: Date.now(), h: !h ? 0 : h.getAttribute('data-dark') === 'true' && window.scrollY <= 40 && !(sh && sh.solid) ? 2 : 1 }, open = OD.openModals ? Array.from(OD.openModals) : [];
     const key = open[open.length - 1], panel = key && $('[data-modal="' + key + '"]'), mega = $('[data-nav-item].is-open > ._megaMenu_5jgb7_39');
     if (sh && !panel) {
       out.s = 1; out.i = sh.src; out.p = sh.file; out.b = window.location.pathname;
-      const left = sh.fly && sh.fly.playState === 'running' ? 280 - (sh.fly.currentTime || 0) : 0, m = sh.leaving && Date.now() - sh.leaving < 480 && $('[data-modal="menu"]');
+      const left = sh.fly && sh.fly.playState === 'running' ? sh.fly.effect.getTiming().duration - (sh.fly.currentTime || 0) : 0, m = sh.leaving && Date.now() - sh.leaving < 480 && $('[data-modal="menu"]');
       if (left > 60) { name(sh.photo, 'od-photo'); out.g = sh.file; out.r = Math.max(140, Math.round(left)); }
       if (m) { name(m, 'od-panel'); out.v = side(m, 'menu'); }
     } else if (panel) {

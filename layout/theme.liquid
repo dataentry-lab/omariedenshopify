@@ -262,6 +262,7 @@
     (function(){try{var x=JSON.parse(sessionStorage.getItem('od_sh')||'null');sessionStorage.removeItem('od_sh');
       if(!x||Date.now()-x.t>15000||x.u!==location.pathname+location.search)return;
       var d=document.createElement('div');d.innerHTML=x.h;d=d.firstChild;d.classList.add('od-shell--over');document.body.appendChild(d);
+      if(x.k){var b=document.createElement('div');b.innerHTML=x.k;b=b.firstChild;document.body.appendChild(b);window.odHead=function(){b.remove()};setTimeout(odHead,4000)}
       var end=function(){if(!d)return;var n=d;d=null;requestAnimationFrame(function(){requestAnimationFrame(function(){n.classList.add('is-off');setTimeout(function(){n.remove()},140)})})};
       window.odOver=end;setTimeout(end,4000);
     }catch(e){}})();
@@ -269,6 +270,7 @@
     {%- endunless %}
     <div id="root">
       {%- unless rx_portal -%}{%- sections 'header-group' -%}{%- endunless -%}
+      {%- unless settings.smooth_pages == false or request.design_mode -%}<script>window.odHead&&odHead()</script>{%- endunless -%}
       {%- render 'bag-sync' -%}
       {%- render 'bag-time' -%}
       {%- unless request.design_mode -%}

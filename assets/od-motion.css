@@ -69,6 +69,14 @@
 :dir(rtl) .od-load { transform-origin: right; }
 .od-load--top { position: fixed; top: 0; bottom: auto; z-index: 1200; }
 .od-load.is-on { opacity: 1; transform: scaleX(.88); transition: transform 6s cubic-bezier(.08, .75, .2, 1); }
+/* browsers that say nothing when the page is left: every moment of this line looks finished */
+.od-load--whole.is-on { transform: none; transition: none; animation: od-breathe 1.6s ease-in-out infinite alternate; }
+@keyframes od-breathe { from { opacity: 1; } to { opacity: .35; } }
+/* those are also left earlier: what moves here is shorter */
+.od-quick .od-soften.is-full { transition-duration: .18s; }
+.od-quick .od-shell__in { animation-duration: .16s; animation-delay: 0s; }
+.od-quick .od-sm, .od-quick [data-modal-backdrop="menu"] { transition-duration: .22s, 0s !important; transition-delay: 0s, .22s !important; }
+.od-quick .od-nav--js [data-nav-item] > ._megaMenu_5jgb7_39 { transition-duration: .2s, 0s; transition-delay: 0s, .2s; }
 /* the page softens in the first frame after the tap: a thin cream sheet over it, with an opening for the tapped photo. A sheet and not the
    opacity of the page itself, that would have to be painted anew. */
 .od-soften { position: absolute; left: 0; width: 100%; background: #fcf8f2; opacity: 0; pointer-events: none; z-index: 990; will-change: opacity; }
@@ -83,7 +91,7 @@
 .od-shell * { cursor: inherit !important; pointer-events: none; }
 .od-shell .od-sh { display: block; background: #ede5d8; border-radius: 0; }
 .od-shell .od-sh--in { display: inline-block; vertical-align: middle; height: 10px; }
-.od-shelled [data-back-to-top] { visibility: hidden; }
+.od-shelled [data-back-to-top] { visibility: hidden !important; opacity: 0 !important; }
 .od-shell ._globalImg_1tf1q_38 { background: none; }
 .od-shell__in { animation: od-page-in .2s .04s ease-out both; }
 .od-shell ._zoomWrap_1cnez_226, .od-shell ._Gallery_1cnez_200 { overflow: visible; background: none; }
@@ -94,6 +102,7 @@ html.od-cur-wait .od-shell--over :has(> ._sar_1ef42_1) { opacity: 1; } /* its pr
 .od-shell__photo > img { position: absolute; inset: 0; }
 .od-shell__photo > img + img { animation: od-page-out .16s ease-out both; }
 .od-shell .od-listing__grid > div > .od-sh { aspect-ratio: 2 / 3; }
+.od-shell__head { position: fixed; top: 0; left: 0; right: 0; z-index: 992; overflow: hidden; background: #fcf8f2; }
 /* browsers that cannot move between two pages: the shell is printed once more over the new page until that one is complete (layout/theme.liquid) */
 .od-shell--over { background: #fcf8f2; animation: none; }
 .od-shell--over .od-shell__in, .od-shell--over .od-shell__photo > img + img { animation: none; }
@@ -110,7 +119,7 @@ html.od-cur-wait .od-shell--over :has(> ._sar_1ef42_1) { opacity: 1; } /* its pr
 .od-ringing > .od-ring { position: absolute; top: 50%; inset-inline-start: calc(100% + 8px); width: 14px; height: 14px; margin-top: -7px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .od-load.is-on { transform: none; transition: none; }
+  .od-load.is-on { transform: none; transition: none; animation: none; }
   .od-soften.is-on, .od-soften.is-full { transition: none; }
   .od-shell__in { animation: none; }
 }
