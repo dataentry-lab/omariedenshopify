@@ -3,11 +3,11 @@
   comment
     27 Oct 2026: brand / category matcher data for theme.js initSearch (no API call).
     cats = every collection link of the main menu (3 levels) with its full path label; depts = level-1 links (no-results fallback).
-    colour_param = storefront filter param of the colour option (filter.v.option.<handle>), colours = known colour words EN/AR -> store value.
+    colour_param = the colour filter of the shop, a product field (the filter on the colour option itself does not exist any more, 30 Dec 2026), colours = known colour words EN/AR -> store value (the shop files its pieces under 15 colours, other words go to the nearest one; for each value the first Arabic word must be the shop's own).
   endcomment
   assign menu_handle = settings.main_menu | default: 'main-menu'
   assign cname = settings.color_option_name | default: 'Color'
-  assign colour_param = 'filter.v.option.' | append: cname | downcase
+  assign colour_param = 'filter.p.m.custom.color_filter'
   assign t_search_brand = 'search.search_brand' | t: name: '__NAME__'
   assign t_shop_cat = 'search.shop_category' | t: name: '__NAME__'
   assign t_in_colour = 'search.in_colour' | t: colour: '__COLOUR__'
@@ -21,7 +21,7 @@
   data-t-shop-cat="{{ t_shop_cat | escape }}"
   data-t-view-all="{{ 'search.view_all_results' | t | escape }}"
   data-t-in-colour="{{ t_in_colour | escape }}"
-  data-t-no-match="{{ t_no_match | escape }}"
+  data-t-no-match="{{ t_no_match | escape_once }}"
   data-t-try="{{ 'search.try' | t | escape }}"
   data-colour-param="{{ colour_param | escape }}">
   {%- comment -%} round 9: vendor list for the "Brands" line above the results (no API call, theme.js initSearch) {%- endcomment -%}
@@ -47,7 +47,7 @@
       {"n": {{ dept.title | json }}, "u": {{ dept.url | json }}}
     {%- endfor -%}
   ]</script>
-  <script type="application/json" data-colours>{"black":"Black","white":"White","red":"Red","blue":"Blue","navy":"Navy","green":"Green","pink":"Pink","beige":"Beige","brown":"Brown","grey":"Grey","gray":"Grey","cream":"Cream","gold":"Gold","silver":"Silver","yellow":"Yellow","orange":"Orange","purple":"Purple","ivory":"Ivory","nude":"Nude","camel":"Camel","khaki":"Khaki","burgundy":"Burgundy","multicolor":"Multicolor","multicolour":"Multicolor","أسود":"Black","أبيض":"White","أحمر":"Red","أزرق":"Blue","كحلي":"Navy","أخضر":"Green","وردي":"Pink","بيج":"Beige","بني":"Brown","رمادي":"Grey","كريمي":"Cream","ذهبي":"Gold","فضي":"Silver","أصفر":"Yellow","برتقالي":"Orange","بنفسجي":"Purple"}</script>
+  <script type="application/json" data-colours>{"black":"Black","white":"White","red":"Red","blue":"Blue","navy":"Blue","green":"Green","pink":"Pink","beige":"Beige","brown":"Brown","grey":"Grey","gray":"Grey","cream":"Beige","gold":"Gold","silver":"Silver","yellow":"Yellow","orange":"Orange","purple":"Purple","ivory":"White","nude":"Beige","camel":"Beige","khaki":"Green","burgundy":"Red","multicolor":"Multicolor","multicolour":"Multicolor","أسود":"Black","أبيض":"White","أحمر":"Red","أزرق":"Blue","كحلي":"Blue","أخضر":"Green","وردي":"Pink","بيج":"Beige","بني":"Brown","رمادي":"Grey","كريمي":"Beige","ذهبي":"Gold","فضي":"Silver","أصفر":"Yellow","برتقالي":"Orange","بنفسجي":"Purple","سوداء":"Black","بيضاء":"White","حمراء":"Red","زرقاء":"Blue","خضراء":"Green","صفراء":"Yellow","كحلية":"Blue","وردية":"Pink","بنية":"Brown","رمادية":"Grey","كريمية":"Beige","ذهبية":"Gold","فضية":"Silver","برتقالية":"Orange","بنفسجية":"Purple"}</script>
   <div class="_content_9316i_45">
     <form class="_searchWrapper_j9u6d_54" action="{{ routes.search_url }}" method="get" role="search" data-search-form>
       <div class="_searchContainer_j9u6d_98">

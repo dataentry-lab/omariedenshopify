@@ -41,7 +41,9 @@
   function initTrees(root) {
     $$('[data-ft]', root || document).forEach(function (tree) { if (tree.closest('[data-fp]')) return; showPanel(tree, tree.getAttribute('data-ft-start') || 'root'); });
   }
-  initTrees();
+  /* 30 Dec 2026: trees stand in closed panels, they are set up after the page is there (OD.later, layout/theme.liquid) */
+  var later = OD.later || function (f) { f(); };
+  later(function () { initTrees(); });
 
   var listing = $('[data-listing]');
   if (!listing) return;
@@ -611,7 +613,7 @@
   saleCardsSync();
   window.addEventListener('popstate', function () { setTimeout(saleCardsSync, 0); });
   fpSaleSync();
-  document.addEventListener('DOMContentLoaded', function () { fpSaleSync(); staySync(); initCats(); });
+  later(function () { fpSaleSync(); staySync(); });
   // an address with only the parameter (old or shared link) on an oversized collection: open the tag path
   if (filtersOff() && /[?&]filter\.p\.tag=sale/.test(window.location.search) && !/[\/+]sale-\d+/.test(decodeURIComponent(window.location.pathname))) {
     window.location.replace(salePath(window.location.href));
@@ -852,8 +854,7 @@
   window.addEventListener('resize', (OD.debounce ? OD.debounce(initCats, 120) : initCats));
   fitTitle();
   window.addEventListener('resize', (OD.debounce ? OD.debounce(fitTitle, 120) : fitTitle));
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(initCats);
+  if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(function () { fitTitle(); initCats(); }); // measured with the right letters already: not again
   if (mq.addEventListener) mq.addEventListener('change', refreshSticky); else if (mq.addListener) mq.addListener(refreshSticky);
   window.addEventListener('load', refreshSticky);
   document.addEventListener('keydown', function (e) {

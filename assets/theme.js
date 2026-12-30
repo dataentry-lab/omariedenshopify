@@ -933,7 +933,7 @@
        pieces are then read in the language of the page and every link stays there. Colours are a product field with English and Arabic
        values side by side, so the category link carries both. */
     const other = ROOT !== '/';
-    const catUrl = (c, colour) => other && colour ? c.u + (c.u.indexOf('?') > -1 ? '&' : '?') + [colour].concat(Object.keys(colourWords).filter((w) => colourWords[w] === colour && !/^[a-z]/i.test(w))).map((v) => 'filter.p.m.custom.color_filter=' + encodeURIComponent(v)).join('&') : c.u + (colour ? (c.u.indexOf('?') > -1 ? '&' : '?') + encodeURIComponent(modal.getAttribute('data-colour-param') || 'filter.v.option.color') + '=' + encodeURIComponent(colour) : '');
+    const catUrl = (c, colour) => other && colour ? c.u + (c.u.indexOf('?') > -1 ? '&' : '?') + [colour].concat(Object.keys(colourWords).filter((w) => colourWords[w] === colour && !/^[a-z]/i.test(w)).slice(0, 1)).map((v) => 'filter.p.m.custom.color_filter=' + encodeURIComponent(v)).join('&') : c.u + (colour ? (c.u.indexOf('?') > -1 ? '&' : '?') + encodeURIComponent(modal.getAttribute('data-colour-param') || 'filter.v.option.color') + '=' + encodeURIComponent(colour) : '');
     const decide = (q) => {
       const b = matchBrands(q);
       const c0 = b.top && b.top.score >= 1 ? matchCats(q) : null;

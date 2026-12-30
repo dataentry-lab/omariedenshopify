@@ -97,6 +97,14 @@
     (function(){
       var H=document.documentElement,K='od_vt',s;
       function take(){try{var x=JSON.parse(sessionStorage.getItem(K)||'null');sessionStorage.removeItem(K);return x&&Date.now()-x.t<15000?x:null}catch(e){return null}}
+      /* the photo travels by transform only: width and height would be drawn by the page itself, and stand still whenever a script runs */
+      function fly(){
+        var P='::view-transition-',G=P+'group(od-photo)',k;
+        document.getAnimations().forEach(function(a){var f=a.effect;if(f&&f.pseudoElement===G){k=f.getKeyframes()[0];a.cancel()}});
+        if(!k||!k.width||!k.transform)return;
+        var c=getComputedStyle(H,G),t=new DOMMatrix(k.transform),b=new DOMMatrix(c.transform),z=parseFloat(k.width)/parseFloat(c.width);
+        H.animate({transform:['translate('+(t.e-b.e)+'px,'+(t.f-b.f+(parseFloat(k.height)-parseFloat(c.height)*z)/2)+'px) scale('+z+')','none']},{duration:360,easing:'cubic-bezier(.3,.75,.2,1)',fill:'both',pseudoElement:P+'image-pair(od-photo)'});
+      }
       function seen(n){var r=n.getBoundingClientRect();return r.width>40&&r.right>20&&r.left<innerWidth-20&&r.bottom>90&&r.top<innerHeight-40}
       /* coming from a page of the shop: the old page stays until the start of the content (or the photo that travels) has arrived, never an empty page */
       try{
@@ -106,7 +114,7 @@
       addEventListener('pagereveal',function(e){
         document.querySelectorAll('[data-od-vtn]').forEach(function(n){n.style.viewTransitionName='';n.removeAttribute('data-od-vtn')});
         H.removeAttribute('data-od-vt');H.removeAttribute('data-od-hd');s=take();
-        var v=e.viewTransition,h=document.querySelector('[data-header]');if(!v)return;
+        var v=e.viewTransition,h=document.querySelector('[data-header]');if(!v)return;window.odMove=v.finished.catch(function(){});
         if(h){h.style.viewTransitionName='od-header';h.setAttribute('data-od-vtn','');v.finished.catch(function(){}).then(function(){h.style.viewTransitionName='';h.removeAttribute('data-od-vtn')})}
         if(!s)return;
         if(s.v)H.setAttribute('data-od-vt',s.v);
@@ -118,6 +126,7 @@
           if(n&&seen(n)){
             n.style.viewTransitionName='od-photo';n.setAttribute('data-od-vtn','');
             var m=n.matches('[data-glide-main]')&&n.querySelector('img');
+            v.ready.then(fly,function(){});
             if(m&&s.i&&!(m.complete&&m.naturalWidth)){n.style.background='url('+JSON.stringify(s.i)+') 50%/cover no-repeat';m.addEventListener('load',function(){setTimeout(function(){n.style.background=''},200)},{once:true})}
           }
         }
@@ -247,6 +256,32 @@
       {%- unless rx_portal -%}{%- sections 'header-group' -%}{%- endunless -%}
       {%- render 'bag-sync' -%}
       {%- render 'bag-time' -%}
+      {%- unless request.design_mode -%}
+      {%- comment -%}
+        First paint (30 Dec 2026). More than half of all elements of a page stand in closed panels and closed menus. The browser may leave them out until the
+        page is there and any movement is over (html.od-fresh, assets/od-motion.css), then they are laid out one by one in free moments, so they open as before.
+        OD.later(f) = start-up work nobody sees: after the movement, one piece at a time, at the latest when the shopper touches the page.
+      {%- endcomment -%}
+      <script>
+      (function(){
+        var OD=window.OD,H=document.documentElement,q=[],on=0,P='[data-modal],[data-nav-item]>._megaMenu_5jgb7_39';
+        H.classList.add('od-fresh');
+        function idle(f){window.requestIdleCallback?requestIdleCallback(f,{timeout:400}):setTimeout(f,30)}
+        function run(f){try{f()}catch(e){setTimeout(function(){throw e})}}
+        function step(){
+          if(q.length)run(q.shift());
+          else{var p=[].filter.call(document.querySelectorAll(P),function(n){return !n.classList.contains('od-lay')})[0];if(!p){H.classList.remove('od-fresh');on=2;return}p.classList.add('od-lay')}
+          idle(step);
+        }
+        function go(){if(on)return;on=1;(window.odMove||Promise.resolve()).then(function(){idle(step)})}
+        OD.later=function(f){if(on===2)idle(function(){run(f)});else q.push(f)};
+        document.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(){setTimeout(go)});setTimeout(go,1500)});
+        ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,function(){while(q.length)run(q.shift())},{capture:true,passive:true})});
+        document.addEventListener('od:modal:open',function(e){var n=e.detail&&document.querySelector('[data-modal="'+e.detail.name+'"]');n&&n.classList.add('od-lay')});
+        document.addEventListener('pointerover',function(e){var n=on!==2&&e.target.closest&&e.target.closest('[data-nav]');n&&n.querySelectorAll('._megaMenu_5jgb7_39').forEach(function(m){m.classList.add('od-lay')})},{passive:true});
+      })();
+      </script>
+      {%- endunless %}
       {%- unless settings.smooth_pages == false or request.design_mode -%}
       {%- comment -%}
         A page that was fetched early (speculation rules below) can hold the bag of a moment ago. od_cart_at = time of the last bag change by the
@@ -327,16 +362,23 @@
     <script src="{{ 'od-pages.js' | asset_url }}" defer></script>
     {%- comment -%}
       Early loading: Chrome and Edge fetch a page while the pointer rests on its link or the finger goes down (two at a time, kept five minutes).
+      Chrome waits 0.2 seconds for that; od-pages.js marks a link with .od-near after 0.1.
       Only fetched, never run, so nothing is counted twice. Only products, collections, pages and blogs; bag, checkout, account, search, apps and
       discount addresses are never in the list. Safari and Firefox do not know these rules and load pages as before.
     {%- endcomment -%}
     {%- assign r = routes.root_url | append: '/' | replace: '//', '/' -%}
     <script type="speculationrules">
-    {"prefetch":[{"source":"document","where":{"and":[
+    {%- capture early %}
       {"href_matches":["{{ r }}products/*","{{ r }}collections/*","{{ r }}pages/*","{{ r }}blogs/*"]},
       {"not":{"href_matches":["{{ r }}pages/my-account*","{{ r }}pages/returns-portal*","{{ r }}pages/wishlist*","/*\\?*(^|&)(add|remove|download|country|currency|locale|return_to|checkout)=*"]}},
       {"not":{"selector_matches":["[target=_blank]","[download]","[data-open-wishlist]","[data-acct-logout]","[data-listing-ajax] a","[data-listing-cats] a","[data-filter-form] a"]}}
-    ]},"eagerness":"moderate"}]}
+    {%- endcapture %}
+    {"prefetch":[
+      {"source":"document","where":{"and":[{{ early }}
+      ]},"eagerness":"moderate"},
+      {"source":"document","where":{"and":[{"selector_matches":".od-near"},{{ early }}
+      ]},"eagerness":"immediate"}
+    ]}
     </script>
     {%- endunless %}
   </body>

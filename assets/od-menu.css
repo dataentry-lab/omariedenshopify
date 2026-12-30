@@ -218,8 +218,11 @@
   [data-nav] ._lists_10uue_71 > ul { column-gap: clamp(14px, 2.6vw, 28px); }
 }
 
-/* the arrows of the home sliders stood 23px over the edge on tablets and made the page wider than the screen */
-@media only screen and (max-width: 1100px) { #MainContent { overflow-x: clip; } }
+/* the arrows of the home sliders stand 23px over the slider's edge: below 1326px that is wider than the screen */
+@media only screen and (max-width: 1340px) { #MainContent { overflow-x: clip; } }
+/* "New in trend" and the categories were at least 1440px wide on every desktop; the first one gets the gutter of the other sliders */
+@media only screen and (min-width: 1101px) and (max-width: 1440px) { ._newInTrend_m96fa_30, ._categoryCarousel_14c5y_30 { min-width: 100% !important; } }
+@media only screen and (min-width: 1101px) and (max-width: 1280px) { ._newInTrend_m96fa_30 { padding: 0 40px !important; } }
 
 /* back from the browser's memory: closed menus are closed, they do not slide */
 .od-still .od-sm, .od-still .od-sm *, .od-still [data-modal-backdrop], .od-still ._megaMenu_5jgb7_39 { transition: none !important; }

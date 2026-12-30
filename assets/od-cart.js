@@ -582,9 +582,8 @@
       line(PAGE, page);
     }
     if (!box) return;
-    initSwiper(box);
-    line(DRAWER, box);
-    OD.wlPaint && OD.wlPaint(box);
+    // the drawer is closed: its slider and hearts wait until the page is there (OD.later, layout/theme.liquid)
+    (OD.later || ((f) => f()))(() => { const b = inner(); if (!b) return; initSwiper(b); line(DRAWER, b); OD.wlPaint && OD.wlPaint(b); });
     // deep link: /...#cart opens the bag (used by the "bag" links in emails / notifications)
     if (window.location.hash === '#cart' && !isCartPage()) { open(); sync(); }
   }

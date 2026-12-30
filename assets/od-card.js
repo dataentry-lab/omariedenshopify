@@ -700,14 +700,17 @@
   });
 
   function init(root) {
-    $$('[data-od-card]', root || document).forEach((card) => {
-      const s = state(card), m = $('.od-card__media', card);
-      paintDots(card);
-      if (m && !m.hasAttribute('data-glide') && s.data.images[0]) { const i = $('[data-card-image]', card); setGlide(card, i ? i.getAttribute('src') : s.data.images[0].src); }
-      watchCard(card);
-    });
+    $$('[data-od-card]', root || document).forEach(ready);
   }
-  if (document.readyState === 'loading') on(document, 'DOMContentLoaded', () => init()); else init();
+  function ready(card) {
+    const s = state(card), m = $('.od-card__media', card);
+    paintDots(card);
+    if (m && !m.hasAttribute('data-glide') && s.data.images[0]) { const i = $('[data-card-image]', card); setGlide(card, i ? i.getAttribute('src') : s.data.images[0].src); }
+    watchCard(card);
+  }
+  if (document.readyState === 'loading') on(document, 'DOMContentLoaded', first); else first();
+  /* first start: the cards are printed complete, so this waits until the page is there, six at a time (OD.later, layout/theme.liquid) */
+  function first() { if (!OD.later) return init(); const all = $$('[data-od-card]'); for (let i = 0; i < all.length; i += 6) OD.later(() => all.slice(i, i + 6).forEach(ready)); }
   OD.initCards = init;
   OD.openQuickAdd = openQuickAdd;
 

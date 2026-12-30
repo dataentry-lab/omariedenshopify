@@ -1,7 +1,7 @@
 /* od-pages.js: moving from page to page (30 Dec 2026, Theme settings > Movement). Loaded last, after theme.js.
    - before the page is left (pageswap): names the tapped photo and an open panel, so the browser can move them (assets/od-motion.css);
      the other half, for the new page, is a small script in the head of layout/theme.liquid
-   - thin line under the header when a page takes longer than a moment, ring on a tapped menu link; both go away when nothing comes
+   - answer to a tap in the same moment: the page softens (not the tapped photo), thin line under the header, ring on a menu link; all go away when nothing comes
    - remembers when the bag was changed: a page that was fetched before that reads the bag once
    window.OD.pages = { go(url, el), busy(el, on), stop(), waiting() } for the other files, always behind a guard. */
 (function () {
@@ -12,7 +12,7 @@
   const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { /* private window */ } return null; };
 
   /* ---------- waiting for the next page ---------- */
-  let line = null, t1 = 0, t2 = 0, t3 = 0, ring = null, tapped = null;
+  let line = null, sheet = null, t3 = 0, over = null, since = 0, ring = null, tapped = null;
   function busy(el, on) {
     if (!el) return;
     const r = $(':scope > .od-ring', el);
@@ -20,25 +20,44 @@
     if (!on) { el.classList.remove('od-ringing'); el.removeAttribute('aria-busy'); r && r.remove(); }
   }
   function reset() {
-    clearTimeout(t1); clearTimeout(t2); clearTimeout(t3);
+    clearTimeout(t3);
     if (line) line.classList.remove('is-on');
-    H.classList.remove('od-leaving');
+    if (sheet) { sheet.remove(); sheet = null; }
     busy(ring, false); ring = null;
   }
-  function wait(el) {
+  /* the page softens, the tapped photo stays as it is */
+  function soften(el, late) {
+    const y = window.scrollY, h = window.innerHeight, top = Math.max(0, y - h), end = Math.min(H.scrollHeight, y + 2 * h), card = el && el.closest('[data-product-card]'), m = card && $('.od-card__media', card), r = m && m.getBoundingClientRect();
+    sheet = document.createElement('div');
+    sheet.className = 'od-soften' + (late ? ' od-late' : ''); sheet.setAttribute('aria-hidden', 'true');
+    sheet.style.top = top + 'px'; sheet.style.height = end - top + 'px';
+    if (r) { const a = r.top + y - top; sheet.style.clipPath = 'path(evenodd,"M0 0H' + H.clientWidth + 'V' + (end - top) + 'H0ZM' + r.left + ' ' + a + 'H' + r.right + 'V' + (a + r.height) + 'H' + r.left + 'Z")'; }
+    document.body.appendChild(sheet); void getComputedStyle(sheet).opacity;
+    sheet.classList.add('is-on');
+  }
+  /* late: the pointer rested on this link, so the page is probably here already. Then it simply appears, without a line or a dip before it. */
+  function wait(el, late) {
     reset();
     const menu = el && el.closest('[data-side-menu]'), mega = el && el.closest('[data-nav]');
     if (menu || mega) { ring = el; busy(el, true); }
     if (!menu) { // the side menu covers the page: the ring says enough
-      t1 = setTimeout(() => {
-        const h = $('[data-header]');
-        if (!line) { line = document.createElement('div'); line.className = 'od-load' + (h ? '' : ' od-load--top'); (h || document.body).appendChild(line); line.offsetWidth; }
-        line.classList.add('is-on');
-      }, 120);
-      t2 = setTimeout(() => H.classList.add('od-leaving'), 500);
+      const h = $('[data-header]');
+      if (!line) { line = document.createElement('div'); (h || document.body).appendChild(line); }
+      line.className = 'od-load' + (h ? '' : ' od-load--top') + (late ? ' od-late' : '');
+      void getComputedStyle(line).opacity;
+      line.classList.add('is-on');
+      if (!OD.openModals || !OD.openModals.size) soften(el, late);
     }
     t3 = setTimeout(reset, 20000); // nothing came: a file, a stopped page
   }
+  let near = null, t4 = 0;
+  document.addEventListener('pointerover', (e) => {
+    const a = e.pointerType === 'mouse' && e.target.closest && e.target.closest('a[href]') || null;
+    if ((a && a.href) === over) return;
+    over = a && a.href; since = e.timeStamp;
+    clearTimeout(t4); if (near) { near.classList.remove('od-near'); near = null; }
+    if (a) t4 = setTimeout(() => { near = a; a.classList.add('od-near'); }, 100); // fetched now (speculation rules, layout/theme.liquid)
+  }, { passive: true });
   /* the shopper closes the menu while the page is on its way: he does not want it any more */
   function stop() {
     if (!ring) return false;
@@ -64,11 +83,14 @@
       if (a.closest('[data-side-menu]') && OD.closeModal) { e.preventDefault(); OD.closeModal('menu'); return; } // already here
     }
     tapped = a;
-    wait(a);
+    wait(a, over === a.href && e.timeStamp - since > 250);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !stop()) reset(); }, true);
   document.addEventListener('click', (e) => { if (ring && e.target.closest && e.target.closest('[data-close-modal="menu"], [data-modal-backdrop="menu"], [data-sm-back]')) stop(); }, true);
-  if (window.navigation && navigation.addEventListener) navigation.addEventListener('navigateerror', reset);
+  if (window.navigation && navigation.addEventListener) {
+    navigation.addEventListener('navigateerror', reset);
+    navigation.addEventListener('navigate', (e) => { if (e.navigationType === 'traverse' && !e.destination.sameDocument && !(OD.openModals && OD.openModals.size)) wait(null, true); }); // Back: mostly there at once
+  }
 
   /* ---------- the picture of this page, taken when it is left ---------- */
   const name = (el, n) => { el.style.viewTransitionName = n; el.setAttribute('data-od-vtn', ''); };
@@ -90,6 +112,7 @@
       if (l && l.pathname === path) { el = $('.od-card__media[data-glide]', card); a = 'data-glide'; }
     } else if (main) { el = main; a = 'data-glide-main'; }
     if (!el || !file(el, a)) return;
+    if (el.getAnimations) el.getAnimations({ subtree: true }).forEach((n) => n.cancel()); // tapped during the swipe hint: one whole photo
     const r = el.getBoundingClientRect(), box = el.closest('.swiper'), b = a === 'data-glide-main' && box ? box.getBoundingClientRect() : r;
     if (r.bottom < 90 || r.top > window.innerHeight - 40 || Math.min(r.right, b.right) - Math.max(r.left, b.left) < r.width / 2) return; // another photo is shown, or not on screen
     const img = Array.prototype.find.call(el.querySelectorAll('img'), (i) => i.complete && i.naturalWidth && (i.currentSrc || i.src).indexOf('/' + file(el, a)) > -1);

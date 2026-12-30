@@ -20,10 +20,12 @@
    browser blurs only the header behind an open panel, not the page */
 ::view-transition { background: #fcf8f2; pointer-events: none; }
 
-::view-transition-old(root) { animation: od-page-out .18s ease-out both; mix-blend-mode: normal; }
-::view-transition-new(root) { animation: od-page-in .46s .1s cubic-bezier(.22, 1, .36, 1) both; mix-blend-mode: normal; }
+/* the old picture lies still underneath, the new one comes up over it: one movement, no dip in between. Only opacity and transform in this
+   file: these are moved by the graphics card and go on when a script keeps the page busy. */
+::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: od-page-in .24s ease-out both; mix-blend-mode: normal; }
 @keyframes od-page-out { to { opacity: 0; } }
-@keyframes od-page-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes od-page-in { from { opacity: 0; } }
 
 /* header: same place, same height. Two equal headers: the new one is simply there. Light over a banner to solid, or back: a short fade
    (data-od-hd on <html>, set by the script in the head). Own fades and no blending: the browser's own one brightened for a moment. */
@@ -31,43 +33,51 @@
 ::view-transition-old(od-header) { animation: none; display: none; }
 ::view-transition-new(od-header) { animation: none; mix-blend-mode: normal; }
 [data-od-hd]::view-transition-old(od-header) { display: block; animation: od-page-out .3s ease-out both; mix-blend-mode: normal; }
-[data-od-hd]::view-transition-new(od-header) { animation: od-photo-in .3s ease-out both; }
+[data-od-hd]::view-transition-new(od-header) { animation: od-page-in .3s ease-out both; }
 
 /* the tapped photo moves to its place on the product page, and back (od-pages.js gives the name, only when both show the same photo) */
-::view-transition-group(od-photo) { animation-duration: .52s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); z-index: 3; }
-::view-transition-image-pair(od-photo) { overflow: hidden; }
+/* the way itself is set by the script in the head (fly): the whole picture moves and grows by transform. The old photo fades on top; under it the new one, or the same picture until that is loaded. */
+::view-transition-group(od-photo) { animation-duration: .36s; z-index: 3; }
+::view-transition-image-pair(od-photo) { transform-origin: 0 0; }
 ::view-transition-old(od-photo), ::view-transition-new(od-photo) { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal; }
-::view-transition-old(od-photo) { animation: od-page-out .15s .3s linear both; } /* stays under the new one until that is there */
-::view-transition-new(od-photo) { animation: od-photo-in .3s ease-out both; }
-::view-transition-old(od-photo):only-child { animation: od-page-out .18s ease-out both; }
-::view-transition-new(od-photo):only-child { animation: od-page-in .46s .1s cubic-bezier(.22, 1, .36, 1) both; }
-@keyframes od-photo-in { from { opacity: 0; } }
+::view-transition-old(od-photo) { z-index: 1; animation: od-page-out .16s .04s linear both; }
+::view-transition-new(od-photo) { animation: none; }
+::view-transition-old(od-photo):only-child { animation: od-page-out .2s ease-out both; }
+::view-transition-new(od-photo):only-child { animation: od-page-in .24s ease-out both; }
 
 /* a panel or menu that was open when the shopper tapped a link: the new page is already there behind it, the picture of the panel leaves */
-[data-od-vt]::view-transition-old(root) { animation: od-page-out .25s ease-out both; }
+[data-od-vt]::view-transition-old(root) { animation: od-page-out .24s ease-out both; }
 [data-od-vt]::view-transition-new(root) { animation: none; }
 [data-od-vt]::view-transition-old(root) { z-index: 1; }
-::view-transition-group(od-veil) { z-index: 6; animation: od-page-out .42s .06s cubic-bezier(.4, 0, .2, 1) both; }
+::view-transition-group(od-veil) { z-index: 6; animation: od-page-out .42s cubic-bezier(.4, 0, .2, 1) both; }
 ::view-transition-old(od-veil) { animation: none; }
-::view-transition-group(od-panel) { z-index: 7; animation: od-page-out .3s .06s ease-out both; }
+::view-transition-group(od-panel) { z-index: 7; animation: od-page-out .3s ease-out both; }
 ::view-transition-old(od-panel) { animation: none; }
 [data-od-vt="left"]::view-transition-group(od-panel), [data-od-vt="right"]::view-transition-group(od-panel), [data-od-vt="down"]::view-transition-group(od-panel), [data-od-vt="up"]::view-transition-group(od-panel) { animation: none; }
-[data-od-vt="left"]::view-transition-old(od-panel) { animation: od-leave-left .48s .06s cubic-bezier(.45, .05, .2, 1) both; }
-[data-od-vt="right"]::view-transition-old(od-panel) { animation: od-leave-right .48s .06s cubic-bezier(.45, .05, .2, 1) both; }
-[data-od-vt="down"]::view-transition-old(od-panel) { animation: od-leave-down .48s .06s cubic-bezier(.45, .05, .2, 1) both; }
-[data-od-vt="up"]::view-transition-old(od-panel) { animation: od-roll-up .38s .06s cubic-bezier(.4, 0, .2, 1) both; }
+[data-od-vt="left"]::view-transition-old(od-panel) { animation: od-leave-left .48s cubic-bezier(.45, .05, .2, 1) both; }
+[data-od-vt="right"]::view-transition-old(od-panel) { animation: od-leave-right .48s cubic-bezier(.45, .05, .2, 1) both; }
+[data-od-vt="down"]::view-transition-old(od-panel) { animation: od-leave-down .48s cubic-bezier(.45, .05, .2, 1) both; }
+[data-od-vt="up"]::view-transition-old(od-panel) { animation: od-roll-up .38s cubic-bezier(.4, 0, .2, 1) both; }
 @keyframes od-leave-left { to { transform: translateX(calc(-100% - 24px)); } }
 @keyframes od-leave-right { to { transform: translateX(calc(100% + 24px)); } }
 @keyframes od-leave-down { to { transform: translateY(calc(100% + 24px)); } }
-@keyframes od-roll-up { from { clip-path: inset(0); } to { clip-path: inset(0 0 100% 0); } }
+@keyframes od-roll-up { to { transform: translateY(-100%); } }
+[data-od-vt="up"]::view-transition-group(od-panel) { overflow: hidden; } /* rolls up behind this edge */
 
 /* ---------- loading line under the header, only when a page takes a moment (od-pages.js) ---------- */
 .od-load { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: #551c25; transform: scaleX(0); transform-origin: left; opacity: 0; pointer-events: none; z-index: 20; }
 :dir(rtl) .od-load { transform-origin: right; }
 .od-load--top { position: fixed; top: 0; bottom: auto; z-index: 1200; }
 .od-load.is-on { opacity: 1; transform: scaleX(.88); transition: transform 6s cubic-bezier(.08, .75, .2, 1); }
-#MainContent { transition: opacity .5s ease; }
-.od-leaving #MainContent { opacity: .55; }
+/* the page softens in the first frame after the tap: a thin cream sheet over it, with an opening for the tapped photo. A sheet and not the
+   opacity of the page itself, that would have to be painted anew. */
+.od-soften { position: absolute; left: 0; width: 100%; background: #fcf8f2; opacity: 0; pointer-events: none; z-index: 900; will-change: opacity; }
+.od-soften.is-on { opacity: .6; transition: opacity .2s ease-out; }
+.od-late.od-soften.is-on { transition-delay: .12s; }
+.od-late.od-load.is-on { transition: transform 6s .12s cubic-bezier(.08, .75, .2, 1), opacity 0s .12s; }
+
+/* closed panels and menus are left out of the first paint (script "First paint" in layout/theme.liquid) */
+.od-fresh [data-modal]:not(.od-lay), .od-fresh [data-nav-item] > ._megaMenu_5jgb7_39:not(.od-lay) { content-visibility: hidden; }
 
 /* the ring on a tapped menu link */
 .od-ringing { position: relative; }
@@ -75,5 +85,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .od-load.is-on { transform: none; transition: none; }
-  #MainContent { transition: none; }
+  .od-soften.is-on { transition: none; }
 }

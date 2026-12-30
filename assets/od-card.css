@@ -132,6 +132,7 @@
   /* outlined dots on a light fill, the shown one filled maroon with a light rim: readable on light and dark photos */
   .od-card__dots > span { width: 8px; height: 8px; box-sizing: border-box; border: 1px solid var(--od-maroon); background: rgba(252, 248, 242, .8); transition: background-color .3s ease; }
   .od-card__dots > span.is-active { background: var(--od-maroon); box-shadow: 0 0 0 1px rgba(252, 248, 242, .7); }
+  .od-card.is-sold-out .od-card__dots { bottom: 40px; } /* above the sold out tag */
   .swiper .od-card__dots { gap: 4px; } /* narrower cards: six dots stay clear of the plus */
   .swiper .od-card__dots > span { width: 6px; height: 6px; }
 }
