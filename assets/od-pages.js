@@ -78,12 +78,7 @@
     })).catch(() => {});
   } catch (e) { /* not allowed here */ }
   const early = () => RULES && !SW() && !LINE.saveData && +(ss('od_sr') || 0) < Date.now();
-  /* TEST ONLY, take out before going live: an address with #still switches all movement between pages off in this tab (early loading stays), #move switches it on again */
-  const mode = window.location.hash; if (mode === '#still') ss('od_still', '1'); if (mode === '#move') ss('od_still', '');
-  const still = () => ss('od_still') === '1';
-  window.addEventListener('pageswap', (e) => { if (still() && e.viewTransition) e.viewTransition.skipTransition(); });
   function leave(a, u) { // true = this file goes to the page itself
-    if (still()) return false;
     if (!kind(u) || a.closest('[data-listing-ajax], [data-listing-cats]')) { wait(a, over === a.href && performance.now() - since > 250); return false; }
     const now = Date.now(), at = asked.get(a.href) || (over === a.href && performance.now() - since > 150 ? now - (performance.now() - since) + 150 : 0), age = at ? now - at : 0, ask = early();
     if (ask && age > usual() + 300) { wait(a, true); return false; }
