@@ -307,10 +307,11 @@ const CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" style="visibility:
       a.classList.add('od-ahead'); asked.set(a.href, now);
       return true;
     }
-    let t = 0, busyTill = 0;
+    let t = 0, busyTill = 0, tries = 0;
     const calm = (ms) => { clearTimeout(t); t = setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(next, { timeout: 1000 }) : next()), ms); };
     function next() {
-      if (!may() || left.product < 1 && left.back < 1) return;
+      if (left.product < 1 && left.back < 1) return;
+      if (!may()) { if (!off && !document.hidden && tries++ < 8) calm(1200); return; } // the line is measured anew all the time: a bad moment is not the end
       if ((OD.openModals && OD.openModals.size) || Date.now() < busyTill) return calm(400);
       const h = window.innerHeight, w = window.innerWidth, way = left.back && $('[data-glide-main]') && Array.from(document.querySelectorAll('[data-breadcrumbs] li a, .od-crumbs__back')).filter((x) => x.offsetWidth).pop();
       if (way && ask(way, 'back')) return calm(450);
