@@ -131,8 +131,40 @@
         <a class="od-chipx" href="{{ f.url_to_remove }}" aria-label="{{ 'listing.remove_filter' | t: name: f.label }}"><span class="od-chipx__t">{% render 'sar' %}{{ pmin | money_without_currency }} &ndash; {% render 'sar' %}{{ pmax | money_without_currency }}</span><span class="od-chipx__x" aria-hidden="true">&times;</span></a>
       {%- endif -%}
     {%- else -%}
+      {%- comment -%} 30 Dec 2026: on the Arabic pages a colour is filed under its English and its Arabic name, the search asks for both: one chip then, its cross takes both away {%- endcomment -%}
+      {%- assign two = false -%}
+      {%- if f.param_name contains 'color_filter' and f.active_values.size > 1 and request.locale.primary == false -%}
+        {%- assign two = true -%}
+        {%- capture names -%}{%- render 'swatch-aliases' -%}{%- endcapture -%}
+        {%- assign all_v = '|' -%}
+        {%- for v in f.active_values -%}{%- assign all_v = all_v | append: v.value | append: '|' -%}{%- endfor -%}
+      {%- endif -%}
       {%- for v in f.active_values -%}
         {%- assign vl = v.label -%}
+        {%- assign v_url = v.url_to_remove -%}
+        {%- if two -%}
+          {%- assign key = '|' | append: v.value | append: '=' -%}
+          {%- if names contains key -%}
+            {%- assign en = names | split: key | last | split: '|' | first -%}
+            {%- assign en_key = '|' | append: en | append: '|' -%}
+            {%- if all_v contains en_key -%}
+              {%- assign en_q = f.param_name | append: '=' | append: en -%}
+              {%- assign v_url = v_url | remove: en_q | replace: '&&', '&' | replace: '?&', '?' -%}
+            {%- endif -%}
+          {%- else -%}
+            {%- assign ar_key = '=' | append: v.value | append: '|' -%}
+            {%- assign mine = names | split: ar_key -%}
+            {%- assign skip = false -%}
+            {%- if mine.size > 1 -%}
+              {%- for m in mine -%}
+                {%- if forloop.last -%}{%- break -%}{%- endif -%}
+                {%- assign ar_name = m | split: '|' | last | prepend: '|' | append: '|' -%}
+                {%- if all_v contains ar_name -%}{%- assign skip = true -%}{%- endif -%}
+              {%- endfor -%}
+            {%- endif -%}
+            {%- if skip -%}{%- continue -%}{%- endif -%}
+          {%- endif -%}
+        {%- endif -%}
         {%- assign vhead = v.value | downcase | slice: 0, 5 -%}
         {%- if f.param_name == 'filter.p.tag' and vhead == 'sale:' -%}
           {%- assign pn = v.value | downcase | remove: 'sale:' -%}
@@ -140,7 +172,7 @@
         {%- elsif f.param_name == 'filter.p.tag' and v.value == 'extra-20' -%}
           {%- assign vl = 'collections.filter.extra_20' | t -%}
         {%- elsif vl.size <= 3 -%}{%- assign vl = f.label | append: ' ' | append: v.label -%}{%- endif -%}
-        <a class="od-chipx" href="{{ v.url_to_remove }}" aria-label="{{ 'listing.remove_filter' | t: name: v.label }}"><span class="od-chipx__t">{{ vl }}</span><span class="od-chipx__x" aria-hidden="true">&times;</span></a>
+        <a class="od-chipx" href="{{ v_url }}" aria-label="{{ 'listing.remove_filter' | t: name: v.label }}"><span class="od-chipx__t">{{ vl }}</span><span class="od-chipx__x" aria-hidden="true">&times;</span></a>
       {%- endfor -%}
     {%- endif -%}
   {%- endfor -%}

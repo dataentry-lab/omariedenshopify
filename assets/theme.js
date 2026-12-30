@@ -983,7 +983,7 @@
           dec.cats.map((c) => '<a class="od-search-brands__link" href="' + esc(catUrl(c, dec.kind === 'cat' ? dec.asked : null)) + '">' + esc(c.p) + '</a>').join('') + '</div>';
       }
       const label = dec.kind === 'brand' ? tt('search-brand', 'Search __NAME__').replace('__NAME__', dec.name)
-        : dec.kind === 'cat' ? tt('shop-cat', 'Shop __NAME__').replace('__NAME__', other && dec.colour ? dec.name + ' ' + tt('in-colour', '__COLOUR__').replace('__COLOUR__', dec.word) : (dec.colour ? dec.colour + ' ' : '') + dec.name) : '';
+        : dec.kind === 'cat' ? tt('shop-cat', 'Shop __NAME__').replace('__NAME__', other && dec.colour ? dec.name + ' ' + dec.word : (dec.colour ? dec.colour + ' ' : '') + dec.name) : '';
       const buttons = dec.kind === 'none'
         ? '<button type="button" class="_btn_lnddl_30 _viewAllBtn_j9u6d_377" data-search-submit>' + OD.t.viewResults + '</button>'
         : '<a class="_btn_lnddl_30 _viewAllBtn_j9u6d_377 od-search-go" href="' + esc(dec.url) + '" data-search-go>' + esc(label) + '</a>' +
