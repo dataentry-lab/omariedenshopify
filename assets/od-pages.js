@@ -67,7 +67,9 @@
      - Asked for long ago (early loading, pointer on the link): it is here, leave at once. */
   const asked = new Map(), LINE = navigator.connection || {}, RULES = !!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'));
   const usual = () => Math.min(1000, Math.max(300, +ss('od_ms') || 650));
-  const early = () => RULES && !LINE.saveData && +(ss('od_sr') || 0) < Date.now();
+  /* Chrome loads nothing early while a service worker controls the page (seen 30 Dec 2026: an empty /serviceworker.js, not from this theme) */
+  const SW = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+  const early = () => RULES && !SW() && !LINE.saveData && +(ss('od_sr') || 0) < Date.now();
   function leave(a, u) { // true = this file goes to the page itself
     if (!kind(u) || a.closest('[data-listing-ajax], [data-listing-cats]')) { wait(a, over === a.href && performance.now() - since > 250); return false; }
     const now = Date.now(), at = asked.get(a.href) || (over === a.href && performance.now() - since > 150 ? now - (performance.now() - since) + 150 : 0), age = at ? now - at : 0, ask = early();
@@ -288,7 +290,7 @@ const CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" style="visibility:
     const slow = net.effectiveType === '3g', most = slow ? 10 : 20;
     if (slow) { left.product /= 2; left.menu = 2; }
     const quick = () => !/2g/.test(net.effectiveType || '') && !(net.effectiveType === '3g' && net.downlink < .7);
-    const may = () => !off && !document.hidden && !net.saveData && quick() && +(ss('od_pf_off') || 0) < Date.now() && !sh && !sheet;
+    const may = () => !off && !SW() && !document.hidden && !net.saveData && quick() && +(ss('od_pf_off') || 0) < Date.now() && !sh && !sheet;
     OD.pages.refused = () => { off = true; ss('od_pf_off', String(Date.now() + 600000)); };
     function ask(a, kindOf) {
       const u = new URL(a.href), key = u.pathname + u.search, now = Date.now(), log = get('od_pf').filter((x) => now - x[0] < 300000);
