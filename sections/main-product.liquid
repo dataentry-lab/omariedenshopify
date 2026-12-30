@@ -65,6 +65,15 @@
   assign care = product.metafields[care_parts[0]][care_parts[1]].value
   assign media_count = product.media.size
   comment
+    30 Dec 2026: the photo of the shown colour comes first in the page itself (theme.js filters the gallery to that colour
+    later), so the page does not start with another colour's photo and the tapped card photo can glide to it.
+  endcomment
+  assign lead_media = nil
+  assign gallery_mode = settings.gallery_color_mode | default: 'filter'
+  if hid_idx0 > -1 and gallery_mode == 'filter' and current.featured_media.media_type == 'image'
+    assign lead_media = current.featured_media
+  endif
+  comment
     10 Nov 2026: pre-order (snippets/preorder-data.liquid): note above the button, button label, line under it,
     order line property "Pre-order". po_flag = on / closed (cap reached, shown as sold out) / empty
   endcomment
@@ -136,10 +145,23 @@
         <div class="_ProductThumbnail_1cnez_107">
           <button type="button" aria-label="{{ 'products.product.scroll_up' | t }}" class="_ThumbArrow_1cnez_137 undefined _ThumbArrowDisabled_1cnez_155" disabled data-thumb-up><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
           <div class="_ThumbScroll_1cnez_126" data-thumb-scroll>
+            {%- assign media_first = true -%}
+            {%- for pass in (1..2) -%}
+            {%- if lead_media == nil and pass == 1 -%}{%- continue -%}{%- endif -%}
             {%- for media in product.media -%}
-              <div role="button" tabindex="0" class="_MediaCol_1cnez_160 {% if forloop.first %}_active_1cnez_180{% endif %}" data-thumb data-media-id="{{ media.id }}">
+              {%- liquid
+                if pass == 1 and media.id != lead_media.id
+                  continue
+                endif
+                if pass == 2 and lead_media and media.id == lead_media.id
+                  continue
+                endif
+              -%}
+              <div role="button" tabindex="0" class="_MediaCol_1cnez_160 {% if media_first %}_active_1cnez_180{% endif %}" data-thumb data-media-id="{{ media.id }}">
                 <div class="_globalImg_1tf1q_38 undefined"><img fetchpriority="auto" alt="{{ media.alt | escape }}" src="{{ media | image_url: width: 160 }}" loading="lazy"></div>
               </div>
+              {%- assign media_first = false -%}
+            {%- endfor -%}
             {%- endfor -%}
           </div>
           <button type="button" aria-label="{{ 'products.product.scroll_down' | t }}" class="_ThumbArrow_1cnez_137 undefined {% if media_count < 6 %}_ThumbArrowDisabled_1cnez_155{% endif %}" {% if media_count < 6 %}disabled{% endif %} data-thumb-down><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
@@ -149,19 +171,33 @@
             <div class="od-pdp__badges" aria-hidden="true">{% if product.available and po_flag != 'closed' %}{% render 'product-badges', product: product, limit: 2, price: current.price, compare: current.compare_at_price %}{% elsif settings.badge_soldout_enabled != false %}<span class="od-card__badge {% if cs_flag == 'on' %}od-card__badge--soon{% else %}od-card__badge--sand{% endif %}">{{ sold_label }}</span>{% endif %}</div>
             <div class="swiper sliderBorder product_carousel {% if rtl %}custom_rtl{% endif %}" dir="{% if rtl %}rtl{% else %}ltr{% endif %}" data-swiper="product">
               <div class="swiper-wrapper">
+                {%- assign media_first = true -%}
+                {%- for pass in (1..2) -%}
+                {%- if lead_media == nil and pass == 1 -%}{%- continue -%}{%- endif -%}
                 {%- for media in product.media -%}
+                  {%- liquid
+                    if pass == 1 and media.id != lead_media.id
+                      continue
+                    endif
+                    if pass == 2 and lead_media and media.id == lead_media.id
+                      continue
+                    endif
+                  -%}
                   <div class="swiper-slide" data-media-id="{{ media.id }}">
-                    <div class="_zoomWrap_1cnez_226">
+                    <div class="_zoomWrap_1cnez_226"{% if media_first and media.media_type == 'image' %} id="od-glide-main" data-glide-main="{{ media | image_url: width: 600 | split: '?' | first | split: '/' | last | escape }}"{% endif %}>
                       {%- if media.media_type == 'image' -%}
-                        <img alt="{{ media.alt | escape }}" class="_zoomImg_1cnez_240" draggable="false" src="{{ media | image_url: width: 1000 }}" srcset="{{ media | image_url: width: 600 }} 600w, {{ media | image_url: width: 1000 }} 1000w, {{ media | image_url: width: 1600 }} 1600w" sizes="(max-width: 768px) 100vw, 500px" width="{{ media.width }}" height="{{ media.height }}" style="transform-origin: 50% 50%; transform: scale(1);" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+                        <img alt="{{ media.alt | escape }}" class="_zoomImg_1cnez_240" draggable="false" src="{{ media | image_url: width: 1000 }}" srcset="{{ media | image_url: width: 600 }} 600w, {{ media | image_url: width: 1000 }} 1000w, {{ media | image_url: width: 1600 }} 1600w" sizes="(max-width: 768px) 100vw, 500px" width="{{ media.width }}" height="{{ media.height }}" style="transform-origin: 50% 50%; transform: scale(1);" {% if media_first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
                       {%- else -%}
                         {{ media | media_tag: image_size: '1000x' }}
                       {%- endif -%}
                     </div>
                   </div>
-                {%- else -%}
-                  <div class="swiper-slide"><div class="_zoomWrap_1cnez_226"><img class="_zoomImg_1cnez_240" src="{{ 'images_fallback.svg' | asset_url }}" alt=""></div></div>
+                  {%- assign media_first = false -%}
                 {%- endfor -%}
+                {%- endfor -%}
+                {%- if media_count == 0 -%}
+                  <div class="swiper-slide"><div class="_zoomWrap_1cnez_226"><img class="_zoomImg_1cnez_240" src="{{ 'images_fallback.svg' | asset_url }}" alt=""></div></div>
+                {%- endif -%}
               </div>
               <div class="swiper-button-prev"></div>
               <div class="swiper-button-next"></div>

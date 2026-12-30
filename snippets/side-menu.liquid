@@ -7,6 +7,7 @@
   Level 2: one panel per department, slides in over level 1 inside the same drawer.
   Opened through the modal system: OD.openModal('menu') / data-open-modal="menu" (od-menu.js also
   redirects the header hamburger [data-open-mobile-nav] here).
+  30 Dec 2026: the groups of level 2 are opened by od-menu.js (data-sm-acc, unfolds with grid rows), not by theme.js data-accordion.
 {%- endcomment -%}
 {%- liquid
   assign brands_default = routes.root_url | append: '/pages/discover-all-brands' | replace: '//', '/'
@@ -92,7 +93,7 @@
         <div>
           <div class="_accountContainer_1w9c3_214">
             <ul>
-              <li class="_accountItem_1w9c3_232" {% if customer %}onclick="window.location.href='{{ routes.root_url | append: '/pages/my-account' | replace: '//', '/' }}'"{% else %}data-open-modal="login"{% endif %}>
+              <li class="_accountItem_1w9c3_232" {% if customer %}data-sm-go="{{ routes.root_url | append: '/pages/my-account' | replace: '//', '/' }}"{% else %}data-open-modal="login"{% endif %}>
                 <div class="_iconContainer_16tu5_35">
                   <div class="_globalImg_1tf1q_38 _icon_16tu5_30 _imgClass_1w9c3_249"><img width="24" height="24" fetchpriority="auto" alt="" src="{{ 'icons_light_profile.svg' | asset_url }}"></div>
                   <p><span>{% if customer %}{{ 'header.my_account' | t }}{% else %}{{ 'header.sign_in_or_register' | t }}{% endif %}</span></p>
@@ -152,10 +153,10 @@
           {%- comment -%} Round 9: every sub-group is the same closed accordion row (title, plus, "View all" inside) {%- endcomment -%}
           {%- for sub in link.links -%}
             {%- if settings.hide_empty_cats and sub.type == 'collection_link' and sub.object.all_products_count == 0 -%}{%- unless sub.active or sub.child_active -%}{%- continue -%}{%- endunless -%}{%- endif -%}
-            <div class="_accordion_container_ve0fr_30 od-sm__acc" data-accordion>
+            <div class="_accordion_container_ve0fr_30 od-sm__acc" data-sm-acc>
               <div>
-                <button type="button" class="_menu_button_ve0fr_36 od-sm__accBtn " data-accordion-toggle><span>{{ sub.title | downcase }}</span><span class="_icon_ve0fr_59 "><div class="_globalImg_1tf1q_38 _icon__img_ve0fr_59"><img width="16" height="16" alt="" src="{{ 'icons_light_plus.svg' | asset_url }}" data-icon-plus="{{ 'icons_light_plus.svg' | asset_url }}" data-icon-minus="{{ 'icons_light_minus.svg' | asset_url }}"></div></span></button>
-                <div class="_content_ve0fr_84 od-sm__accContent" style="height: 0px; overflow: hidden; transition: height 0.3s; margin-bottom: 0px;" data-accordion-content>
+                <button type="button" class="_menu_button_ve0fr_36 od-sm__accBtn" data-sm-acc-btn aria-expanded="false"><span>{{ sub.title | downcase }}</span><span class="_icon_ve0fr_59 "><div class="_globalImg_1tf1q_38 _icon__img_ve0fr_59"><img width="16" height="16" alt="" src="{{ 'icons_light_plus.svg' | asset_url }}" data-icon-plus="{{ 'icons_light_plus.svg' | asset_url }}" data-icon-minus="{{ 'icons_light_minus.svg' | asset_url }}"></div></span></button>
+                <div class="od-sm__accContent">
                   <ul class="od-sm__links">
                     {%- assign sub_name = sub.title | downcase -%}
                     <li class="od-sm__viewAllSub"><a href="{{ sub.url }}">{{ 'header.view_all' | t: name: sub_name }}</a></li>
@@ -265,10 +266,10 @@
                 assign list = list | sort_natural
               endif
             -%}
-            <div class="_accordion_container_ve0fr_30 od-sm__acc" data-accordion>
+            <div class="_accordion_container_ve0fr_30 od-sm__acc" data-sm-acc>
               <div>
-                <button type="button" class="_menu_button_ve0fr_36 od-sm__accBtn " data-accordion-toggle><span>{{ heading | downcase }}</span><span class="_icon_ve0fr_59 "><div class="_globalImg_1tf1q_38 _icon__img_ve0fr_59"><img width="16" height="16" alt="" src="{{ 'icons_light_plus.svg' | asset_url }}" data-icon-plus="{{ 'icons_light_plus.svg' | asset_url }}" data-icon-minus="{{ 'icons_light_minus.svg' | asset_url }}"></div></span></button>
-                <div class="_content_ve0fr_84 od-sm__accContent" style="height: 0px; overflow: hidden; transition: height 0.3s; margin-bottom: 0px;" data-accordion-content>
+                <button type="button" class="_menu_button_ve0fr_36 od-sm__accBtn" data-sm-acc-btn aria-expanded="false"><span>{{ heading | downcase }}</span><span class="_icon_ve0fr_59 "><div class="_globalImg_1tf1q_38 _icon__img_ve0fr_59"><img width="16" height="16" alt="" src="{{ 'icons_light_plus.svg' | asset_url }}" data-icon-plus="{{ 'icons_light_plus.svg' | asset_url }}" data-icon-minus="{{ 'icons_light_minus.svg' | asset_url }}"></div></span></button>
+                <div class="od-sm__accContent">
                   <ul class="od-sm__links">
                     {%- if block.settings.all_link -%}<li class="od-sm__viewAllSub"><a href="{{ ds_all_link }}">{{ ds_all }}</a></li>{%- endif -%}
                     {%- for v in list -%}

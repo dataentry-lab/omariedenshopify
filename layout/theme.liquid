@@ -86,6 +86,45 @@
     {%- if og_img != '' %}<meta property="og:image" content="https:{{ og_img }}">{% endif %}
     <meta name="twitter:card" content="summary_large_image">
     {%- if settings.head_verification != blank -%}{{ settings.head_verification }}{%- endif -%}
+    {%- unless settings.smooth_pages == false -%}
+    {%- comment -%}
+      Smooth page change (30 Dec 2026, Theme settings > Movement). The movement itself is in assets/od-motion.css, the rest in assets/od-pages.js.
+      Inline because "pagereveal" fires before the first paint, a deferred file would be too late and a blocking one would cost a request.
+      od_vt = what the page before left for this one: h = its header (0 none, 1 solid, 2 light over a banner), v = side an open panel leaves to, g = file name of the photo that travels, i = its address.
+    {%- endcomment -%}
+    <style>@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
+    <script>
+    (function(){
+      var H=document.documentElement,K='od_vt',s;
+      function take(){try{var x=JSON.parse(sessionStorage.getItem(K)||'null');sessionStorage.removeItem(K);return x&&Date.now()-x.t<15000?x:null}catch(e){return null}}
+      function seen(n){var r=n.getBoundingClientRect();return r.width>40&&r.right>20&&r.left<innerWidth-20&&r.bottom>90&&r.top<innerHeight-40}
+      /* coming from a page of the shop: the old page stays until the start of the content (or the photo that travels) has arrived, never an empty page */
+      try{
+        s=JSON.parse(sessionStorage.getItem(K)||'null');
+        if(s&&Date.now()-s.t<15000){var l=document.createElement('link');l.rel='expect';l.setAttribute('blocking','render');l.href='#'+(s.g&&/\/products\//.test(location.pathname)?'od-glide-main':'od-main-start');document.head.appendChild(l)}
+      }catch(e){}
+      addEventListener('pagereveal',function(e){
+        document.querySelectorAll('[data-od-vtn]').forEach(function(n){n.style.viewTransitionName='';n.removeAttribute('data-od-vtn')});
+        H.removeAttribute('data-od-vt');H.removeAttribute('data-od-hd');s=take();
+        var v=e.viewTransition;if(!v||!s)return;
+        if(s.v)H.setAttribute('data-od-vt',s.v);
+        var h=document.querySelector('[data-header]');
+        if((!h?0:h.getAttribute('data-dark')==='true'&&scrollY<=40?2:1)!==s.h)H.setAttribute('data-od-hd','');
+        var n=null,q;
+        if(s.g){
+          q='="'+CSS.escape(s.g)+'"]';n=document.querySelector('[data-glide-main'+q);
+          if(!n&&s.b)n=[].filter.call(document.querySelectorAll('.od-card__media[data-glide'+q),function(c){var a=c.querySelector('a[href]');return a&&a.pathname===s.b&&seen(c)})[0];
+          if(n&&seen(n)){
+            n.style.viewTransitionName='od-photo';n.setAttribute('data-od-vtn','');
+            var m=n.matches('[data-glide-main]')&&n.querySelector('img');
+            if(m&&s.i&&!(m.complete&&m.naturalWidth)){n.style.background='url('+JSON.stringify(s.i)+') 50%/cover no-repeat';m.addEventListener('load',function(){setTimeout(function(){n.style.background=''},200)},{once:true})}
+          }
+        }
+        v.finished.catch(function(){}).then(function(){H.removeAttribute('data-od-vt');H.removeAttribute('data-od-hd');if(n){n.style.viewTransitionName='';n.removeAttribute('data-od-vtn')}});
+      });
+    })();
+    </script>
+    {%- endunless %}
     {{ content_for_header }}
 
     <link rel="preload" as="font" href="{{ 'bricolage.ttf' | asset_url }}" type="font/ttf" crossorigin>
@@ -93,6 +132,7 @@
     {%- if rtl -%}
       <link rel="preload" as="font" href="{{ 'IBMPlexArabic-Regular.otf' | asset_url }}" type="font/otf" crossorigin>
     {%- endif -%}
+    {{ 'od-motion.css' | asset_url | stylesheet_tag }}
     {{ 'omarieden.css' | asset_url | stylesheet_tag }}
     {{ 'theme-shopify.css' | asset_url | stylesheet_tag }}
     {{ 'od-round9.css' | asset_url | stylesheet_tag }}
@@ -107,6 +147,7 @@
     <script>
       window.OD = {
         rtl: {{ rtl | json }},
+        motion: { pages: {% if settings.smooth_pages == false %}false{% else %}true{% endif %}, hint: {% if settings.swipe_hint == false %}false{% else %}true{% endif %} },
         locale: {{ request.locale.iso_code | json }},
         rootUrl: {{ routes.root_url | json }},
         cartUrl: {{ routes.cart_url | json }},
@@ -205,6 +246,26 @@
       {%- unless rx_portal -%}{%- sections 'header-group' -%}{%- endunless -%}
       {%- render 'bag-sync' -%}
       {%- render 'bag-time' -%}
+      {%- unless settings.smooth_pages == false or request.design_mode -%}
+      {%- comment -%}
+        A page that was fetched early (speculation rules below) can hold the bag of a moment ago. od_cart_at = time of the last bag change by the
+        shop's clock (assets/od-pages.js), now = when this page was made, od_cart_n = the number the page before showed. Only when the page is older: that number is shown
+        in the first paint and od-pages.js reads the bag once. In every other case nothing happens and nothing is asked.
+      {%- endcomment -%}
+      <script>
+      (function(){
+        var OD=window.OD,n,p;try{p=performance.getEntriesByType('navigation')[0]}catch(e){}
+        if(!p||p.deliveryType!=='navigational-prefetch')return;
+        try{var late=+localStorage.getItem('od_cart_at')>={{ 'now' | date: '%s' }}000-1000;n=sessionStorage.getItem('od_cart_n')}catch(e){return}
+        n=n===null||isNaN(+n)?null:+n;
+        if(OD.bagOut||OD.bag&&OD.bag.show||!late&&(n===null||n===OD.cartCount))return;
+        OD.cartStale=true;if(!late||n===null)return;
+        OD.cartCount=n;if(OD.gwp)OD.gwp.items=n;
+        document.querySelectorAll('[data-cart-count]').forEach(function(el){el.textContent=n});
+        document.querySelectorAll('[data-cart-count-wrap]').forEach(function(el){el.style.setProperty('display',n>0?'flex':'none','important')});
+      })();
+      </script>
+      {%- endunless -%}
       <main id="MainContent">
         {%- comment -%} no breadcrumbs on the home page or on pages with the transparent header (about, contact, faqs), client 7 Sep {%- endcomment -%}
         {%- unless request.page_type == 'index' or request.page_type == 'password' or request.page_type == '404' or dark_header or rx_portal -%}
@@ -221,6 +282,7 @@
           <div class="od-crumbs-wrap{% if crumbs_overlay %} od-crumbs-wrap--overlay{% endif %}"><div class="_container_1kxnl_30">{% render 'breadcrumbs' %}</div></div>
         {%- endunless -%}
         {%- if request.page_type == 'index' -%}<h1 class="od-visually-hidden">{{ 'general.meta.home_h1' | t }}</h1>{%- endif -%}
+<i id="od-main-start" hidden></i>
 {{ content_for_layout }}
         <div data-od-toaster style="position: fixed; z-index: 9999; inset: 16px; pointer-events: none;"></div>
       </main>
@@ -260,5 +322,21 @@
     <script src="{{ 'od-menu.js' | asset_url }}" defer></script>
     <script src="{{ 'od-listing.js' | asset_url }}" defer></script>
     <script src="{{ 'od-blocks.js' | asset_url }}" defer></script>
+    {%- unless settings.smooth_pages == false or request.design_mode %}
+    <script src="{{ 'od-pages.js' | asset_url }}" defer></script>
+    {%- comment -%}
+      Early loading: Chrome and Edge fetch a page while the pointer rests on its link or the finger goes down (two at a time, kept five minutes).
+      Only fetched, never run, so nothing is counted twice. Only products, collections, pages and blogs; bag, checkout, account, search, apps and
+      discount addresses are never in the list. Safari and Firefox do not know these rules and load pages as before.
+    {%- endcomment -%}
+    {%- assign r = routes.root_url | append: '/' | replace: '//', '/' -%}
+    <script type="speculationrules">
+    {"prefetch":[{"source":"document","where":{"and":[
+      {"href_matches":["{{ r }}products/*","{{ r }}collections/*","{{ r }}pages/*","{{ r }}blogs/*"]},
+      {"not":{"href_matches":["{{ r }}pages/my-account*","{{ r }}pages/returns-portal*","{{ r }}pages/wishlist*","/*\\?*(^|&)(add|remove|download|country|currency|locale|return_to|checkout)=*"]}},
+      {"not":{"selector_matches":["[target=_blank]","[download]","[data-open-wishlist]","[data-acct-logout]","[data-listing-ajax] a","[data-listing-cats] a","[data-filter-form] a"]}}
+    ]},"eagerness":"moderate"}]}
+    </script>
+    {%- endunless %}
   </body>
 </html>

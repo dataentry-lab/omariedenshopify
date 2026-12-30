@@ -367,6 +367,7 @@
     const id = ++asked, w = writes;
     try {
       const cart = await fetchCart();
+      if (isOpen() && OD.settled) await OD.settled(); // the drawer is sliding in: rows are drawn when it stands still
       if (id !== asked) return;
       if (w !== writes || running) { if (!running) return sync(); resync = true; return; } // a request of this file is on its way: read again after it
       render(cart);
@@ -503,12 +504,15 @@
     return running;
   }
 
+  /* the photos are asked for as soon as the finger or the mouse is on the bag icon, not when the drawer already moves */
+  const early = () => $$(DRAWER.host + ' img[loading="lazy"]').forEach((i) => { i.loading = 'eager'; });
+  ['pointerover', 'touchstart'].forEach((ev) => on(document, ev, (e) => { if (OD.cartUrl && e.target.closest && e.target.closest('[data-header] a[href^="' + OD.cartUrl + '"]')) early(); }, { passive: true }));
   function open() {
     if (!drawer()) return;
-    $$(DRAWER.host + ' img[loading="lazy"]').forEach((i) => { i.loading = 'eager'; });
+    early();
     OD.openModal('cart');
     const close = $('[data-cart-drawer] [data-close-modal]');
-    close && setTimeout(() => { try { close.focus({ preventScroll: true }); } catch (e) {} }, 350);
+    close && OD.settled().then(() => { if (isOpen()) try { close.focus({ preventScroll: true }); } catch (e) {} });
   }
 
   /* ---------- header bag icon → drawer (not on the cart page itself) ---------- */

@@ -1236,6 +1236,25 @@
     ]
   },
   {
+    "name": "Movement",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "smooth_pages",
+        "label": "Smooth change from page to page",
+        "default": true,
+        "info": "The header stays, the new page rises softly, a tapped photo moves to the product page. Pages are fetched when a link is touched, a thin line shows when a page takes a moment. Browsers that cannot do it change pages as before."
+      },
+      {
+        "type": "checkbox",
+        "id": "swipe_hint",
+        "label": "Show once that product photos can be swiped (phone)",
+        "default": true,
+        "info": "One product card moves to its second photo and back, once per page and visit."
+      }
+    ]
+  },
+  {
     "name": "Analytics",
     "settings": [
       {

@@ -5,30 +5,15 @@
    adds the slide-in motion and the Figma adjustments (widths, compact stepper, pinned footer).
    ========================================================================== */
 
-/* ---- panel: 480px, slides in from the right (EN) / left (AR) after the backdrop fades ---- */
+/* ---- panel: 480px, from the right (EN) / left (AR), full screen on phones; movement: theme-shopify.css "panels" ---- */
 .od-cartd {
   width: 480px;
   max-width: calc(100vw - 48px);
   background-color: #fcf8f2;
   overflow: hidden;                      /* the body scrolls, not the panel */
-  opacity: 0;
-  visibility: hidden;
-  transform: translateX(calc(100% + 24px));
-  transition: transform .45s cubic-bezier(.22, 1, .36, 1) .12s, opacity .3s ease .12s, visibility 0s linear .6s;
 }
-.od-cartd--rtl { transform: translateX(calc(-100% - 24px)); }
-.od-cartd._show_1bfe0_289 {
-  opacity: 1;
-  visibility: visible;
-  transform: translateX(0);
-  transition: transform .45s cubic-bezier(.22, 1, .36, 1) .12s, opacity .3s ease .12s, visibility 0s;
-}
-[data-modal-backdrop="cart"] { transition: opacity .3s ease, visibility .3s ease; }
 @media only screen and (max-width: 768px) {
   .od-cartd, .od-cartd--rtl { width: 100vw; max-width: 100vw; height: 100%; top: 0; right: 0; left: 0; border-radius: 0; }
-  .od-cartd { transform: translateX(100%); }
-  .od-cartd--rtl { transform: translateX(-100%); }
-  .od-cartd._show_1bfe0_289 { transform: translateX(0); }
 }
 
 .od-cartd__inner { display: flex; flex-direction: column; height: 100%; min-height: 0; }
@@ -150,11 +135,6 @@
 .od-cartd__viewbag > a { display: inline-block; font-family: Bricolage, sans-serif; font-size: 16px; line-height: 1.4; letter-spacing: .02em; text-transform: uppercase; color: var(--maroon) !important; text-decoration: none !important; border-bottom: 1px solid var(--maroon); padding-bottom: 2px; }
 :dir(rtl) .od-cartd__viewbag > a { font-family: Arabic-Regular; }
 @media only screen and (max-width: 768px) { .od-cartd__footer { padding: 20px 16px 24px !important; } }
-
-/* reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  .od-cartd, .od-cartd._show_1bfe0_289, [data-modal-backdrop="cart"] { transition-duration: .01s; transition-delay: 0s; }
-}
 
 /* skeleton shown on first open while cart.js loads (client-side render, Sep 6) */
 .od-cartd__skeleton { padding: 20px 24px; }

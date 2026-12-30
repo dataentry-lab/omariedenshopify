@@ -11,7 +11,7 @@ button { font: inherit; color: inherit; }
 [data-wishlist-toggle].is-active img { filter: none; }
 
 /* react-hot-toast replica */
-.od-toast-wrap { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: center; transition: 230ms cubic-bezier(0.21, 1.02, 0.73, 1); transform: translateY(-150%); opacity: 0; }
+.od-toast-wrap { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: center; transition: transform .23s cubic-bezier(.21, 1.02, .73, 1), opacity .23s cubic-bezier(.21, 1.02, .73, 1); transform: translateY(-150%); opacity: 0; }
 .od-toast-wrap.is-in { transform: translateY(0); opacity: 1; }
 .od-toast-wrap.is-out { transform: translateY(-150%); opacity: 0; }
 .od-toast { display: flex; align-items: center; background: #595b33; color: #fff; line-height: 1.3; will-change: transform; box-shadow: 0 3px 10px rgba(0,0,0,.1), 0 3px 3px rgba(0,0,0,.05); max-width: 350px; pointer-events: auto; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-family: Bricolage, sans-serif; }
@@ -289,12 +289,9 @@ button._login_with_social_button_111bg_296 { width: 100%; font-family: inherit; 
 .od-stl__name { font-family: "Basteleur Moonlight", serif; font-size: 18px; }
 :dir(rtl) .od-stl__label, :dir(rtl) .od-stl__name { font-family: Arabic-Regular; }
 
-/* drawer: slides in from the right (EN) / left (AR), blur backdrop fades first. Matches Figma "Look Name" drawer. */
-.od-stl-backdrop { transition: opacity .3s ease, visibility .3s ease; }
-.od-stl-backdrop.od-show { opacity: 1; visibility: visible; }
-.od-stl-drawer { top: 0; bottom: 0; height: 100%; width: 520px; max-width: 100vw; right: 0; left: auto; border-radius: 0; background: #FAF7F0; opacity: 0; visibility: hidden; transform: translateX(100%); transition: transform .45s cubic-bezier(.22,1,.36,1) .15s, opacity .3s ease .15s, visibility 0s linear .6s; }
-.od-stl-drawer--rtl { right: auto; left: 0; transform: translateX(-100%); }
-.od-stl-drawer.od-show { opacity: 1; visibility: visible; transform: translateX(0); transition: transform .45s cubic-bezier(.22,1,.36,1) .15s, opacity .3s ease .15s, visibility 0s; }
+/* drawer: slides in from the right (EN) / left (AR), movement: "panels" at the end of this file. Matches Figma "Look Name" drawer. */
+.od-stl-drawer { top: 0; bottom: 0; height: 100%; width: 520px; max-width: 100vw; right: 0; left: auto; border-radius: 0; background: #FAF7F0; }
+.od-stl-drawer--rtl { right: auto; left: 0; }
 @media (max-width: 560px) { .od-stl-drawer, .od-stl-drawer--rtl { width: 100%; } }
 .od-stl-drawer__header { padding: 24px 24px 12px !important; background: #FAF7F0 !important; }
 .od-stl-drawer__header h2 { font-family: Bricolage, sans-serif !important; font-weight: 700 !important; font-size: 26px !important; line-height: 1.2 !important; color: var(--maroon) !important; }
@@ -685,3 +682,48 @@ html.od-cur-wait :has(> ._sar_1ef42_1) { opacity: 0; }
 ._des_w43v1_35 p:has(.od-sarnum) { display: block !important; }
 ._des_w43v1_35 .od-sarnum { white-space: nowrap; }
 ._des_w43v1_35 .od-sarnum > ._sar_1ef42_1 { display: inline-block; vertical-align: -1px; margin-inline-end: 4px; }
+
+/* ==========================================================================
+   30 Dec 2026: panels. One movement for everything that opens through OD.openModal (theme.js): it starts at once, a side panel slides
+   fully in (.52s) and out (.48s) and does not fade while it moves, the page behind it is tinted and cleared in .42s. A panel is hidden
+   only when its way out is over. Only transform and opacity move. The side menu (od-menu.css) and the quick view (od-card.css) have
+   their own rules, the filter popup is in od-listing.css, the exchange panel of the returns page in od-portal.css.
+   ========================================================================== */
+[data-modal-backdrop] { opacity: 0; visibility: hidden; pointer-events: none; touch-action: none; transition: opacity .42s cubic-bezier(.4, 0, .2, 1), visibility 0s linear .42s; }
+[data-modal-backdrop]:is(._backdropShow_111bg_37, ._backdropShow_1bfe0_295, ._backdropShow_pdb61_246, ._backdropShow_rmug7_216, ._backdropShow_j9u6d_48, .od-show, .is-open) { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .42s cubic-bezier(.4, 0, .2, 1), visibility 0s; }
+/* blurring the whole page is worked out again for every picture of the movement: phones and tablets get a plain tint of the same colour */
+@media (hover: none), (max-width: 1024px) { [data-modal-backdrop] { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(70, 60, 50, .42); } }
+
+:is(.od-cartd, .od-szg, .od-stl-drawer, ._modalAddCls_pdb61_201, ._modalAddCls_rmug7_176)[data-modal] { --od-off: calc(100% + 24px); opacity: 1; visibility: hidden; pointer-events: none; transform: translate3d(var(--od-off), 0, 0); will-change: transform; transition: transform .48s var(--od-out, cubic-bezier(.45, .05, .2, 1)), visibility 0s linear .48s; }
+:is(.od-cartd--rtl, .od-stl-drawer--rtl, ._modalAddCls_pdb61_201:not(._modalAddClsRtl_pdb61_201, .od-szg), ._modalAddCls_rmug7_176)[data-modal], [dir=rtl] .od-szg[data-modal] { --od-off: calc(-100% - 24px); }
+[data-modal]:is(._show_1bfe0_289, ._show_pdb61_240, ._show_rmug7_210, .od-stl-drawer.od-show) { visibility: visible; pointer-events: auto; transform: none; transition: transform .52s var(--od-in, cubic-bezier(.32, .72, 0, 1)), visibility 0s; }
+
+/* sign in: a small card under the header, it rises and fades; on phones a full page from the side. Search: comes down from the top edge */
+._modalAddCls_111bg_195[data-modal], ._modalAddClsRtl_111bg_195[data-modal], ._modalAddCls_j9u6d_30[data-modal] { opacity: 0; visibility: hidden; pointer-events: none; transform: translate3d(0, var(--od-rise, 14px), 0); transition: opacity .4s ease, transform .48s var(--od-out, cubic-bezier(.45, .05, .2, 1)), visibility 0s linear .48s; }
+._modalAddCls_j9u6d_30[data-modal] { --od-rise: -20px; }
+[data-modal]:is(._show_111bg_30, ._show_j9u6d_42) { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: opacity .4s ease, transform .52s var(--od-in, cubic-bezier(.32, .72, 0, 1)), visibility 0s; }
+@media only screen and (max-width: 480px) {
+  ._modalAddCls_111bg_195[data-modal], ._modalAddClsRtl_111bg_195[data-modal] { opacity: 1; will-change: transform; transform: translate3d(100%, 0, 0); transition: transform .48s var(--od-out, cubic-bezier(.45, .05, .2, 1)), visibility 0s linear .48s; }
+  ._modalAddClsRtl_111bg_195[data-modal] { transform: translate3d(-100%, 0, 0); }
+  [data-modal]._show_111bg_30 { transform: none; transition: transform .52s var(--od-in, cubic-bezier(.32, .72, 0, 1)), visibility 0s; }
+}
+@media only screen and (min-width: 480px) and (max-width: 768px) { ._modalAddClsRtl_pdb61_201 { right: 0; } } /* full width there: no gap beside it in Arabic */
+
+/* the page behind stands still: its scroll bar keeps its place (theme.js lockPage), a finger at the end of a list does not pull the page */
+html.od-gutter { scrollbar-gutter: stable; background-color: #dbd9cc; }
+[data-modal], [data-modal] ._content_9316i_45, .od-cartd__inner > *, .od-fp__pane { overscroll-behavior: contain; }
+
+/* texts that fold away (theme.js setAccordion) */
+.od-unfold[data-accordion-content] { display: grid; grid-template-rows: 0fr; height: auto; margin-bottom: 0; overflow: visible; visibility: hidden; transition: grid-template-rows .45s var(--od-soft, cubic-bezier(.22, 1, .36, 1)), visibility 0s linear .45s; }
+.od-unfold[data-accordion-content][data-accordion-open] { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .45s var(--od-soft, cubic-bezier(.22, 1, .36, 1)), visibility 0s; }
+.od-unfold__in { min-width: 0; min-height: 0; overflow: hidden; }
+.od-unfold__in::after { content: ""; display: block; height: 16px; }
+/* small lists (sort by, sizes, topics) */
+[data-select-options] { animation-duration: .3s !important; animation-timing-function: cubic-bezier(.22, 1, .36, 1) !important; }
+[data-select-options].is-bye { animation: od-list-bye .18s ease forwards !important; pointer-events: none; }
+@keyframes od-list-bye { to { opacity: 0; transform: translateY(-4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-modal]:not([data-side-menu], [data-quick-add]), [data-modal-backdrop], .od-unfold[data-accordion-content] { transition: none !important; }
+  [data-select-options] { animation: none !important; }
+}

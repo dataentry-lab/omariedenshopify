@@ -247,7 +247,6 @@ body.template-page-my-account ._myAccountContainer_16lzy_123 { padding-top: 24px
 
 /* Track order panel */
 .od-acct-drawer { --ease: cubic-bezier(.22, 1, .36, 1); }
-.od-acct-drawer.od-cartd { transition-duration: .55s, .35s, 0s; }
 .od-acct-track { width: 100%; color: #551c25; font: 400 14px/1.55 Bricolage, sans-serif; }
 .od-acct-track p, .od-acct-track h3, .od-acct-track h4 { margin: 0; color: #551c25; }
 .od-acct-track__h { font: 300 22px/1.35 "Basteleur Moonlight", serif; margin: 10px 0 4px !important; }

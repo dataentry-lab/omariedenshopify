@@ -1,6 +1,6 @@
 {%- comment -%}
   Product card v4 (round 9): product-driven badges top-left (max two, snippets/product-badges.liquid),
-  wishlist top-right, thin chevron arrows (desktop on hover, mobile always), dots, hover image swap (image 2 on desktop hover),
+  wishlist top-right, thin chevron arrows (desktop on hover, touch tablets always, phones swipe instead), dots, hover image swap (image 2 on desktop hover),
   maroon circle quick-view button (opens the shared quick-add drawer / bottom sheet),
   sandstone "Sold out" badge instead of the button when unavailable (image at 60%),
   brand, name + price, colour dots (the "n colour(s)" text was removed 10 Nov 2026).
@@ -305,7 +305,8 @@
   endfor
 -%}
 <div class="_new_in_trend_card_13l1w_130 od-card{% if rtl %} od-card--rtl{% endif %}{% if sold_out %} is-sold-out{% endif %}{% if late %} od-card--late{% endif %}" data-product-card data-od-card data-an="{{ an_d }}|{{ an_g }}|{{ an_c }}" data-product-id="{{ product.id }}" data-handle="{{ product.handle }}" data-color-index="{{ color_index }}" data-color-value="{{ card_colour_value | escape }}"{% if colour %} data-card-colour="{{ colour | escape }}"{% endif %}{% if settings.sale_filter_cards != false %} data-sale-pct="{{ card_pct }}" data-sale-tier="{{ card_tier }}"{% endif %}>
-  <div class="od-card__media">
+  {%- comment -%} 30 Dec 2026: data-glide = file name of the shown photo (kept up to date by od-card.js); the page change moves the photo to the product page when both show the same file {%- endcomment -%}
+  <div class="od-card__media"{% if img %} data-glide="{{ img | image_url: width: 600 | split: '?' | first | split: '/' | last | escape }}"{% endif %}>
     <a href="{{ card_url }}" class="od-card__link" data-card-image-link data-card-url="{{ product.url }}" aria-label="{{ product.title | escape }}">
       {%- if img -%}
         <img class="od-card__img" fetchpriority="auto" alt="{{ img.alt | default: product.title | escape }}" src="{{ img | image_url: width: 600 }}" srcset="{{ img | image_url: width: 300 }} 300w, {{ img | image_url: width: 600 }} 600w, {{ img | image_url: width: 900 }} 900w" sizes="(max-width: 480px) 50vw, 320px" width="{{ img.width }}" height="{{ img.height }}" loading="lazy" data-card-image>

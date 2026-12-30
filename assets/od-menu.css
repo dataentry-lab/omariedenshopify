@@ -35,19 +35,25 @@
   border-radius: 0; overflow: hidden;
   background-color: #fcf8f2; box-shadow: none;
   transform: translateX(-100%); visibility: hidden;
-  transition: transform .35s ease, visibility 0s linear .35s;
+  transition: transform var(--od-out-t, .48s) var(--od-out, cubic-bezier(.45, .05, .2, 1)), visibility 0s linear var(--od-out-t, .48s);
+  will-change: transform;
 }
 .od-sm--rtl { left: auto; right: 0; transform: translateX(100%); }
-.od-sm.od-sm--show { transform: translateX(0); visibility: visible; transition: transform .35s ease .1s, visibility 0s linear .1s; }
+.od-sm.od-sm--show { transform: translateX(0); visibility: visible; transition: transform var(--od-in-t, .52s) var(--od-in, cubic-bezier(.32, .72, 0, 1)), visibility 0s; }
+[data-modal-backdrop="menu"] { transition: opacity .42s cubic-bezier(.4, 0, .2, 1), visibility 0s linear .42s; }
+[data-modal-backdrop="menu"]._backdropShow_pdb61_246 { transition: opacity .42s cubic-bezier(.4, 0, .2, 1), visibility 0s; }
 @media only screen and (max-width: 768px) {
   .od-sm { width: 100vw; }
 }
 
 .od-sm__panel { position: absolute; inset: 0; display: flex; flex-direction: column; background-color: #fcf8f2; }
-.od-sm__panel--l1 { z-index: 1; }
-.od-sm__panel--l2 { z-index: 2; transform: translateX(100%); visibility: hidden; transition: transform .35s ease, visibility 0s linear .35s; }
+.od-sm__panel--l1 { z-index: 1; transition: transform .5s var(--od-in, cubic-bezier(.32, .72, 0, 1)), opacity .5s var(--od-in, cubic-bezier(.32, .72, 0, 1)); }
+/* level 1 steps back while level 2 slides over it */
+.od-sm.is-l2 .od-sm__panel--l1 { transform: translateX(-22%); opacity: .35; }
+.od-sm--rtl.is-l2 .od-sm__panel--l1 { transform: translateX(22%); }
+.od-sm__panel--l2 { z-index: 2; transform: translateX(100%); visibility: hidden; transition: transform .5s var(--od-in, cubic-bezier(.32, .72, 0, 1)), visibility 0s linear .5s; }
 .od-sm--rtl .od-sm__panel--l2 { transform: translateX(-100%); }
-.od-sm__panel--l2.is-open { transform: translateX(0); visibility: visible; transition: transform .35s ease, visibility 0s; }
+.od-sm__panel--l2.is-open { transform: translateX(0); visibility: visible; transition: transform .5s var(--od-in, cubic-bezier(.32, .72, 0, 1)), visibility 0s; }
 
 .od-sm__head { padding: 24px 24px 16px; border-bottom: 0; background-color: #fcf8f2; position: static; flex-shrink: 0; }
 .od-sm__head--l2 { padding-bottom: 20px; border-bottom: 1px solid rgba(85, 28, 37, .25); }
@@ -85,7 +91,7 @@
 .od-sm__links a:hover { opacity: .7; }
 :dir(rtl) .od-sm__links a { font-family: Arabic-Regular; }
 
-/* level 2 accordions (theme.js data-accordion) */
+/* level 2 groups (od-menu.js, data-sm-acc) */
 .od-sm__acc { max-width: 100%; margin: 0; border-top: 1px solid rgba(85, 28, 37, .15); }
 /* round 9: every sub-group is a closed accordion row; the last one gets a bottom rule */
 .od-sm__acc:last-child, .od-sm__acc:has(+ :not(.od-sm__acc)) { border-bottom: 1px solid rgba(85, 28, 37, .15); }
@@ -95,8 +101,11 @@
 .od-sm__accBtn > span:first-child { font-size: inherit; text-transform: capitalize; }
 .od-sm__viewAllSub a { text-transform: none; text-decoration: underline; text-underline-offset: 3px; }
 .od-sm__accBtn ._icon_ve0fr_59 { display: flex; align-items: center; flex-shrink: 0; }
-.od-sm__accContent { padding: 0; }
-.od-sm__accContent .od-sm__links { padding: 4px 0 8px; }
+.od-sm__accContent { display: grid; grid-template-rows: 0fr; color: #551c25; visibility: hidden; transition: grid-template-rows .4s var(--od-soft, cubic-bezier(.22, 1, .36, 1)), visibility 0s linear .4s; }
+.od-sm__acc.is-open .od-sm__accContent { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .4s var(--od-soft, cubic-bezier(.22, 1, .36, 1)), visibility 0s; }
+.od-sm__accContent .od-sm__links { min-height: 0; overflow: hidden; }
+.od-sm__accContent .od-sm__links > li:first-child { padding-top: 4px; }
+.od-sm__accContent .od-sm__links > li:last-child { padding-bottom: 24px; }
 
 /* level 2 banners: 2-column grid at the bottom of the panel */
 .od-sm__banners { margin-top: 32px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -170,3 +179,53 @@
 .od-sm__item--hl .od-sm__rowTitle { color: var(--od-hl-fg, #fcf8f2); }
 .od-sm__hlTag { font-family: Bricolage, sans-serif; font-size: 13px; line-height: 1.4; color: var(--od-hl-fg, #fcf8f2); opacity: .8; white-space: nowrap; }
 :dir(rtl) .od-sm__hlTag { font-family: Arabic-Regular; }
+
+/* ---------- 30 Dec 2026: desktop menu, opened by od-menu.js (.is-open) ----------
+   It hangs directly under the tabs whatever the height of the header, plain cream instead of a 32px blur, and unrolls with clip-path.
+   .is-cut = the change between two tabs, without unrolling; .is-sw = only the content comes in. */
+.od-nav--js [data-nav-item] > ._megaMenu_5jgb7_39 {
+  position: absolute; top: calc(100% + 1px); left: 0; width: 100%; height: auto; min-height: var(--od-mg-h, 0px); max-height: calc(100vh - 140px); max-height: calc(100dvh - 140px);
+  background: #fcf8f2; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid #e5d9c7;
+  opacity: 1; transform: none; visibility: hidden; clip-path: inset(0 0 100% 0); pointer-events: none; overscroll-behavior: contain;
+  transition: clip-path .38s cubic-bezier(.4, 0, .2, 1), visibility 0s linear .38s;
+}
+.od-nav--js [data-nav-item].is-open > ._megaMenu_5jgb7_39 {
+  visibility: visible; clip-path: inset(0); pointer-events: auto; z-index: 1;
+  transition: clip-path .5s var(--od-soft, cubic-bezier(.22, 1, .36, 1)), visibility 0s;
+}
+.od-nav--js [data-nav-item] > ._megaMenu_5jgb7_39.is-cut { transition: none; }
+.od-nav--js [data-nav-item].is-open > ._megaMenu_5jgb7_39.is-sw > div { animation: od-mega-in .4s var(--od-soft, cubic-bezier(.22, 1, .36, 1)) both; }
+@keyframes od-mega-in { from { opacity: 0; transform: translateY(8px); } }
+/* the old hover rule gives every box in a tab full width: the same now also while the menu closes, so nothing in it moves */
+.od-nav--js [data-nav-item] > ._megaMenu_5jgb7_39 div { visibility: inherit; width: 100%; }
+.od-nav--js [data-nav-item] > a [data-dropdown-icon] { width: 12px; transform: none; transition: transform .35s var(--od-soft, cubic-bezier(.22, 1, .36, 1)); }
+.od-nav--js [data-nav-item].is-open > a [data-dropdown-icon] { transform: rotate(180deg); }
+.od-nav--js [data-nav-item].is-open > a:before { visibility: visible; opacity: 1; }
+
+/* ring on a tapped link */
+.od-sm__row.od-ringing > .od-ring, .od-sm ._accountItem_1w9c3_232.od-ringing > .od-ring { inset-inline-start: auto; inset-inline-end: 0; width: 16px; height: 16px; margin-top: -8px; color: #551c25; }
+.od-sm__item--hl .od-sm__row.od-ringing > .od-ring { inset-inline-end: 24px; color: var(--od-hl-fg, #fcf8f2); }
+.od-sm__item--hl .od-sm__row.od-ringing .od-sm__hlTag { visibility: hidden; }
+.od-mb__tile.od-ringing > .od-ring, .od-dm__promo.od-ringing > .od-ring { top: 14px; inset-inline-start: auto; inset-inline-end: 14px; margin: 0; color: #551c25; }
+._navLink_10uue_168.od-ringing > .od-ring { width: 12px; height: 12px; margin-top: -6px; inset-inline-start: calc(100% + 4px); }
+._navLink_10uue_168.od-ringing:has([data-dropdown-icon]) > .od-ring { inset-inline-start: auto; inset-inline-end: 0; }
+._navLink_10uue_168.od-ringing [data-dropdown-icon] { visibility: hidden !important; }
+
+/* tabs never break onto two lines; tablet: all of them fit from 769px */
+[data-nav] ._navLink_10uue_168 { white-space: nowrap; }
+@media only screen and (min-width: 769px) and (max-width: 1100px) {
+  [data-nav] { padding-left: 16px; padding-right: 16px; }
+  [data-nav] ._lists_10uue_71 > ul { column-gap: clamp(14px, 2.6vw, 28px); }
+}
+
+/* the arrows of the home sliders stood 23px over the edge on tablets and made the page wider than the screen */
+@media only screen and (max-width: 1100px) { #MainContent { overflow-x: clip; } }
+
+/* back from the browser's memory: closed menus are closed, they do not slide */
+.od-still .od-sm, .od-still .od-sm *, .od-still [data-modal-backdrop], .od-still ._megaMenu_5jgb7_39 { transition: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .od-sm, .od-sm.od-sm--show, .od-sm__panel--l1, .od-sm__panel--l2, .od-sm__panel--l2.is-open, .od-sm__accContent, .od-sm__acc.is-open .od-sm__accContent, [data-modal-backdrop="menu"], [data-modal-backdrop="menu"]._backdropShow_pdb61_246,
+  .od-nav--js [data-nav-item] > ._megaMenu_5jgb7_39, .od-nav--js [data-nav-item].is-open > ._megaMenu_5jgb7_39, .od-nav--js [data-nav-item] > a [data-dropdown-icon] { transition: none; }
+  .od-nav--js [data-nav-item].is-open > ._megaMenu_5jgb7_39.is-sw > div { animation: none; }
+}

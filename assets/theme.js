@@ -33,6 +33,8 @@
     return parts.join('.');
   }
   const SAR = '<span class="_sar_1ef42_1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1124.14 1256.39" width="11"><path d="M699.62,1113.02h0c-20.06,44.48-33.32,92.75-38.4,143.37l424.51-90.24c20.06-44.47,33.31-92.75,38.4-143.37l-424.51,90.24Z"></path><path d="M1085.73,895.8c20.06-44.47,33.32-92.75,38.4-143.37l-330.68,70.33v-135.2l292.27-62.11c20.06-44.47,33.32-92.75,38.4-143.37l-330.68,70.27V66.13c-50.67,28.45-95.67,66.32-132.25,110.99v403.35l-132.25,28.11V0c-50.67,28.44-95.67,66.32-132.25,110.99v525.69l-295.91,62.88c-20.06,44.47-33.33,92.75-38.42,143.37l334.33-71.05v170.26l-358.3,76.14c-20.06,44.47-33.32,92.75-38.4,143.37l375.04-79.7c30.53-6.35,56.77-24.4,73.83-49.24l68.78-101.97v-.02c7.14-10.55,11.3-23.27,11.3-36.97v-149.98l132.25-28.11v270.4l424.53-90.28Z"></path></svg></span>';
+  /* the page's language root always ends with a slash: routes.root_url is "/" but "/ar" */
+  const ROOT = String(OD.rootUrl || '/').replace(/\/?$/, '/');
   OD.formatMoney = formatMoney;
   OD.SAR = SAR;
 
@@ -173,8 +175,8 @@
     // mobile nav
     const mobileNav = $('[data-mobile-nav]');
     on(document, 'click', (e) => {
-      if (e.target.closest('[data-open-mobile-nav]')) { mobileNav && mobileNav.classList.add(CLS.mobileNavShow); document.body.style.overflow = 'hidden'; }
-      if (e.target.closest('[data-close-mobile-nav]')) { mobileNav && mobileNav.classList.remove(CLS.mobileNavShow); document.body.style.overflow = ''; }
+      if (e.target.closest('[data-open-mobile-nav]')) { mobileNav && mobileNav.classList.add(CLS.mobileNavShow); lockPage(true); }
+      if (e.target.closest('[data-close-mobile-nav]')) { mobileNav && mobileNav.classList.remove(CLS.mobileNavShow); lockPage(false); }
       const sub = e.target.closest('[data-open-submenu]');
       if (sub) openModal('submenu-' + sub.getAttribute('data-open-submenu'));
     });
@@ -182,29 +184,50 @@
 
   /* ---------- modals (search / login / language / filter / mobile submenus) ---------- */
   const openModals = new Set();
+  /* 30 Dec 2026: the page behind an open panel stands still. A scroll bar that takes room keeps its place (html.od-gutter,
+     theme-shopify.css), so nothing jumps sideways; the scroll position is never touched (the body is not taken out of the flow). */
+  function lockPage(on) {
+    const d = document.documentElement, b = document.body;
+    if (on) {
+      if (b.style.overflow !== 'hidden') {
+        const bar = window.innerWidth - d.clientWidth;
+        if (bar > 0) { d.classList.add('od-gutter'); if (!(window.CSS && CSS.supports && CSS.supports('scrollbar-gutter', 'stable'))) b.style.paddingInlineEnd = bar + 'px'; }
+      }
+      b.style.overflow = 'hidden';
+    } else { b.style.overflow = ''; b.style.paddingInlineEnd = ''; d.classList.remove('od-gutter'); }
+  }
+  OD.lockPage = lockPage;
+  /* OD.settled() resolves when no panel is moving any more: heavy work (drawing rows, reading the bag) waits for it */
+  const CALM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  let moveEnd = 0;
+  const moving = (ms) => { if (!CALM.matches) moveEnd = Math.max(moveEnd, performance.now() + ms); };
+  OD.settled = () => new Promise((ok) => { const left = moveEnd - performance.now(); if (left > 0) setTimeout(ok, left); else ok(); });
   function openModal(name) {
     const modal = $('[data-modal="' + name + '"]');
     const backdrop = $('[data-modal-backdrop="' + name + '"]');
     if (!modal) return;
+    lockPage(true);
+    if (!openModals.has(name)) moving(540);
     modal.classList.add(modal.getAttribute('data-show-class'));
     backdrop && backdrop.classList.add(backdrop.getAttribute('data-show-class'));
     openModals.add(name);
-    document.body.style.overflow = 'hidden';
-    if (name === 'search') { const i = $('[data-search-input]', modal); i && setTimeout(() => i.focus(), 120); }
+    if (name === 'search') { const i = $('[data-search-input]', modal); i && setTimeout(() => i.focus({ preventScroll: true }), 120); }
     document.dispatchEvent(new CustomEvent('od:modal:open', { detail: { name } }));
   }
   function closeModal(name) {
     const modal = $('[data-modal="' + name + '"]');
     const backdrop = $('[data-modal-backdrop="' + name + '"]');
     if (!modal) return;
+    const was = openModals.delete(name);
+    if (was) moving(500);
     modal.classList.remove(modal.getAttribute('data-show-class'));
     backdrop && backdrop.classList.remove(backdrop.getAttribute('data-show-class'));
-    openModals.delete(name);
     if (goBack && goBack.name === name) {
       const to = goBack.el, a = document.activeElement; goBack = null;
       if (canFocus(to) && (!a || a === document.body || modal.contains(a))) to.focus({ preventScroll: true });
     }
-    if (!openModals.size && !($('[data-mobile-nav]') && $('[data-mobile-nav]').classList.contains(CLS.mobileNavShow))) document.body.style.overflow = '';
+    if (!openModals.size && !($('[data-mobile-nav]') && $('[data-mobile-nav]').classList.contains(CLS.mobileNavShow))) lockPage(false);
+    if (was) document.dispatchEvent(new CustomEvent('od:modal:close', { detail: { name } }));
   }
   OD.openModal = openModal; OD.closeModal = closeModal; OD.toast = toast; OD.$ = $; OD.$$ = $$; OD.on = on; OD.debounce = debounce; OD.CLS = CLS; OD.openModals = openModals;
   on(document, 'click', (e) => {
@@ -218,6 +241,8 @@
   on(document, 'keydown', (e) => { if (e.key === 'Escape') Array.from(openModals).forEach(closeModal); });
 
   /* ---------- accordions (height-animated, plus/minus icon swap) ---------- */
+  /* 30 Dec 2026: grid rows instead of a measured height (.od-unfold, theme-shopify.css): no jump of the space under the text, no
+     height to correct afterwards. The side menu's groups move by assets/od-menu.css and keep the old way here. */
   function setAccordion(acc, open) {
     const btn = $('[data-accordion-toggle]', acc);
     const content = $('[data-accordion-content]', acc);
@@ -225,6 +250,19 @@
     if (!content) return;
     btn && btn.classList.toggle(CLS.accOpen, open);
     if (img) img.src = img.getAttribute(open ? 'data-icon-minus' : 'data-icon-plus');
+    if (!content.closest('[data-side-menu]')) {
+      if (!content.classList.contains('od-unfold')) {
+        const box = document.createElement('div');
+        box.className = 'od-unfold__in';
+        while (content.firstChild) box.appendChild(content.firstChild);
+        content.appendChild(box);
+        ['height', 'overflow', 'transition', 'margin-bottom'].forEach((p) => content.style.removeProperty(p));
+        content.classList.add('od-unfold');
+        content.offsetHeight; // the state before the tap is the start of the movement
+      }
+      content.toggleAttribute('data-accordion-open', open);
+      return;
+    }
     if (open) {
       content.style.height = content.scrollHeight + 'px';
       content.style.marginBottom = '16px';
@@ -273,6 +311,14 @@
   }
 
   /* ---------- custom select (sort dropdown, contact topic, FAQ category) ---------- */
+  /* the list opens and closes softly (30 Dec 2026): it fades away before it is hidden */
+  function showList(list, show) {
+    if (!list) return;
+    clearTimeout(list._t); list.classList.remove('is-bye');
+    if (show || list.hidden || CALM.matches) { list.hidden = !show; return; }
+    list.classList.add('is-bye');
+    list._t = setTimeout(() => { list.hidden = true; list.classList.remove('is-bye'); }, 180);
+  }
   on(document, 'click', (e) => {
     const opt = e.target.closest('[data-select-options] li');
     let box = e.target.closest('[data-select]');
@@ -281,7 +327,7 @@
       list = opt.closest('[data-select-options]');
       box = box || (list.parentElement && list.parentElement.querySelector('[data-select]'));
     }
-    $$('[data-select].' + CLS.selectOpen).forEach((b) => { if (b !== box) { b.classList.remove(CLS.selectOpen); const l = b.parentElement.querySelector('[data-select-options]'); l && (l.hidden = true); } });
+    $$('[data-select].' + CLS.selectOpen).forEach((b) => { if (b !== box) { b.classList.remove(CLS.selectOpen); const l = b.parentElement.querySelector('[data-select-options]'); showList(l, false); } });
     if (!box) return;
     if (!list) list = box.parentElement.querySelector('[data-select-options]');
     if (opt) {
@@ -290,13 +336,13 @@
       if (label) { label.textContent = opt.textContent.trim(); label.classList.remove('_placeholder_9l1c3_76'); label.classList.add('_value_9l1c3_91'); }
       const input = box.parentElement.querySelector('input[type=hidden]');
       if (input) { input.value = value; input.dispatchEvent(new Event('change', { bubbles: true })); }
-      box.classList.remove(CLS.selectOpen); list && (list.hidden = true);
+      box.classList.remove(CLS.selectOpen); showList(list, false);
       box.dispatchEvent(new CustomEvent('od:select', { detail: { value, label: opt.textContent.trim() }, bubbles: true }));
       return;
     }
     const open = !box.classList.contains(CLS.selectOpen);
     box.classList.toggle(CLS.selectOpen, open);
-    if (list) list.hidden = !open;
+    showList(list, open);
   });
 
   /* ---------- swipers ---------- */
@@ -767,10 +813,10 @@
   const hcCache = {};
   function hcLookup(handle) {
     if (!OD.colourHide || !handle) return Promise.resolve([]);
-    if (!hcCache[handle]) hcCache[handle] = fetch(OD.rootUrl + 'products/' + encodeURIComponent(handle) + '?section_id=od-hidden-colours', { headers: { Accept: 'text/html' } }).then((r) => (r.ok ? r.text() : '')).then((t) => { const m = t.match(/data-hc-json>([^<]*)</); return m ? JSON.parse(m[1]) : []; }).catch(() => []);
+    if (!hcCache[handle]) hcCache[handle] = fetch(ROOT + 'products/' + encodeURIComponent(handle) + '?section_id=od-hidden-colours', { headers: { Accept: 'text/html' } }).then((r) => (r.ok ? r.text() : '')).then((t) => { const m = t.match(/data-hc-json>([^<]*)</); return m ? JSON.parse(m[1]) : []; }).catch(() => []);
     return hcCache[handle];
   }
-  const fullProduct = (handle) => Promise.all([fetch(OD.rootUrl + 'products/' + handle + '.js', { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null), hcLookup(handle)]).then((a) => { if (a[0]) a[0].hidden = a[1] || []; return a[0]; });
+  const fullProduct = (handle) => Promise.all([fetch(ROOT + 'products/' + handle + '.js', { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null), hcLookup(handle)]).then((a) => { if (a[0]) a[0].hidden = a[1] || []; return a[0]; });
   OD.fullProduct = fullProduct;
   OD.hcLookup = hcLookup;
   function cardHTML(p) {
@@ -782,7 +828,7 @@
     return '<div class="_new_in_trend_card_13l1w_130" data-product-card data-handle="' + p.handle + '">' +
       '<div class="_new_in_trend_card__innercard_13l1w_181">' +
       '<div class="_new_in_trend_card__innercard__wishlist_with_new_13l1w_196"><div class="_globalImg_1tf1q_38 _wishlistIcon_13l1w_356" data-wishlist-toggle data-wishlist-handle="' + p.handle + '" data-wishlist-id="' + p.id + '"><img alt="' + (p.title || '') + '" src="' + OD.assets.wishlist + '"></div><div></div></div>' +
-      '<a href="' + (p.url || (OD.rootUrl + 'products/' + p.handle)) + '" class="_globalImg_1tf1q_38 _new_in_trend_card__innercard_thumbnel_13l1w_206" style="display:block"><img alt="' + (p.title || '') + '" src="' + img + '" data-card-image></a></div>' +
+      '<a href="' + (p.url || (ROOT + 'products/' + p.handle)) + '" class="_globalImg_1tf1q_38 _new_in_trend_card__innercard_thumbnel_13l1w_206" style="display:block"><img alt="' + (p.title || '') + '" src="' + img + '" data-card-image></a></div>' +
       '<div class="' + (OD.rtl ? '_new_in_trend_card__detailsRtl_13l1w_220' : '_new_in_trend_card__detailsLtr_13l1w_215') + ' _new_in_trend_card__product_details_13l1w_224">' +
       '<div class="' + (OD.rtl ? '_new_in_trend_card__colorsRtl_13l1w_139' : '_new_in_trend_card__colorsLtr_13l1w_139') + '">' + swatches + '</div>' +
       '<p class="_new_in_trend_card__product_details__brand_13l1w_231">' + (p.vendor ? '<a class="od-brand-link" href="' + OD.vendorUrl(p.vendor) + '">' + p.vendor + '</a>' : '') + '</p>' +
@@ -829,10 +875,13 @@
     const vendors = jsonOf('[data-vendors]', []);
     const cats = jsonOf('[data-cats]', []);
     const depts = jsonOf('[data-depts]', []);
-    const colours = jsonOf('[data-colours]', {});
+    const colourWords = jsonOf('[data-colours]', {});
     const tt = (k, fb) => modal.getAttribute('data-t-' + k) || fb;
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[^a-z0-9؀-ۿ]+/g, '');
+/* NFD splits a hamza or madda from its letter (U+0653 to U+0655): these marks go too, so "أسود" and "اسود" are one word */
+    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u0640\u064b-\u0655\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[^a-z0-9\u0600-\u06ff]+/g, '');
+    const colours = {}; // the words of the list, written the way norm() writes the query
+    Object.keys(colourWords).forEach((w) => { colours[norm(w)] = colourWords[w]; });
     const words = (s) => String(s || '').toLowerCase().split(/[\s\-_.,&/+]+/).filter(Boolean);
     const lev = (a, b) => {
       if (a === b) return 0; if (!a.length) return b.length; if (!b.length) return a.length;
@@ -871,23 +920,27 @@
     const matchBrands = (q) => best(vendors, q, (v) => v);
     const matchCats = (q) => {
       // strip a colour word first ("black dress" -> colour Black, query "dress")
-      let colour = null; const qw = words(q);
-      const kept = qw.filter((w) => { const key = norm(w); if (!colour && colours[key]) { colour = colours[key]; return false; } return true; });
+      let colour = null, word = ''; const qw = words(q);
+      const kept = qw.filter((w) => { const key = norm(w); if (!colour && colours[key]) { colour = colours[key]; word = w; return false; } return true; });
       const r = best(cats, kept.join(' '), (c) => c.n);
       // the same category name under several departments = ambiguous for the button, all of them in the line
       const names = {}; r.hits.forEach((h) => { names[norm(h.item.n)] = (names[norm(h.item.n)] || 0) + 1; });
       if (r.top && names[norm(r.top.item.n)] > 1) r.top = null;
       // singular / plural tolerance is covered by the typo distance (dress / dresses = 2)
-      return { hits: r.hits, top: r.top, colour };
+      return { hits: r.hits, top: r.top, colour, word };
     };
-    const catUrl = (c, colour) => c.u + (colour ? (c.u.indexOf('?') > -1 ? '&' : '?') + encodeURIComponent(modal.getAttribute('data-colour-param') || 'filter.v.option.color') + '=' + encodeURIComponent(colour) : '');
+    /* the Arabic pages: Shopify's suggestions answer only on the address without the language ("Unsupported buyer locale" on /ar), the
+       pieces are then read in the language of the page and every link stays there. Colours are a product field with English and Arabic
+       values side by side, so the category link carries both. */
+    const other = ROOT !== '/';
+    const catUrl = (c, colour) => other && colour ? c.u + (c.u.indexOf('?') > -1 ? '&' : '?') + [colour].concat(Object.keys(colourWords).filter((w) => colourWords[w] === colour && !/^[a-z]/i.test(w))).map((v) => 'filter.p.m.custom.color_filter=' + encodeURIComponent(v)).join('&') : c.u + (colour ? (c.u.indexOf('?') > -1 ? '&' : '?') + encodeURIComponent(modal.getAttribute('data-colour-param') || 'filter.v.option.color') + '=' + encodeURIComponent(colour) : '');
     const decide = (q) => {
       const b = matchBrands(q);
       const c0 = b.top && b.top.score >= 1 ? matchCats(q) : null;
       // a typo-level brand match loses to an exact / prefix category match ("jeans" is the category, not AG Jeans)
       if (b.top && !(c0 && c0.hits.length && c0.hits[0].score <= 0.5)) return { kind: 'brand', name: b.top.item, url: OD.vendorUrl(b.top.item), brands: b.hits.slice(0, 5).map((h) => h.item), cats: [] };
       const c = matchCats(q);
-      if (c.top) return { kind: 'cat', name: c.top.item.n, colour: c.colour, url: catUrl(c.top.item, c.colour), brands: b.hits.slice(0, 5).map((h) => h.item), cats: c.hits.slice(0, 6).map((h) => h.item) };
+      if (c.top) return { kind: 'cat', name: c.top.item.n, colour: c.colour, word: c.word, url: catUrl(c.top.item, c.colour), brands: b.hits.slice(0, 5).map((h) => h.item), cats: c.hits.slice(0, 6).map((h) => h.item) };
       return { kind: 'none', brands: b.hits.slice(0, 5).map((h) => h.item), cats: c.hits.slice(0, 6).map((h) => h.item) };
     };
     let lastDecision = null;
@@ -920,7 +973,7 @@
           dec.cats.map((c) => '<a class="od-search-brands__link" href="' + esc(catUrl(c, dec.kind === 'cat' ? dec.colour : null)) + '">' + esc(c.p) + '</a>').join('') + '</div>';
       }
       const label = dec.kind === 'brand' ? tt('search-brand', 'Search __NAME__').replace('__NAME__', dec.name)
-        : dec.kind === 'cat' ? tt('shop-cat', 'Shop __NAME__').replace('__NAME__', (dec.colour ? dec.colour + ' ' : '') + dec.name) : '';
+        : dec.kind === 'cat' ? tt('shop-cat', 'Shop __NAME__').replace('__NAME__', other && dec.colour ? dec.name + ' ' + tt('in-colour', '__COLOUR__').replace('__COLOUR__', dec.word) : (dec.colour ? dec.colour + ' ' : '') + dec.name) : '';
       const buttons = dec.kind === 'none'
         ? '<button type="button" class="_btn_lnddl_30 _viewAllBtn_j9u6d_377" data-search-submit>' + OD.t.viewResults + '</button>'
         : '<a class="_btn_lnddl_30 _viewAllBtn_j9u6d_377 od-search-go" href="' + esc(dec.url) + '" data-search-go>' + esc(label) + '</a>' +
@@ -934,7 +987,7 @@
         html += '<h3 class="_products__title_j9u6d_265">' + OD.t.products + '</h3><div class="_products_j9u6d_246"><div class="_products__grid_j9u6d_281">' +
           products.map((p, i) => {
             const f = full && full[i];
-            if (f && f.variants && f.variants.length && OD.cardHTML && OD.cardHTML !== cardHTML) return OD.cardHTML(Object.assign({}, f, { url: (p.url || (OD.rootUrl + 'products/' + f.handle)).split('?')[0] }), null);
+            if (f && f.variants && f.variants.length && OD.cardHTML && OD.cardHTML !== cardHTML) return OD.cardHTML(Object.assign({}, f, { url: (p.url || (ROOT + 'products/' + f.handle)).split('?')[0] }), null);
             return OD.cardsHTML ? OD.cardsHTML(norm(p)).join('') : (OD.cardHTML || cardHTML)(norm(p));
           }).join('') + '</div></div>';
         html += '<div class="od-search-actions">' + buttons + '</div>';
@@ -954,9 +1007,10 @@
       if (!q) { results.hidden = true; results.innerHTML = ''; return; }
       results.hidden = false; results.innerHTML = skeleton;
       try {
-        const url = OD.predictiveSearchUrl + '?q=' + encodeURIComponent(q) + '&resources[type]=product,query&resources[limit]=5&resources[limit_scope]=each&resources[options][unavailable_products]=last&resources[options][fields]=title,product_type,variants.title,vendor,tag';
+        const url = (other ? '/search/suggest' : OD.predictiveSearchUrl) + '?q=' + encodeURIComponent(q) + '&resources[type]=product,query&resources[limit]=5&resources[limit_scope]=each&resources[options][unavailable_products]=last&resources[options][fields]=title,product_type,variants.title,vendor,tag';
         const data = await fetch(url, { headers: { Accept: 'application/json' } }).then((r) => r.json());
         const full = await Promise.all(((data.resources.results.products || []).slice(0, 5)).map(fullOf));
+        if (other) (data.resources.results.products || []).forEach((p) => { p.url = ROOT + 'products/' + p.handle; });
         if (input.value.trim() !== q) return; // a newer search is already on its way
         render(q, data, full);
       } catch (err) { results.innerHTML = ''; }

@@ -14,7 +14,12 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = (cents) => (OD.SAR || '') + (OD.formatMoney ? OD.formatMoney(cents) : String(cents / 100));
   const isMobile = () => window.matchMedia('(max-width: 767px)').matches;
+  const root = String(OD.rootUrl || '/').replace(/\/?$/, '/'); // "/ar" comes without a slash at the end
   const MAX_IMAGES = 6;
+  const MAX_SWIPE = 12; // phones: a card can be swiped through this many photos, the dots stay at six
+  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* photo file name without folder and version: the page change (od-pages.js) compares it with the product page's first photo */
+  const fileOf = (src) => String(src || '').split('?')[0].split('/').pop();
   const isColourName = (name) => { const n = String(name || '').trim().toLowerCase(); return n === String(OD.colorOptionName || 'Color').trim().toLowerCase() || /^(colou?r|اللون|لون)$/.test(n); };
   const optVal = (v, i) => v['option' + i];
   /* alt text -> colour (product page rule): equals the colour, or starts with the colour + separator (space - | : ,) */
@@ -55,7 +60,7 @@
   const variantsOf = (s, colour) => (s.colorIndex && colour ? s.data.variants.filter((v) => optVal(v, s.colorIndex) === colour) : s.data.variants);
   const linkVariant = (s, colour) => { const list = variantsOf(s, colour); return list.find((v) => v.available) || list[0] || null; };
   const variantMediaId = (s, colour) => { const v = variantsOf(s, colour).find((x) => x.media_id != null); return v ? v.media_id : null; };
-  function imagesFor(s, colour) {
+  function imagesFor(s, colour, max) {
     const M = s.data.media;
     if (!M || !M.length || !s.colorIndex || !colour) return s.data.images;
     const vm = variantMediaId(s, colour);
@@ -63,24 +68,33 @@
     if (vm != null) { const m = M.find((x) => String(x.id) === String(vm)); if (m) list.push(m); else { const v = variantsOf(s, colour).find((x) => x.image); if (v) list.push({ id: vm, src: v.image, alt: '', colour }); } }
     list = list.concat(M.filter((m) => m.colour === colour && String(m.id) !== String(vm)), M.filter((m) => !m.colour));
     if (!list.length) list = M.slice();
-    return list.slice(0, MAX_IMAGES).map((m) => ({ id: m.id, src: m.src, alt: m.alt || s.data.title || '', colour: m.colour || null }));
+    return list.slice(0, max || MAX_IMAGES).map((m) => ({ id: m.id, src: m.src, alt: m.alt || s.data.title || '', colour: m.colour || null }));
   }
 
   /* ---------- card images ---------- */
+  /* the photo the eye sees, for the page change (data-glide on the photo wrapper) */
+  function setGlide(card, src) {
+    const m = $('.od-card__media', card), f = fileOf(src);
+    if (m && f && m.getAttribute('data-glide') !== f) m.setAttribute('data-glide', f);
+  }
   function showImage(card, i) {
     const s = state(card);
+    if (s.strip) { const l = s.strip.link; l.scrollTo({ left: (OD.rtl ? -1 : 1) * i * l.clientWidth, behavior: 'smooth' }); return; }
     const n = s.data.images.length;
     if (!n) return;
     s.index = ((i % n) + n) % n;
     const img = $('[data-card-image]', card);
     const src = s.data.images[s.index].src;
     if (img && img.getAttribute('src') !== src) { img.removeAttribute('srcset'); img.src = src; }
+    setGlide(card, src);
     paintDots(card);
   }
   function paintDots(card, forced) {
     const s = state(card);
-    const idx = typeof forced === 'number' ? forced : s.index;
-    $$('[data-card-dots] > span', card).forEach((d, i) => d.classList.toggle('is-active', i === idx));
+    let idx = typeof forced === 'number' ? forced : s.index;
+    const dots = $$('[data-card-dots] > span', card), n = s.strip ? s.strip.photos.length : 0;
+    if (n > dots.length && idx > 2) idx = idx >= n - 2 ? dots.length - (n - idx) : 3; // more photos than dots: the fourth dot stands for the middle ones
+    dots.forEach((d, i) => d.classList.toggle('is-active', i === idx));
   }
   function rebuildDots(card) {
     const s = state(card);
@@ -96,6 +110,7 @@
     if (value) s.color = value;
     card.setAttribute('data-color-value', s.color);
     if (!s.colorIndex || !s.color) return;
+    const swiped = !!s.strip; unstrip(card); s.recoloured = true;
     const hasMedia = !!(s.data.media && s.data.media.length);
     if (hasMedia) {
       s.data.images = imagesFor(s, s.color);
@@ -103,6 +118,7 @@
       const img = $('[data-card-image]', card);
       const first = s.data.images[0];
       if (img && first && img.getAttribute('src') !== first.src) { img.removeAttribute('srcset'); img.src = first.src; }
+      if (first) setGlide(card, first.src);
       const h = $('[data-card-image-hover]', card);
       if (h) { h.classList.remove('is-on'); if (s.data.images[1]) h.src = s.data.images[1].src; else h.remove(); }
       rebuildDots(card);
@@ -110,8 +126,9 @@
       // no media list: fall back to the colour's variant image
       const v = variantsOf(s, s.color).find((x) => x.image);
       const img = $('[data-card-image]', card);
-      if (img && v) { img.removeAttribute('srcset'); img.src = v.image; }
+      if (img && v) { img.removeAttribute('srcset'); img.src = v.image; setGlide(card, v.image); }
     }
+    if (swiped) strip(card);
     const lv = linkVariant(s, s.color);
     $$('[data-card-image-link], [data-card-name-link]', card).forEach((a) => {
       const base = a.getAttribute('data-card-url') || (s.data.url || a.getAttribute('href') || '').split('?')[0];
@@ -129,13 +146,140 @@
   }
 
   /* =====================================================================
+     Phones: swipe between the photos of a card (30 Dec 2026)
+     The photo link itself becomes a sideways scroller with scroll snap, so the browser moves the photos (no script per frame),
+     knows a tap from a swipe, leaves up and down to the page and mirrors in Arabic. A card is prepared when it rests on screen
+     (photo 2 only); the other photos come when a finger touches it or the shopper gets near them.
+     Not inside sliders (Swiper rows, Just Arrived), where a sideways swipe moves the row, and not on wishlist rows (one photo).
+     ===================================================================== */
+  const PHONE = window.matchMedia('(max-width: 767px) and (pointer: coarse)');
+  const ROWS = '.swiper, .od-live, .od-wlc';
+  const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  function photosOf(s) {
+    const M = s.data.media || [];
+    if (M.length && s.colorIndex && s.color && (s.perColour || s.recoloured)) return imagesFor(s, s.color, MAX_SWIPE);
+    return s.data.images.length === MAX_IMAGES && M.length > MAX_IMAGES ? M.slice(0, MAX_SWIPE) : s.data.images;
+  }
+  /* photo i of a prepared card: its element exists, and with load its picture is asked for */
+  function slide(st, i, load) {
+    if (i >= st.photos.length) return null;
+    while (st.slides.length <= i) {
+      const el = document.createElement('img');
+      el.className = 'od-card__img'; el.alt = ''; el.setAttribute('aria-hidden', 'true'); el.decoding = 'async'; el.draggable = false;
+      el.src = EMPTY; st.link.appendChild(el); st.slides.push(el);
+    }
+    const el = st.slides[i];
+    if (load && i && !el._od) { el._od = true; el.setAttribute('fetchpriority', 'low'); el.loading = 'eager'; if (el.getAttribute('src') !== st.photos[i].src) el.src = st.photos[i].src; }
+    return el;
+  }
+  function strip(card) {
+    const s = state(card);
+    if (s.strip) return s.strip;
+    const link = $('.od-card__media > [data-card-image-link]', card), first = link && $('[data-card-image]', link);
+    if (!first || !PHONE.matches || !$('[data-card-dots]', card) || card.closest(ROWS)) return null;
+    const photos = photosOf(s);
+    if (photos.length < 2) return null;
+    const h = $('[data-card-image-hover]', link);
+    s.strip = { link, photos, slides: h ? [first, h] : [first] };
+    slide(s.strip, 1, true);
+    link.classList.add('od-strip');
+    return s.strip;
+  }
+  function unstrip(card) {
+    const s = state(card), st = s.strip;
+    if (!st) return;
+    s.strip = null; s.index = 0;
+    st.link.scrollLeft = 0; st.link.classList.remove('od-strip');
+    const h = $('[data-card-image-hover]', st.link);
+    st.slides.forEach((el, i) => { if (i && el !== h) el.remove(); });
+    if (st.photos[0]) setGlide(card, st.photos[0].src);
+    paintDots(card);
+  }
+  const rest = new WeakMap();
+  const watch = 'IntersectionObserver' in window ? new IntersectionObserver((list) => list.forEach((en) => {
+    const m = en.target;
+    clearTimeout(rest.get(m));
+    // cards that fly past while scrolling fast load nothing
+    if (en.isIntersecting && PHONE.matches) rest.set(m, setTimeout(() => { const c = m.closest('[data-od-card]'); if (c && c.isConnected) { strip(c); watch.unobserve(m); } }, 200));
+  }), { threshold: 0.3 }) : null;
+  const watchCard = (card) => { const m = $('.od-card__media', card); if (watch && m && !m._odWatch && !card.closest(ROWS)) { m._odWatch = true; watch.observe(m); } };
+  on(document, 'scroll', (e) => {
+    const l = e.target;
+    if (!l.classList || !l.classList.contains('od-strip') || l._odFrame) return;
+    l._odFrame = requestAnimationFrame(() => {
+      l._odFrame = 0;
+      const card = l.closest('[data-od-card]'), s = card && state(card), w = l.clientWidth;
+      if (!s || !s.strip || !w) return;
+      const i = Math.min(s.strip.photos.length - 1, Math.round(Math.abs(l.scrollLeft) / w));
+      if (i === s.index) return;
+      s.index = i; paintDots(card); setGlide(card, s.strip.photos[i].src); slide(s.strip, i + 1, true);
+    });
+  }, { capture: true, passive: true });
+  /* a finger that moved 8 px or more never opens the product */
+  let finger = null, swiped = false;
+  on(document, 'touchstart', (e) => {
+    swiped = false; finger = null;
+    const l = e.target.closest && e.target.closest('.od-card__media > [data-card-image-link]');
+    if (!l || !PHONE.matches) return;
+    finger = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    const card = l.closest('[data-od-card]'), st = card && strip(card);
+    if (st) { slide(st, st.photos.length - 1); slide(st, state(card).index + 1, true); }
+  }, { passive: true });
+  const far = (t) => { if (finger && t && !swiped) swiped = Math.hypot(t.clientX - finger.x, t.clientY - finger.y) >= 8; };
+  on(document, 'touchmove', (e) => far(e.touches[0]), { passive: true });
+  on(document, 'touchend', (e) => far(e.changedTouches[0]), { passive: true }); // Chrome keeps short moves to itself until the finger leaves
+  on(document, 'click', (e) => {
+    if (!swiped) return;
+    swiped = false;
+    if (e.target.closest('.od-card__media > [data-card-image-link]')) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  /* turned to a wide screen: back to the card with arrows */
+  on(PHONE, 'change', () => $$('.od-strip').forEach((l) => { const c = l.closest('[data-od-card]'), m = $('.od-card__media', c); unstrip(c); m._odWatch = false; watchCard(c); }));
+
+  /* Swipe hint: once per page and visit one card shows its second photo and comes back. The photos move with transforms,
+     so the scroller under them is untouched and a real swipe can start at any time. */
+  (function hint() {
+    const M = OD.motion || {}, key = 'od_hint:' + window.location.pathname;
+    let timer = 0, moves = [], dots = [], over = false, card = null;
+    const seen = () => { try { return sessionStorage.getItem(key); } catch (e) { return '1'; } };
+    if (M.hint === false || !PHONE.matches || calm() || !Element.prototype.animate || seen()) return;
+    const STOP = ['touchstart', 'pointerdown', 'wheel', 'scroll', 'click', 'keydown', 'od:modal:open'];
+    function stop(e) {
+      if (over || (e && e.type === 'scroll' && e.target !== document)) return;
+      over = true; clearTimeout(timer); dots.forEach(clearTimeout);
+      STOP.forEach((n) => document.removeEventListener(n, stop, true));
+      if (!moves.length) return;
+      moves.forEach((a) => { const el = a.effect.target, at = getComputedStyle(el).transform; a.cancel(); if (e && at !== 'none') el.animate([{ transform: at }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)' }); });
+      moves = []; paintDots(card);
+    }
+    const loaded = (img) => (img.complete && img.naturalWidth > 1 ? Promise.resolve(true) : new Promise((ok) => { on(img, 'load', () => ok(true), { once: true }); on(img, 'error', () => ok(false), { once: true }); }));
+    const inView = (c) => { const m = $('.od-card__media', c), b = m.getBoundingClientRect(); if (!b.width || b.top < 0 || b.bottom > window.innerHeight) return false; const t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!t && m.contains(t); }; // covered by a header, panel or popup = no
+    async function start() {
+      if (over || document.hidden || (OD.openModals && OD.openModals.size)) return stop();
+      card = $$('[data-od-card]').find((c) => !c.closest(ROWS) && state(c).data.images.length > 1 && inView(c));
+      const st = card && strip(card);
+      if (!st) return stop();
+      const ready = await Promise.race([Promise.all([loaded(st.slides[0]), loaded(slide(st, 1, true))]).then((r) => r.every(Boolean)), new Promise((r) => setTimeout(() => r(false), 2000))]);
+      if (over) return;
+      if (!ready || !inView(card)) return stop();
+      try { sessionStorage.setItem(key, '1'); } catch (e) { /* private mode */ }
+      const away = 'translateX(' + (OD.rtl ? '' : '-') + '100%)', ease = 'cubic-bezier(.65,0,.35,1)', all = 2350;
+      moves = st.slides.slice(0, 2).map((el) => el.animate([{ transform: 'none', easing: ease }, { transform: away, offset: 850 / all }, { transform: away, offset: 1500 / all, easing: ease }, { transform: 'none' }], { duration: all }));
+      dots = [setTimeout(() => paintDots(card, 1), 425), setTimeout(() => paintDots(card, 0), 1925)];
+      moves[0].onfinish = () => stop();
+    }
+    const arm = () => { STOP.forEach((n) => document.addEventListener(n, stop, { capture: true, passive: true })); timer = setTimeout(start, 900); };
+    if (document.readyState === 'loading') on(document, 'DOMContentLoaded', arm); else arm();
+  })();
+
+  /* =====================================================================
      Quick-add drawer (shared)
      ===================================================================== */
   const qa = $('[data-quick-add]');
   const Q = {
     card: null, s: null, row: null, variantId: null, // row = the wishlist row it was opened from
     fromWl: false, tapped: false, keep: '', // tapped = the shopper picked the size (a preselected one is not saved with the heart)
-    color: '', swiper: null, dragY: null,
+    color: '', swiper: null,
     t(name) { return qa ? (qa.getAttribute('data-t-' + name) || '') : ''; }
   };
 
@@ -180,14 +324,18 @@
         if (v) { const i = images.findIndex((im) => im.src === v.image); if (i > 0) images.unshift(images.splice(i, 1)[0]); else if (i < 0) images.unshift({ src: v.image, alt: s.data.title }); }
       }
     }
-    wrap.innerHTML = images.map((im) => '<div class="swiper-slide od-qa__slide" data-media-id="' + esc(im.id != null ? im.id : '') + '" data-colour="' + esc(im.colour || '') + '"><a href="' + esc(s.data.url) + '"><img src="' + esc(im.src) + '" alt="' + esc(im.alt || s.data.title) + '" loading="lazy"></a></div>').join('');
+    wrap.innerHTML = images.map((im, i) => '<div class="swiper-slide od-qa__slide" data-media-id="' + esc(im.id != null ? im.id : '') + '" data-colour="' + esc(im.colour || '') + '"><a href="' + esc(s.data.url) + '"><img src="' + esc(im.src) + '" alt="' + esc(im.alt || s.data.title) + '" draggable="false"' + (Math.abs(i - start) < 2 ? '' : ' loading="lazy"') + '></a></div>').join('');
     const gallery = $('[data-qa-gallery]', qa);
     gallery.classList.toggle('is-single', images.length < 2);
+    // tablet and desktop: the photos fill the free height. In a very tall panel two side by side would be narrow strips, then one is shown
+    const one = !isMobile() && images.length > 1 && gallery.clientHeight > gallery.clientWidth * 1.35;
+    gallery.classList.toggle('is-one', one);
     if (Q.swiper) { try { Q.swiper.destroy(true, false); } catch (e) { /* noop */ } Q.swiper = null; }
     const el = $('[data-qa-swiper]', qa);
+    const pag = $('[data-qa-pagination]', qa); if (pag) pag.innerHTML = ''; // no dots of the piece before on a piece with one photo
     if (window.Swiper && el && images.length > 1) {
       Q.swiper = new window.Swiper(el, {
-        slidesPerView: 2, spaceBetween: 2, watchOverflow: true, initialSlide: start,
+        slidesPerView: one ? 1 : 2, spaceBetween: 2, watchOverflow: true, initialSlide: start,
         navigation: { nextEl: $('[data-qa-next]', qa), prevEl: $('[data-qa-prev]', qa) },
         pagination: { el: $('[data-qa-pagination]', qa), clickable: true, bulletClass: 'od-qa__bullet', bulletActiveClass: 'is-active' }
       });
@@ -206,8 +354,8 @@
     $$('[data-qa-swatch]', qa).forEach((b) => { const sel = b.getAttribute('data-qa-swatch') === value; b.classList.toggle('is-selected', sel); b.setAttribute('aria-pressed', String(sel)); });
     const lbl = $('[data-qa-colour-label]', qa);
     if (lbl) lbl.textContent = Q.t('colour').replace('__NAME__', Q.color);
-    if (!fromGallery) buildGallery();
     buildSizes();
+    if (!fromGallery) buildGallery();
     // mirror on the card (its photos, link and dot follow the colour)
     if (Q.card) { const main = $$('[data-card-swatch]', Q.card).find((b) => (b.getAttribute('data-value') || b.title) === Q.color); if (main && !main.classList.contains(SWATCH_SEL)) main.click(); }
   }
@@ -332,23 +480,22 @@
     }
   }
 
+  /* More details: the photos keep their height and the panel scrolls to the text. On the phone the sheet grows (grid rows, od-card.css) */
   function setDetails(open) {
-    const box = $('[data-qa-details]', qa);
-    const btn = $('[data-qa-more]', qa);
+    const box = $('[data-qa-details]', qa), btn = $('[data-qa-more]', qa), body = $('[data-qa-body]', qa), g = $('[data-qa-gallery]', qa);
     if (!box || !btn) return;
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     btn.textContent = open ? Q.t('less') : Q.t('more');
+    clearTimeout(Q.fold);
+    const wide = !isMobile(), behavior = calm() ? 'auto' : 'smooth';
     if (open) {
-      box.style.height = box.scrollHeight + 'px';
+      if (wide && !g.style.flex) g.style.flex = '0 0 ' + g.offsetHeight + 'px';
       box.setAttribute('data-open', '');
-      const done = () => { if (box.hasAttribute('data-open')) box.style.height = 'auto'; box.removeEventListener('transitionend', done); };
-      box.addEventListener('transitionend', done);
-      qa.classList.add('is-expanded');
+      Q.fold = setTimeout(() => body.scrollTo({ top: btn.offsetTop - body.offsetTop - 12, behavior }), wide || calm() ? 0 : 420);
     } else {
-      box.style.height = box.scrollHeight + 'px';
+      if (wide) body.scrollTo({ top: 0, behavior });
       box.removeAttribute('data-open');
-      requestAnimationFrame(() => { box.style.height = '0px'; });
-      qa.classList.remove('is-expanded');
+      Q.fold = setTimeout(() => { g.style.flex = ''; }, 420);
     }
   }
 
@@ -374,15 +521,15 @@
     // reset details + accordions
     const box = $('[data-qa-details]', qa);
     const more = $('[data-qa-more]', qa);
-    if (box) { box.style.height = '0px'; box.removeAttribute('data-open'); }
+    clearTimeout(Q.fold); const g = $('[data-qa-gallery]', qa); if (g) g.style.flex = '';
+    if (box) box.removeAttribute('data-open');
     if (more) { more.setAttribute('aria-expanded', 'false'); more.textContent = Q.t('more'); }
-    qa.classList.remove('is-expanded');
     const body = $('[data-qa-body]', qa);
     if (body) body.scrollTop = 0;
-    buildGallery();
     buildColours();
     buildSizes();
     paintPreorder();
+    buildGallery(); // last: its height is what the rest leaves free
   }
 
   function openQuickAdd(card, row) {
@@ -391,10 +538,10 @@
     clearTimeout(Q.bye); Q.opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : $('[data-card-quickadd], [data-quick-add-open]', card);
     Q.turn = (Q.turn || 0) + 1; // an add of the piece before may still be running: it no longer touches this button (addFromDrawer)
     const last = $('[data-qa-atc]', qa); if (last && OD.setLoading) OD.setLoading(last, false);
-    fill(card);
+    clearTimeout(Q.drop); qa.style.transition = qa.style.transform = '';
     qa.classList.toggle('od-qa--sheet', isMobile());
+    fill(card); // everything has its place before the panel moves
     if (OD.openModal) OD.openModal('quick-add');
-    setTimeout(() => { if (Q.swiper) Q.swiper.update(); }, 500);
   }
   OD.quickOpener = () => Q.opener;
   function closeQuickAdd() { clearTimeout(Q.bye); if (OD.closeModal) OD.closeModal('quick-add'); }
@@ -451,27 +598,37 @@
       if (atc) { e.preventDefault(); addFromDrawer(atc); return; }
       const more = t.closest('[data-qa-more]');
       if (more) { e.preventDefault(); setDetails(more.getAttribute('aria-expanded') !== 'true'); return; }
-      const acc = t.closest('[data-accordion-toggle]');
-      if (acc) { const box = $('[data-qa-details]', qa); if (box && box.hasAttribute('data-open')) box.style.height = 'auto'; }
     });
-    // bottom sheet: drag down on the header to close
-    const head = $('[data-qa-head]', qa);
-    const handle = $('[data-qa-handle]', qa);
-    [head, handle].forEach((el) => {
+    // bottom sheet: the header follows the finger (also while the sheet still moves); let go low or with a flick = it goes on down
+    let drag = null;
+    const letGo = (cancelled) => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      const shut = !cancelled && (d.dy > 80 || (d.dy > 16 && d.v > 0.35));
+      if (!shut) { qa.style.transition = qa.style.transform = ''; return; }
+      const ms = calm() ? 0 : Math.round(Math.min(380, Math.max(180, (d.h - d.dy) / Math.max(d.v, 1.6))));
+      qa.style.transition = 'transform ' + ms + 'ms cubic-bezier(.22,.7,.4,1), visibility 0s linear ' + ms + 'ms';
+      qa.style.transform = '';
+      closeQuickAdd();
+      Q.drop = setTimeout(() => { qa.style.transition = ''; }, ms + 60);
+    };
+    [$('[data-qa-head]', qa), $('[data-qa-handle]', qa)].forEach((el) => {
       if (!el) return;
-      on(el, 'touchstart', (e) => { Q.dragY = e.touches[0].clientY; qa.style.transition = 'none'; }, { passive: true });
-      on(el, 'touchmove', (e) => {
-        if (Q.dragY == null || !qa.classList.contains('od-qa--sheet')) return;
-        const dy = Math.max(0, e.touches[0].clientY - Q.dragY);
-        qa.style.transform = 'translateY(' + dy + 'px)';
+      on(el, 'touchstart', (e) => {
+        if (!qa.classList.contains('od-qa--sheet') || !qa.classList.contains('od-show')) return;
+        const at = new DOMMatrixReadOnly(getComputedStyle(qa).transform).m42 || 0, y = e.touches[0].clientY;
+        drag = { from: y - at, dy: at, y, t: e.timeStamp, v: 0, h: qa.offsetHeight };
+        qa.style.transition = 'none'; qa.style.transform = 'translateY(' + at + 'px)';
       }, { passive: true });
-      on(el, 'touchend', (e) => {
-        if (Q.dragY == null) return;
-        const dy = (e.changedTouches[0].clientY - Q.dragY);
-        qa.style.transition = ''; qa.style.transform = '';
-        Q.dragY = null;
-        if (dy > 80) closeQuickAdd();
-      });
+      on(el, 'touchmove', (e) => {
+        if (!drag) return;
+        const y = e.touches[0].clientY, dt = e.timeStamp - drag.t;
+        if (dt > 0) { drag.v = (y - drag.y) / dt; drag.y = y; drag.t = e.timeStamp; }
+        drag.dy = Math.max(0, y - drag.from);
+        qa.style.transform = 'translateY(' + drag.dy + 'px)';
+      }, { passive: true });
+      on(el, 'touchend', () => letGo(false));
+      on(el, 'touchcancel', () => letGo(true));
     });
     on(document, 'od:modal:open', (e) => { if (e.detail && e.detail.name !== 'quick-add' && OD.openModals && OD.openModals.has('quick-add')) closeQuickAdd(); });
     on(window, 'resize', () => { if (OD.openModals && OD.openModals.has('quick-add')) qa.classList.toggle('od-qa--sheet', isMobile()); });
@@ -503,7 +660,7 @@
     s.pinned = false;
     if (s.index === 0 && s.data.images.length > 1) {
       const h = hoverImg(card);
-      if (h) { const show = () => { if (media._odHover && !s.pinned) { h.classList.add('is-on'); s.hovering = true; paintDots(card, 1); } }; if (h.complete) show(); else h.addEventListener('load', show, { once: true }); }
+      if (h) { const show = () => { if (media._odHover && !s.pinned) { h.classList.add('is-on'); s.hovering = true; paintDots(card, 1); setGlide(card, s.data.images[1].src); } }; if (h.complete) show(); else h.addEventListener('load', show, { once: true }); }
     }
   });
   on(document, 'mouseout', (e) => {
@@ -516,8 +673,10 @@
     const h = $('[data-card-image-hover]', card);
     if (h) h.classList.remove('is-on');
     s.hovering = false;
-    if (s.pinned) { s.pinned = false; showImage(card, 0); } else paintDots(card);
+    if (s.pinned) { s.pinned = false; showImage(card, 0); } else unhover(card);
   });
+  /* photo 1 again: the mouse left, or the product is opened (its page starts with photo 1, so the photo can glide there) */
+  function unhover(card) { const s = state(card), h = $('[data-card-image-hover]', card); if (h) h.classList.remove('is-on'); s.hovering = false; if (!s.strip && s.data.images[s.index]) setGlide(card, s.data.images[s.index].src); paintDots(card); }
   function pin(card) { const s = state(card); s.pinned = true; s.hovering = false; const h = $('[data-card-image-hover]', card); if (h) h.classList.remove('is-on'); }
 
   /* ---------- card events ---------- */
@@ -535,12 +694,18 @@
     if (t.closest('[data-card-prev]')) { e.preventDefault(); e.stopPropagation(); const i = seen(card) - 1; pin(card); showImage(card, i); return; }
     if (t.closest('[data-card-next]')) { e.preventDefault(); e.stopPropagation(); const i = seen(card) + 1; pin(card); showImage(card, i); return; }
     if (t.closest('[data-card-quickadd]')) { e.preventDefault(); e.stopPropagation(); openQuickAdd(card); return; }
+    if (t.closest('[data-card-image-link], [data-card-name-link]') && !e.metaKey && !e.ctrlKey && !e.shiftKey && state(card).hovering) unhover(card);
     const sw = t.closest('[data-card-swatch]');
     if (sw) { pin(card); setColor(card, sw.getAttribute('data-value') || sw.title); } // theme.js toggles the selected dot, od-card swaps the photos
   });
 
   function init(root) {
-    $$('[data-od-card]', root || document).forEach((card) => { state(card); paintDots(card); });
+    $$('[data-od-card]', root || document).forEach((card) => {
+      const s = state(card), m = $('.od-card__media', card);
+      paintDots(card);
+      if (m && !m.hasAttribute('data-glide') && s.data.images[0]) { const i = $('[data-card-image]', card); setGlide(card, i ? i.getAttribute('src') : s.data.images[0].src); }
+      watchCard(card);
+    });
   }
   if (document.readyState === 'loading') on(document, 'DOMContentLoaded', () => init()); else init();
   OD.initCards = init;
@@ -598,7 +763,7 @@
     const single = p.variants.length === 1 && /default title/i.test(p.variants[0].title || '');
     const media = normMedia(p, opts, ci);
     const data = {
-      id: p.id, handle: p.handle, title: p.title, url: p.url || ((OD.rootUrl || '/') + 'products/' + p.handle), vendor: p.vendor || '', price: cents(p.price), compare_at_price: cents(p.compare_at_price),
+      id: p.id, handle: p.handle, title: p.title, url: p.url || (root + 'products/' + p.handle), vendor: p.vendor || '', price: cents(p.price), compare_at_price: cents(p.compare_at_price),
       options: opts, color: colorName, colour: colour || null, colour_variant: colourVariant || null, hidden: p.hidden || [], single,
       images: (p.images && p.images.length ? p.images : media.map((m) => m.src)).slice(0, 6).map((src) => ({ src: typeof src === 'string' ? src : (src.src || ''), alt: p.title })),
       media,
@@ -710,7 +875,7 @@
     // a product with a hidden colour is always a colour card, so it never opens on the hidden colour
     if (!colour && values.length < allValues.length) { const fv = variants.find((v) => v.available && values.indexOf(vColour(v)) > -1); colour = fv ? vColour(fv) : values[0]; }
     const selected = colour || values[0] || '';
-    const url = (p.url || ((OD.rootUrl || '/') + 'products/' + p.handle)).split('?')[0];
+    const url = (p.url || (root + 'products/' + p.handle)).split('?')[0];
     let cardUrl = url, img = p.featured_image || (p.image && p.image.src) || p.image || (OD.assets && OD.assets.fallback) || '';
     if (img && typeof img === 'object') img = img.src || img.url || '';
     let available = variants.length ? variants.some((v) => v.available) : !!p.available;
@@ -739,7 +904,7 @@
     const soldOut = OD.badges && OD.badges.soldOut !== false ? '<span class="od-card__soldout' + (csTagged(p) ? ' od-card__soldout--soon' : '') + '" data-card-soldout' + (available ? ' hidden' : '') + '>' + esc((csTagged(p) && OD.badges && OD.badges.comingSoonLabel) || (OD.badges && OD.badges.soldOutLabel) || 'Sold out') + '</span>' : '';
     const many = images.length > 1;
     return '<div class="_new_in_trend_card_13l1w_130 od-card' + (OD.rtl ? ' od-card--rtl' : '') + (available ? '' : ' is-sold-out') + '" data-product-card' + (json ? ' data-od-card' : '') + ' data-handle="' + esc(p.handle) + '" data-product-id="' + esc(p.id) + '" data-color-index="' + (ci + 1) + '" data-color-value="' + esc(selected) + '"' + (colour ? ' data-card-colour="' + esc(colour) + '"' : '') + '>' +
-      '<div class="od-card__media">' +
+      '<div class="od-card__media" data-glide="' + esc(fileOf(img)) + '">' +
       '<a href="' + esc(cardUrl) + '" class="od-card__link" data-card-image-link data-card-url="' + esc(url) + '" aria-label="' + esc(p.title) + '"><img class="od-card__img" alt="' + esc(p.title) + '" src="' + esc(img) + '" loading="lazy" data-card-image></a>' +
       '<div class="od-card__top"><div class="od-card__top-start" data-card-badges>' + badges + '</div><div class="od-card__top-end"><div class="_globalImg_1tf1q_38 _wishlistIcon_13l1w_356 od-card__wish" data-wishlist-toggle data-wishlist-handle="' + esc(p.handle) + '" data-wishlist-id="' + esc(p.id) + '" role="button" tabindex="0"><img alt="" src="' + ((OD.assets && OD.assets.wishlist) || '') + '"></div></div></div>' +
       (json ? '<button type="button" class="od-card__arrow od-card__arrow--prev" data-card-prev' + (many ? '' : ' hidden') + ' aria-label="prev">' + ARROW_PREV + '</button><button type="button" class="od-card__arrow od-card__arrow--next" data-card-next' + (many ? '' : ' hidden') + ' aria-label="next">' + ARROW_NEXT + '</button><div class="od-card__dots" data-card-dots aria-hidden="true"' + (many ? '' : ' hidden') + '>' + images.map((_, i) => '<span' + (i === 0 ? ' class="is-active"' : '') + '></span>').join('') + '</div>' : '') +
@@ -769,7 +934,6 @@
      quick view too.
      ===================================================================== */
   const wl = $('[data-wishlist-drawer]');
-  const root = String(OD.rootUrl || '/').replace(/\/?$/, '/');
   const lc = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase();
   const wlCache = {}, wlReady = {};
   /* product + what /products/{handle}.js does not know: hidden colours, size chart (EU sizes), pre-order. Two requests per product */
@@ -867,7 +1031,6 @@
   }
   const wlKey = (e) => [e.handle, e.size ? 's' : 'a', e.v || lc(e.colour)].join('|');
   /* a row that goes away while the shopper looks at it: after its tick (1.2 s) it fades, then the others slide to their new places */
-  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   async function wlLeave(cards, grid, done) {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     cards.forEach((c) => { c.classList.add('is-leaving'); });
@@ -902,6 +1065,7 @@
       old.splice(0).forEach((c) => c.remove());
       wait.forEach(() => { const sk = document.createElement('div'); sk.className = 'od-skel od-skel--card'; sk.setAttribute('data-wl-skel', ''); grid.appendChild(sk); });
       await Promise.all(wait.map((e) => wlProduct(e.handle)));
+      if (OD.settled && grid.closest('[data-wishlist-drawer]')) await OD.settled(); // cards that arrive late are drawn when the panel stands still
       if (token !== grid._wlRun) return;
       $$('[data-wl-skel]', grid).forEach((s) => s.remove());
     }
@@ -952,12 +1116,15 @@
   const wlPage = () => { const r = $('[data-wishlist-page]'); if (r) wlRender({ grid: $('[data-wishlist-grid]', r), empty: $('[data-wishlist-empty]', r), count: $('[data-wishlist-count]', r) }); };
   on(document, 'od:wishlist', wlPage);
   if (document.readyState === 'loading') on(document, 'DOMContentLoaded', wlPage); else wlPage();
+  let wlDrawn = false;
   function openWishlist(fromMenu) {
     if (!wl) return;
     wl.classList.toggle('od-wl--from-menu', !!fromMenu);
     if (OD.openModals && OD.openModals.has('menu') && OD.closeModal) OD.closeModal('menu');
-    renderWishlist();
+    renderWishlist(); // once, before the panel moves
+    wlDrawn = true;
     OD.openModal && OD.openModal('wishlist');
+    wlDrawn = false;
   }
   if (wl) {
     on(document, 'click', (e) => {
@@ -967,7 +1134,7 @@
       if (back) { e.preventDefault(); OD.closeModal('wishlist'); if (wl.classList.contains('od-wl--from-menu') && OD.openModal) setTimeout(() => OD.openModal('menu'), 50); }
     }, true);
     on(document, 'od:wishlist', () => { if (OD.openModals && OD.openModals.has('wishlist')) renderWishlist(); });
-    on(document, 'od:modal:open', (e) => { if (e.detail && e.detail.name === 'wishlist') renderWishlist(); });
+    on(document, 'od:modal:open', (e) => { if (e.detail && e.detail.name === 'wishlist' && !wlDrawn) renderWishlist(); });
   }
   OD.openWishlist = openWishlist;
 })();

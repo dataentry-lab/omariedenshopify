@@ -328,6 +328,7 @@
     secUrl.searchParams.set('sections', sid + (hasFilterSec ? ',od-filter' : ''));
     fetch(secUrl.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       .then(function (r) { if (!r.ok) throw new Error('sections ' + r.status); return r.json(); })
+      .then(function (j) { return OD.settled ? OD.settled().then(function () { return j; }) : j; }) // not while the popup is still moving
       .then(function (json) {
         if (token !== loading) return;
         if (!json || !json[sid]) throw new Error('no section');
