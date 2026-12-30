@@ -702,6 +702,13 @@
         "id": "size_guide_enabled",
         "label": "Show the size guide",
         "default": true
+      },
+      {
+        "type": "textarea",
+        "id": "size_guide_product_brands",
+        "label": "Brands with the product size guide",
+        "default": "UGG",
+        "info": "One brand per line, written as in the Brand field of its size charts. Their size guide also shows the product name, description, two photos and a chart with a drop-down. Leave empty to switch it off."
       }
     ]
   },

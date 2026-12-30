@@ -579,6 +579,52 @@ html.od-cur-wait :has(> ._sar_1ef42_1) { opacity: 0; }
   .od-szg__table th, .od-szg__table td { padding: 9px 4px; }
   .od-szg__table td { font-size: 12px; }
 }
+/* product size guide (30 Dec 2026, approved mockup design 4, UGG first): class od-szg--prod is set by assets/od-size.js
+   for the brands listed in Theme settings > Size guide. Nothing here touches the other brands. */
+.od-szg__prod[hidden], .od-szg__pick[hidden], .od-szg__scroll[hidden], [data-szg-two][hidden] { display: none !important; }
+@media only screen and (min-width: 769px) { .od-szg.od-szg--prod { width: 640px !important; } }
+.od-szg--prod .od-szg__head { padding-bottom: 12px; border-bottom: 1px solid #eadfce; }
+.od-szg--prod .od-szg__body { padding-top: 0; }
+/* the site sets a font on every element, so the new parts take their parent's font again */
+.od-szg__prod, .od-szg__prod :not(h3), .od-szg__pick, .od-szg__pick *, [data-szg-two], [data-szg-two] *, .od-szg bdi { font-family: inherit; }
+.od-szg__prod { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; padding: 20px 0; margin-bottom: 20px; border-bottom: 1px solid #eadfce; }
+.od-szg__txt { flex: 1; min-width: 0; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.od-szg__txt p { margin: 0; font-size: inherit; line-height: inherit; }
+.od-szg__txt p + p { margin-top: 6px; }
+.od-szg .od-szg__brand { font-weight: 600; font-size: 13px; line-height: 1.3; }
+.od-szg .od-szg__txt h3 { margin: 3px 0 8px; font-family: "Basteleur Moonlight", serif; font-weight: 300; font-size: 17px; line-height: 1.3; color: #551c25; text-transform: none; }
+.od-szg .od-szg__txt h3 + p { margin-top: 0; }
+.od-szg__txt ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.od-szg__txt li:before { content: "- "; }
+.od-szg__pics { display: grid; grid-template-columns: 112px 112px; gap: 2px; flex: none; }
+.od-szg__pics--one { grid-template-columns: 112px; }
+.od-szg__pics img { display: block; width: 100%; height: 160px; object-fit: cover; background: #f1eeea; }
+.od-szg--prod .od-szg__bar { position: relative; justify-content: center; min-height: 44px; margin: 20px 0 0; background: #efe6d8; }
+.od-szg.od-szg--prod .od-szg__bar .od-szg__eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .06em; color: #551c25; }
+.od-szg--prod .od-szg__units { position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%); }
+.od-szg__two { display: grid; grid-template-columns: 1fr 1fr; align-items: center; text-align: center; }
+.od-szg__pick { padding: 12px 0; }
+.od-szg__pick b { display: block; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.od-szg__pick small { display: block; font-size: 12px; line-height: 1.4; color: #8a6168; }
+.od-szg__sel { position: relative; width: 82%; margin: 0 auto; }
+.od-szg__sel select { -webkit-appearance: none; appearance: none; width: 100%; height: 42px; margin: 0; padding: 0 14px; padding-inline-end: 36px; border: 1px solid #551c25; border-radius: 0; background: #fcf8f2; color: #551c25; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 1.3; cursor: pointer; }
+.od-szg__sel select:focus-visible { outline: 2px solid #551c25; outline-offset: 2px; }
+.od-szg__sel svg { position: absolute; inset-inline-end: 12px; top: 14px; width: 14px; height: 14px; pointer-events: none; }
+.od-szg__r { min-height: 44px; font-size: 14px; cursor: pointer; transition: background-color .25s; }
+.od-szg__r:nth-child(odd) { background: #f5eee3; }
+@media (hover: hover) { .od-szg__r:hover { background: #efe6d8; } }
+.od-szg__r.is-on, .od-szg__r.is-on:hover { background: #e5d9c7; font-weight: 500; box-shadow: inset 3px 0 0 #551c25; }
+[dir=rtl] .od-szg__r.is-on { box-shadow: inset -3px 0 0 #551c25; }
+.od-szg--prod .od-szg__scroll { margin-top: 0; }
+[dir=rtl] .od-szg .od-szg__txt h3 { font-family: Arabic-Regular, "Basteleur Moonlight", serif; line-height: 1.5; }
+[dir=rtl] .od-szg.od-szg--prod .od-szg__bar .od-szg__eyebrow { letter-spacing: 0; }
+@media only screen and (max-width: 768px) {
+  .od-szg__prod { flex-direction: column; gap: 14px; padding: 16px 0; }
+  .od-szg__pics { width: 100%; grid-template-columns: 1fr 1fr; }
+  .od-szg__pics img { height: 170px; }
+  .od-szg__sel { width: 94%; }
+  .od-szg__sel select { font-size: 16px; }
+}
 /* Product page size boxes (19 Nov 2026): on desktop five equal columns that fill the column,
    so the boxes end on the same edge as the Size guide link and the Add to cart button.
    Equal space above and below the return period line. Quick view and mobile are not touched. */

@@ -142,7 +142,14 @@
       "picked": "EU {{ eu }} is {{ label }} on the label.",
       "scope": "This chart is for {{ brand }} {{ kind }} only.",
       "unit_cm": "cm",
-      "unit_in": "in"
+      "unit_in": "in",
+      "chart": "Size chart",
+      "on_label_size": "Size on the label",
+      "convert": "Show the size in",
+      "size_system": "Size {{ system }}",
+      "col_foot_length": "Foot length",
+      "col_age_group": "Age group",
+      "col_ugg_size": "UGG size"
     },
     "badges": {
       "trending": "Trending",

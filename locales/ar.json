@@ -142,7 +142,14 @@
       "picked": "المقاس الأوروبي {{ eu }} يقابله {{ label }} على الملصق.",
       "scope": "هذا الجدول خاص بـ {{ brand }}، {{ kind }}.",
       "unit_cm": "سم",
-      "unit_in": "إنش"
+      "unit_in": "إنش",
+      "chart": "جدول المقاسات",
+      "on_label_size": "المقاس على الملصق",
+      "convert": "عرض المقاس بنظام",
+      "size_system": "مقاس {{ system }}",
+      "col_foot_length": "طول القدم",
+      "col_age_group": "الفئة العمرية",
+      "col_ugg_size": "مقاس UGG"
     },
     "badges": {
       "trending": "رائج",

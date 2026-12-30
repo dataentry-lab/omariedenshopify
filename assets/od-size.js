@@ -12,7 +12,11 @@
    Loaded BEFORE theme.js (OD.sizePaint must exist at the first paint). Strings: OD.sizeT (layout/theme.liquid).
    Quick view: the chart travels in the card's JSON ("size_chart", snippets/product-json.liquid), so the boxes are
    right at the first paint. Cards built in the browser (search popup, wishlist) have no chart: it is read from
-   /products/<handle>?section_id=od-size-chart and the size text stays hidden meanwhile (.is-sz-wait, 1.5 s at most). */
+   /products/<handle>?section_id=od-size-chart and the size text stays hidden meanwhile (.is-sz-wait, 1.5 s at most).
+   Product size guide (30 Dec 2026, UGG first): when the JSON carries "product" (snippets/size-chart-data.liquid, brands
+   listed in Theme settings > Size guide) the drawer gets the class od-szg--prod: name, description and two photos of the
+   picked colour on top, and the chart as label size + one column chosen in a drop-down ("All sizes" = the full table).
+   Charts without "product" are drawn exactly as before. */
 (function () {
   'use strict';
   var OD = window.OD = window.OD || {};
@@ -42,7 +46,7 @@
     }
     if (!rows.length) return null;
     var units = cols.map(function (h) { var m = UNIT.exec(h); return m ? (m[1].toLowerCase() === 'cm' ? 'cm' : 'in') : null; });
-    return { title: c.title || '', brand: c.brand || '', kind: c.kind || '', note: c.note || '', cols: cols, rows: rows, by: by, units: units };
+    return { title: c.title || '', brand: c.brand || '', kind: c.kind || '', note: c.note || '', cols: cols, rows: rows, by: by, units: units, product: c.product || null };
   }
   OD.sizeParse = parse;
 
@@ -159,8 +163,10 @@
     });
   }
   function unitLabel() { return cur.unit === 'in' ? (T.unit_in || 'in') : (T.unit_cm || 'cm'); }
-  function fact(title, value, main) {
-    return '<div class="od-szg__fact"><span class="od-szg__eyebrow">' + esc(title) + '</span><span class="' + (main ? 'od-szg__big' : 'od-szg__fv') + '">' + esc(value) + '</span></div>';
+  /* product size guide: sizes and ranges ("0-12 months") keep their order on the Arabic page */
+  function val(v) { return cur.chart && cur.chart.product ? '<bdi dir="ltr">' + esc(v) + '</bdi>' : esc(v); }
+  function fact(title, value, main, plainText) {
+    return '<div class="od-szg__fact"><span class="od-szg__eyebrow">' + esc(title) + '</span><span class="' + (main ? 'od-szg__big' : 'od-szg__fv') + '">' + (plainText ? esc(value) : val(value)) + '</span></div>';
   }
   /* Big size in the card: prefix the first column title ("EU 42") only when the value is a bare number.
      A value that already names its system ("US 10", "UK 14", "S") is shown as it is, never "EU US 10". */
@@ -175,29 +181,117 @@
     for (var i = 1; i < ch.cols.length; i++) {
       var v = r.cells[i];
       if (v == null || v === '' || (i === 1 && same)) continue;
-      if (ch.units[i]) h += fact(ch.cols[i].replace(UNIT, '').trim(), conv(v, ch.units[i], cur.unit) + ' ' + unitLabel());
-      else h += fact(i === 1 ? (T.label_col || ch.cols[i]) : ch.cols[i], v);
+      if (ch.units[i]) h += fact(colName(ch, ch.cols[i]), conv(v, ch.units[i], cur.unit) + ' ' + unitLabel(), false, true);
+      else h += fact(i === 1 ? (T.label_col || ch.cols[i]) : ch.product ? colName(ch, ch.cols[i]) : ch.cols[i], v);
     }
     h += '</div>';
     if (!same && T.card_hint) h += '<p class="od-szg__card-hint">' + esc(T.card_hint) + '</p>';
     return h;
+  }
+  /* ---------- product size guide (charts with "product") ---------- */
+  var XT = null;
+  function xt(box) {
+    if (!XT) {
+      var s = box.querySelector('[data-szg-t]');
+      try { XT = JSON.parse(s.textContent) || {}; } catch (e) { XT = {}; }
+      if (!XT.cols) XT.cols = {};
+    }
+    return XT;
+  }
+  function plain(title) { return String(title).replace(UNIT, '').trim(); }
+  /* known column names in the shopper's language; other brands keep the title as written in the chart */
+  function colName(ch, title) {
+    var p = plain(title);
+    return ch.product && XT && XT.cols[p.toLowerCase()] || p;
+  }
+  function lines(html) {
+    var t = doc.createElement('textarea'), out = { p: [], li: [] };
+    t.innerHTML = String(html || '').replace(/</g, '&lt;');
+    t.value.split(/\r?\n/).forEach(function (l) {
+      l = l.replace(/[\s\u00a0]+/g, ' ').trim();
+      if (!l) return;
+      if (/^[\u2022\u00b7*\-\u2013]\s*\S/.test(l)) { l = l.replace(/^(?:[\u2022\u00b7*\-\u2013]\s*)+/, ''); if (l) out.li.push(l); return; }
+      if (/^[\u2022\u00b7*\-\u2013]$/.test(l) || (l.length < 40 && /[:\uff1a]$/.test(l))) return; // empty bullet, "Key Features:"
+      out.p.push(l);
+    });
+    return out;
+  }
+  function photosOf(p, colour) {
+    var c = norm(colour), all = p.photos || [];
+    var own = all.filter(function (x) { return x.colour && norm(x.colour) === c; });
+    var rest = all.filter(function (x) { return !x.colour; });
+    if (!c && !own.length && !rest.length) rest = all;
+    return own.concat(rest).slice(0, 2);
+  }
+  function productPart(ch) {
+    var p = ch.product, d = lines(p.desc), ph = photosOf(p, cur.colour);
+    var h = '<div class="od-szg__txt"><p class="od-szg__brand">' + esc(ch.brand) + '</p><h3>' + esc(p.title) + '</h3>';
+    d.p.forEach(function (x) { h += '<p>' + esc(x) + '</p>'; });
+    if (d.li.length) h += '<ul>' + d.li.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+    h += '</div>';
+    if (ph.length) h += '<div class="od-szg__pics' + (ph.length === 1 ? ' od-szg__pics--one' : '') + '">' + ph.map(function (x) { return '<img src="' + esc(x.src) + '" alt="' + esc(p.title) + '" width="112" height="160">'; }).join('') + '</div>';
+    return h;
+  }
+  /* drop-down from the chart's own columns; the label column is on the left already, US is left out when it only repeats it */
+  function options(ch, allText) {
+    var h = '';
+    ch.cols.forEach(function (c, i) {
+      if (i === 1 || (norm(c) === 'us' && ch.rows.every(function (r) { return norm(r.label) === norm('US ' + (r.cells[i] || '')); }))) return;
+      var sys = /^(EU|UK|US)$/i.test(c);
+      h += '<option value="' + i + '">' + esc(sys ? String(XT.size || '__S__').replace('__S__', c) : colName(ch, c)) + '</option>';
+    });
+    return h + '<option value="all">' + esc(allText) + '</option>';
+  }
+  function twoCols(ch) {
+    var i = +cur.conv, c = ch.cols[i], sys = /^(EU|UK|US)$/i.test(c);
+    return ch.rows.map(function (r) {
+      var key = norm(r.label), v = r.cells[i] == null ? '' : r.cells[i], unit = '';
+      if (ch.units[i] && v) { v = conv(v, ch.units[i], cur.unit); if (/\d/.test(v)) unit = ' ' + esc(unitLabel()); }
+      if (sys && /^\d/.test(v)) v = c + ' ' + v;
+      return '<div class="od-szg__two od-szg__r' + (cur.sel && key === cur.sel ? ' is-on' : '') + '" data-szg-row="' + esc(key) + '"><div><bdi dir="ltr">' + esc(r.label) + '</bdi></div><div><bdi dir="ltr">' + esc(v) + '</bdi>' + unit + '</div></div>';
+    }).join('');
+  }
+  /* switches the drawer between the two layouts; "fresh" = just opened */
+  function productMode(box, ch) {
+    var on = !!ch.product, all = !on || cur.conv === 'all';
+    var q = function (s) { return box.querySelector(s); };
+    box.classList.toggle('od-szg--prod', on);
+    var bt = q('[data-szg-bar-t]');
+    if (bt) {
+      if (box.__szBar == null) box.__szBar = bt.textContent;
+      bt.textContent = on ? XT.chart || box.__szBar : box.__szBar;
+    }
+    var pr = q('[data-szg-prod]'), pk = q('[data-szg-pick]'), tw = q('[data-szg-two]'), sc = q('[data-szg-scroll]'), sl = q('[data-szg-conv]');
+    if (cur.fresh) {
+      cur.fresh = false;
+      if (pr) { pr.innerHTML = on ? productPart(ch) : ''; pr.hidden = !on; }
+      if (sl) { sl.innerHTML = on ? options(ch, box.__szBar || '') : ''; if (on) { sl.selectedIndex = 0; cur.conv = sl.value; all = cur.conv === 'all'; } }
+      var br = q('[data-szg-brand]');
+      if (br) br.textContent = on ? ch.brand : '';
+      if (pk) pk.hidden = !on;
+    }
+    if (tw) { tw.innerHTML = all ? '' : twoCols(ch); tw.hidden = all; }
+    if (sc) sc.hidden = !all;
+    return all || !!ch.units[+cur.conv];
   }
   function render() {
     var box = doc.querySelector('[data-modal="size-guide"]');
     var ch = cur.chart;
     if (!box || !ch) return;
     var hasUnits = ch.units.some(Boolean);
+    if (ch.product) xt(box);
+    var unitsUsed = productMode(box, ch);
     var sub = box.querySelector('[data-szg-sub]');
-    if (sub) sub.textContent = [ch.brand, ch.kind].filter(Boolean).join(' · ') || ch.title;
+    if (sub) sub.textContent = [ch.product ? '' : ch.brand, ch.kind].filter(Boolean).join(' · ') || ch.title;
     var ub = box.querySelector('[data-szg-units]');
     if (ub) {
-      ub.hidden = !hasUnits;
+      ub.hidden = !hasUnits || !unitsUsed;
       var bs = ub.querySelectorAll('[data-szg-unit]');
       for (var u = 0; u < bs.length; u++) bs[u].classList.toggle('is-on', bs[u].getAttribute('data-szg-unit') === cur.unit);
     }
     var h = '<thead><tr>' + ch.cols.map(function (c, i) {
-      var t = i === 1 ? (T.label_col || c) : c;
-      if (ch.units[i]) t = c.replace(UNIT, '').trim() + ' (' + unitLabel() + ')';
+      var t = i === 1 ? (T.label_col || c) : ch.product ? colName(ch, c) : c;
+      if (ch.units[i]) t = colName(ch, c) + ' (' + unitLabel() + ')';
       return '<th scope="col">' + esc(t) + '</th>';
     }).join('') + '</tr></thead><tbody>';
     var picked = null;
@@ -207,7 +301,7 @@
       h += '<tr data-szg-row="' + esc(key) + '"' + (on ? ' class="is-on"' : '') + '>' + ch.cols.map(function (c, i) {
         var v = r.cells[i] == null ? '' : r.cells[i];
         if (ch.units[i] && v) v = conv(v, ch.units[i], cur.unit);
-        return '<td>' + esc(v) + '</td>';
+        return '<td>' + val(v) + '</td>';
       }).join('') + '</tr>';
     });
     var tb = box.querySelector('[data-szg-table]');
@@ -218,21 +312,36 @@
       else { cd.innerHTML = ''; cd.hidden = true; }
     }
     var notes = box.querySelector('[data-szg-notes]'), note = box.querySelector('[data-szg-note]'), nh = box.querySelector('[data-szg-note-h]');
-    if (note) note.textContent = ch.note || '';
+    if (note) { note.textContent = ch.note || ''; if (ch.product) note.setAttribute('dir', 'auto'); else note.removeAttribute('dir'); }
     if (nh) nh.textContent = (hasUnits ? T.how_to_measure : T.good_to_know) || '';
     if (notes) notes.hidden = !ch.note;
     var scope = box.querySelector('[data-szg-scope]');
     if (scope) { scope.textContent = fill(T.scope, { brand: ch.brand, kind: ch.kind }); scope.hidden = !(ch.brand || ch.kind); }
   }
-  OD.sizeGuide = function (chart, sel) {
+  /* colour (optional): the colour picked on the product page / quick view, for the photos of the product part */
+  OD.sizeGuide = function (chart, sel, colour) {
     if (!chart) return;
     var first = null;
     for (var i = 0; i < chart.units.length; i++) if (chart.units[i]) { first = chart.units[i]; break; }
-    cur = { chart: chart, sel: sel || null, own: sel || null, unit: first };
+    cur = { chart: chart, sel: sel || null, own: sel || null, unit: first, colour: colour || '', conv: null, fresh: true };
     render();
+    var bd = doc.querySelector('[data-modal="size-guide"] .od-szg__body');
+    if (bd && chart.product) bd.scrollTop = 0;
     if (OD.openModal) OD.openModal('size-guide');
   };
 
+  function pickedColour(scope) {
+    var a = scope.querySelector('[data-qa-swatch].is-selected');
+    if (a) return a.getAttribute('data-qa-swatch');
+    a = scope.querySelector('[data-option-value] ._selected_a8uha_45');
+    a = a && a.closest('[data-option-value]');
+    return a ? a.getAttribute('data-option-value') : '';
+  }
+  doc.addEventListener('change', function (e) {
+    if (!e.target.matches || !e.target.matches('[data-szg-conv]')) return;
+    cur.conv = e.target.value;
+    render();
+  });
   doc.addEventListener('click', function (e) {
     var u = e.target.closest && e.target.closest('[data-szg-unit]');
     if (u) { cur.unit = u.getAttribute('data-szg-unit'); render(); return; }
@@ -247,6 +356,6 @@
       if (n.hasAttribute && n.hasAttribute('data-product-root')) { ch = chartOf(n); sel = n.__szSel; break; }
       n = n.parentElement;
     }
-    OD.sizeGuide(ch, sel);
+    OD.sizeGuide(ch, sel, ch && ch.product && n && n !== doc.body ? pickedColour(n) : '');
   });
 })();

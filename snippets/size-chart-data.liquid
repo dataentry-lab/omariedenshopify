@@ -2,6 +2,10 @@
   Size chart of a product as JSON, or null (18 Nov 2026). Source: product metafield custom.size_chart ->
   metaobject size_chart (title, brand, kind, table, note, note_ar). Read by assets/od-size.js.
   Usage: {% render 'size-chart-data', product: product %}
+  30 Dec 2026: when the CHART's brand is listed in Theme settings > Size guide > size_guide_product_brands, the JSON
+  also carries "product" (name, description, first two photos of every colour) for the product part of the drawer.
+  Optional params, only to save work when the caller has them: media_map (snippets/product-json.liquid, format 'map'),
+  hidden (snippets/hidden-colours.liquid).
 {%- endcomment -%}
 {%- liquid
   assign sc = product.metafields.custom.size_chart.value
@@ -12,7 +16,82 @@
   if request.locale.iso_code contains 'ar' and sc.note_ar.value != blank
     assign sc_note = sc.note_ar.value
   endif
+  assign sc_full = false
+  if sc and sc.brand.value != blank and settings.size_guide_product_brands != blank
+    assign sc_brand = sc.brand.value | downcase | strip
+    assign sc_list = settings.size_guide_product_brands | newline_to_br | strip_newlines | split: '<br />'
+    for b in sc_list
+      assign b_d = b | downcase | strip
+      if b_d != '' and b_d == sc_brand
+        assign sc_full = true
+        break
+      endif
+    endfor
+  endif
 -%}
 {%- if sc and sc.table.value != blank -%}
-{"title": {{ sc.title.value | json }}, "brand": {{ sc.brand.value | json }}, "kind": {{ sc.kind.value | json }}, "table": {{ sc.table.value | json }}, "note": {{ sc_note | default: '' | json }}}
+{"title": {{ sc.title.value | json }}, "brand": {{ sc.brand.value | json }}, "kind": {{ sc.kind.value | json }}, "table": {{ sc.table.value | json }}, "note": {{ sc_note | default: '' | json }}
+{%- if sc_full -%}
+{%- liquid
+  if media_map == blank
+    capture media_map
+      render 'product-json', product: product, format: 'map'
+    endcapture
+    assign media_map = media_map | strip
+  endif
+  if hidden == nil
+    assign hidden = ''
+    if product.metafields.custom.hidden_colours.value != blank or product.metafields.custom.hidden_colour_variants.value != blank
+      assign sc_cn = settings.color_option_name | default: 'Color' | downcase | strip
+      for opt in product.options_with_values
+        assign on_d = opt.name | downcase | strip
+        if on_d == sc_cn or on_d == 'color' or on_d == 'colour' or on_d == 'اللون' or on_d == 'لون'
+          capture hidden
+            render 'hidden-colours', product: product, idx0: forloop.index0, values: opt.values
+          endcapture
+          assign hidden = hidden | strip
+          break
+        endif
+      endfor
+    endif
+  endif
+-%}
+{%- capture sc_nl %}
+{% endcapture -%}
+{%- assign li_new = sc_nl | append: '• <li' -%}
+{%- assign br_new = sc_nl | append: '<br' -%}
+{%- assign p_new = '</p>' | append: sc_nl -%}
+{%- assign div_new = '</div>' | append: sc_nl -%}
+{%- assign h_new = sc_nl | append: '</h' -%}
+{%- assign ul_new = '</ul>' | append: sc_nl -%}
+{%- assign sc_desc = product.description | replace: sc_nl, ' ' | replace: '<li', li_new | replace: '<br', br_new | replace: '</p>', p_new | replace: '</div>', div_new | replace: '</h', h_new | replace: '</ul>', ul_new | strip_html | strip -%}
+, "product": {"title": {{ product.title | json }}, "desc": {{ sc_desc | json }}, "photos": [
+{%- assign sc_n = 0 -%}{%- assign sc_seen = '' -%}
+{%- for m in product.media limit: 40 -%}
+  {%- liquid
+    if m.media_type != 'image'
+      continue
+    endif
+    assign mkey = '|' | append: m.id | append: ':'
+    assign mcol = ''
+    if media_map contains mkey
+      assign mcol = media_map | split: mkey | last | split: '|' | first | default: ''
+    endif
+    assign ckey = '|' | append: mcol | append: '|'
+    assign ckey = ckey | downcase
+    if mcol != '' and hidden != '' and hidden contains ckey
+      continue
+    endif
+    assign c_parts = sc_seen | split: ckey
+    if sc_seen contains ckey and c_parts.size > 2
+      continue
+    endif
+    assign sc_seen = sc_seen | append: ckey | append: '.'
+  -%}
+  {%- if sc_n > 0 -%},{%- endif -%}{%- assign sc_n = sc_n | plus: 1 -%}
+  {"src": {{ m | image_url: width: 400 | json }}, "colour": {{ mcol | json }}}
+{%- endfor -%}
+]}
+{%- endif -%}
+}
 {%- else -%}null{%- endif -%}
