@@ -71,10 +71,36 @@
 .od-load.is-on { opacity: 1; transform: scaleX(.88); transition: transform 6s cubic-bezier(.08, .75, .2, 1); }
 /* the page softens in the first frame after the tap: a thin cream sheet over it, with an opening for the tapped photo. A sheet and not the
    opacity of the page itself, that would have to be painted anew. */
-.od-soften { position: absolute; left: 0; width: 100%; background: #fcf8f2; opacity: 0; pointer-events: none; z-index: 900; will-change: opacity; }
+.od-soften { position: absolute; left: 0; width: 100%; background: #fcf8f2; opacity: 0; pointer-events: none; z-index: 990; will-change: opacity; }
 .od-soften.is-on { opacity: .6; transition: opacity .2s ease-out; }
 .od-late.od-soften.is-on { transition-delay: .12s; }
 .od-late.od-load.is-on { transition: transform 6s .12s cubic-bezier(.08, .75, .2, 1), opacity 0s .12s; }
+
+/* the shell (od-pages.js): the next page is not here yet, so it starts on the page that is still there. Same classes as the real page, so
+   every part stands where it will stand; what is not known yet is soft grey. No shimmer: the picture stands still while the pages change over. */
+.od-soften.is-full { opacity: 1; transition: opacity .26s ease-out; transition-delay: 0s; }
+.od-shell { position: fixed; left: 0; bottom: 0; z-index: 991; overflow: hidden; touch-action: none; cursor: progress; }
+.od-shell * { cursor: inherit !important; pointer-events: none; }
+.od-shell .od-sh { display: block; background: #ede5d8; border-radius: 0; }
+.od-shell .od-sh--in { display: inline-block; vertical-align: middle; height: 10px; }
+.od-shelled [data-back-to-top] { visibility: hidden; }
+.od-shell ._globalImg_1tf1q_38 { background: none; }
+.od-shell__in { animation: od-page-in .2s .04s ease-out both; }
+.od-shell ._zoomWrap_1cnez_226, .od-shell ._Gallery_1cnez_200 { overflow: visible; background: none; }
+.od-shell .swiper { overflow: visible; }
+.od-shell .swiper, .od-shell .swiper-wrapper, .od-shell .swiper-slide, .od-shell ._ProductGallery_1cnez_184, .od-shell ._Gallery_1cnez_200, .od-shell ._MediaCol_1cnez_160 { background: none !important; }
+html.od-cur-wait .od-shell--over :has(> ._sar_1ef42_1) { opacity: 1; } /* its prices are written already */
+.od-shell__photo { position: relative; width: 100%; height: 100%; overflow: hidden; transform-origin: 0 0; will-change: transform; }
+.od-shell__photo > img { position: absolute; inset: 0; }
+.od-shell__photo > img + img { animation: od-page-out .16s ease-out both; }
+.od-shell .od-listing__grid > div > .od-sh { aspect-ratio: 2 / 3; }
+/* browsers that cannot move between two pages: the shell is printed once more over the new page until that one is complete (layout/theme.liquid) */
+.od-shell--over { background: #fcf8f2; animation: none; }
+.od-shell--over .od-shell__in, .od-shell--over .od-shell__photo > img + img { animation: none; }
+.od-shell--over .od-shell__photo > img + img { display: none; }
+.od-shell--over.is-off { transition-duration: .12s !important; }
+.od-shell.is-off, .od-soften.is-off { opacity: 0 !important; transition: opacity .18s ease-out !important; }
+[data-od-sh]::view-transition-new(root) { animation-duration: .12s; }
 
 /* closed panels and menus are left out of the first paint (script "First paint" in layout/theme.liquid) */
 .od-fresh [data-modal]:not(.od-lay), .od-fresh [data-nav-item] > ._megaMenu_5jgb7_39:not(.od-lay) { content-visibility: hidden; }
@@ -85,5 +111,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .od-load.is-on { transform: none; transition: none; }
-  .od-soften.is-on { transition: none; }
+  .od-soften.is-on, .od-soften.is-full { transition: none; }
+  .od-shell__in { animation: none; }
 }
+
+/* category boxes of a listing: one row until od-listing.js has laid them out (it was three rows for a moment and the cards jumped up) */
+@media (min-width: 768px) { .od-listing__cats:not(.is-set) { max-height: 44px; overflow: hidden; } }

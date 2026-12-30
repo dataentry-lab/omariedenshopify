@@ -73,7 +73,7 @@
                 <span class="_globalImg_1tf1q_38 od-sm__chev"><img width="16" height="16" fetchpriority="auto" alt="" src="{{ chev | asset_url }}"></span>
               </button>
             {%- else -%}
-              <a class="od-sm__row" href="{{ link.url }}"><span class="od-sm__rowTitle">{{ link.title }}</span></a>
+              <a class="od-sm__row" href="{{ link.url }}"{% if link.type == 'collection_link' %} data-od-t="{{ link.object.title | escape }}"{% endif %}><span class="od-sm__rowTitle">{{ link.title }}</span></a>
             {%- endif -%}
           </li>
         {%- endfor -%}
@@ -149,7 +149,7 @@
           <div class="_globalImg_1tf1q_38 _close_9316i_125" data-close-modal="menu" role="button" tabindex="0" aria-label="{{ 'general.accessibility.close' | t }}"><img width="24" height="24" fetchpriority="auto" alt="{{ 'general.accessibility.close' | t }}" src="{{ 'icons_cross.svg' | asset_url }}"></div>
         </div>
         <div class="_content_9316i_45 od-sm__body od-sm__body--l2">
-          <a class="od-sm__viewAll" href="{{ link.url }}">{{ 'header.view_all' | t: name: link.title }}</a>
+          <a class="od-sm__viewAll" href="{{ link.url }}"{% if link.type == 'collection_link' %} data-od-t="{{ link.object.title | escape }}"{% endif %}>{{ 'header.view_all' | t: name: link.title }}</a>
           {%- comment -%} Round 9: every sub-group is the same closed accordion row (title, plus, "View all" inside) {%- endcomment -%}
           {%- for sub in link.links -%}
             {%- if settings.hide_empty_cats and sub.type == 'collection_link' and sub.object.all_products_count == 0 -%}{%- unless sub.active or sub.child_active -%}{%- continue -%}{%- endunless -%}{%- endif -%}
@@ -159,10 +159,10 @@
                 <div class="od-sm__accContent">
                   <ul class="od-sm__links">
                     {%- assign sub_name = sub.title | downcase -%}
-                    <li class="od-sm__viewAllSub"><a href="{{ sub.url }}">{{ 'header.view_all' | t: name: sub_name }}</a></li>
+                    <li class="od-sm__viewAllSub"><a href="{{ sub.url }}"{% if sub.type == 'collection_link' %} data-od-t="{{ sub.object.title | escape }}"{% endif %}>{{ 'header.view_all' | t: name: sub_name }}</a></li>
                     {%- for cat in sub.links -%}
                       {%- if settings.hide_empty_cats and cat.type == 'collection_link' and cat.object.all_products_count == 0 -%}{%- unless cat.active or cat.child_active -%}{%- continue -%}{%- endunless -%}{%- endif -%}
-                      <li><a href="{{ cat.url }}">{{ cat.title }}</a></li>
+                      <li><a href="{{ cat.url }}"{% if cat.type == 'collection_link' %} data-od-t="{{ cat.object.title | escape }}"{% endif %}>{{ cat.title }}</a></li>
                     {%- endfor -%}
                   </ul>
                 </div>

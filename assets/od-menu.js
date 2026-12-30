@@ -151,6 +151,7 @@
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') mega(null); });
     document.addEventListener('od:page:hide', function () { mega(null); });
+    document.addEventListener('od:mega:close', function () { mega(null); }); // the next page starts under it (od-pages.js, shell)
     var rt = 0;
     window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { nav.style.removeProperty('--od-mg-h'); if (cur) sizeMega(); }, 200); }, { passive: true });
   }

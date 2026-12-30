@@ -129,7 +129,7 @@
     var order = nav._odOrder;
     // reset to the original order and show everything before measuring
     order.forEach(function (a) { a.classList.remove('is-overflow'); nav.insertBefore(a, more); });
-    nav.classList.remove('is-collapsed');
+    nav.classList.remove('is-collapsed'); nav.classList.add('is-set');
     if (!catsMq.matches) { more.hidden = true; nav.classList.remove('is-expanded'); return; }
     var expanded = nav.classList.contains('is-expanded');
     var width = nav.clientWidth;
