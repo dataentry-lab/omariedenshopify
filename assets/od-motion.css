@@ -126,3 +126,6 @@ html.od-cur-wait .od-shell--over :has(> ._sar_1ef42_1) { opacity: 1; } /* its pr
 
 /* category boxes of a listing: one row until od-listing.js has laid them out (it was three rows for a moment and the cards jumped up) */
 @media (min-width: 768px) { .od-listing__cats:not(.is-set) { max-height: 44px; overflow: hidden; } }
+
+/* the row of filter and sort stands in its place in the shell: it is not pinned there (it hung 20px too low between two listings) */
+.od-shell .od-listing__toolbar, .od-shell .od-listing__controls { position: static !important; }

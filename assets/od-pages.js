@@ -78,9 +78,12 @@
     })).catch(() => {});
   } catch (e) { /* not allowed here */ }
   const early = () => RULES && !SW() && !LINE.saveData && +(ss('od_sr') || 0) < Date.now();
+  let keys = false;
+  document.addEventListener('keydown', () => { keys = true; }, true);
+  document.addEventListener('pointerdown', () => { keys = false; }, true);
   function leave(a, u) { // true = this file goes to the page itself
     if (!kind(u) || a.closest('[data-listing-ajax], [data-listing-cats]')) { wait(a, over === a.href && performance.now() - since > 250); return false; }
-    const now = Date.now(), at = asked.get(a.href) || (over === a.href && performance.now() - since > 150 ? now - (performance.now() - since) + 150 : 0), age = at ? now - at : 0, ask = early();
+    const now = Date.now(), at = asked.get(a.href) || (over === a.href && performance.now() - since > 150 ? now - (performance.now() - since) + 150 : 0), age = at ? now - at : 0, ask = early() && !keys; // by keyboard a long wait would ask the shop twice
     if (ask && age > usual() + 300) { wait(a, true); return false; }
     const menu = a.closest('[data-side-menu]');
     wait(a, null);
@@ -96,7 +99,11 @@
     const go = () => { ss('od_go', JSON.stringify([ask ? at || now : 0, Date.now(), u.pathname + u.search])); window.location.href = a.href; };
     const whole = () => { if (line) { line.style.cssText = 'transition:transform .1s ease-out;transform:none'; } t6 = setTimeout(go, 140); }; // it reaches its end, then this page stands still
     if (ask) t6 = setTimeout(whole, (sh.leaving ? 500 : a.closest('[data-nav]') ? 400 : 310) - 140);
-    else requestAnimationFrame(() => requestAnimationFrame(() => { if (going === a.href) t6 = setTimeout(go, 40); }));
+    else {
+      let once = false; const off = (ms) => { if (once || going !== a.href) return; once = true; t6 = setTimeout(go, ms); };
+      requestAnimationFrame(() => requestAnimationFrame(() => off(40)));
+      setTimeout(() => off(0), 400); // a tab that is not drawn gives no frames
+    }
     return true;
   }
   /* how long this page was on its way, for the next tap */
