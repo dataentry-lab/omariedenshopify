@@ -152,7 +152,13 @@
       "size_system": "مقاس {{ system }}",
       "col_foot_length": "طول القدم",
       "col_age_group": "الفئة العمرية",
-      "col_ugg_size": "مقاس UGG"
+      "col_ugg_size": "مقاس UGG",
+      "col_height": "الطول",
+      "col_chest": "الصدر",
+      "col_waist": "الخصر",
+      "col_inside_length": "طول الساق من الداخل",
+      "col_length": "الطول",
+      "col_brand_size": "مقاس العلامة"
     },
     "badges": {
       "trending": "رائج",

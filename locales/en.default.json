@@ -152,7 +152,13 @@
       "size_system": "Size {{ system }}",
       "col_foot_length": "Foot length",
       "col_age_group": "Age group",
-      "col_ugg_size": "UGG size"
+      "col_ugg_size": "UGG size",
+      "col_height": "Height",
+      "col_chest": "Chest",
+      "col_waist": "Waist",
+      "col_inside_length": "Inside length",
+      "col_length": "Length",
+      "col_brand_size": "Brand size"
     },
     "badges": {
       "trending": "Trending",

@@ -174,10 +174,16 @@
     v = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
     return col && /^\d/.test(v) ? col + ' ' + v : v;
   }
+  /* product size guide: the first column only repeats the label (Cozmo "3M | 3M", "18 | EU 18"), so it is not shown twice */
+  var NUM = /^[\d.,\/\-\s]+$/;
+  function sameRow(ch, r) { return norm(r.eu) === norm(r.label) || (!!ch.product && norm(ch.cols[0] + ' ' + r.eu) === norm(r.label)); }
+  function repeats(ch) { return !!ch.product && ch.rows.every(function (r) { return sameRow(ch, r); }); }
+  /* "EU 36" for number sizes; ages and letters stand alone ("3M", never "EU 3M") */
+  function bigOf(ch, r) { return ch.product && !(NUM.test(r.eu) && /^(EU|UK|US)$/i.test(ch.cols[0])) ? r.eu : bigSize(ch.cols[0], r.eu); }
   /* "Your size" card: the picked row in large type, with every other column of that row as a small fact */
   function card(ch, r) {
-    var same = norm(r.eu) === norm(r.label);
-    var h = '<div class="od-szg__facts">' + fact(cur.sel === cur.own ? (T.your_size || '') : (T.size_one || ''), bigSize(ch.cols[0], r.eu), true);
+    var same = sameRow(ch, r);
+    var h = '<div class="od-szg__facts">' + fact(cur.sel === cur.own ? (T.your_size || '') : (T.size_one || ''), bigOf(ch, r), true);
     for (var i = 1; i < ch.cols.length; i++) {
       var v = r.cells[i];
       if (v == null || v === '' || (i === 1 && same)) continue;
@@ -235,20 +241,25 @@
   }
   /* drop-down from the chart's own columns; the label column is on the left already, US is left out when it only repeats it */
   function options(ch, allText) {
-    var h = '';
+    var h = '', rep = repeats(ch);
     ch.cols.forEach(function (c, i) {
-      if (i === 1 || (norm(c) === 'us' && ch.rows.every(function (r) { return norm(r.label) === norm('US ' + (r.cells[i] || '')); }))) return;
+      if (i === 1 || (i === 0 && rep) || (norm(c) === 'us' && ch.rows.every(function (r) { return norm(r.label) === norm('US ' + (r.cells[i] || '')); }))) return;
       var sys = /^(EU|UK|US)$/i.test(c);
       h += '<option value="' + i + '">' + esc(sys ? String(XT.size || '__S__').replace('__S__', c) : colName(ch, c)) + '</option>';
     });
     return h + '<option value="all">' + esc(allText) + '</option>';
+  }
+  /* opens on the first column; an Age column that only spells out the label ("3Y", "3 years") gives way to the first measurement */
+  function startAt(ch, sl) {
+    if (repeats(ch) && norm(ch.cols[+sl.options[0].value]) === 'age') for (var i = 1; i < sl.options.length; i++) if (ch.units[+sl.options[i].value]) return i;
+    return 0;
   }
   function twoCols(ch) {
     var i = +cur.conv, c = ch.cols[i], sys = /^(EU|UK|US)$/i.test(c);
     return ch.rows.map(function (r) {
       var key = norm(r.label), v = r.cells[i] == null ? '' : r.cells[i], unit = '';
       if (ch.units[i] && v) { v = conv(v, ch.units[i], cur.unit); if (/\d/.test(v)) unit = ' ' + esc(unitLabel()); }
-      if (sys && /^\d/.test(v)) v = c + ' ' + v;
+      if (sys && (i ? /^\d/ : NUM).test(v)) v = c + ' ' + v;
       return '<div class="od-szg__two od-szg__r' + (cur.sel && key === cur.sel ? ' is-on' : '') + '" data-szg-row="' + esc(key) + '"><div><bdi dir="ltr">' + esc(r.label) + '</bdi></div><div><bdi dir="ltr">' + esc(v) + '</bdi>' + unit + '</div></div>';
     }).join('');
   }
@@ -304,7 +315,7 @@
     if (cur.fresh) {
       cur.fresh = false;
       if (pr) { pr.innerHTML = on ? productPart(ch) : ''; pr.hidden = !on; if (on) clampDesc(box); }
-      if (sl) { sl.innerHTML = on ? options(ch, box.__szBar || '') : ''; if (on) { sl.selectedIndex = 0; cur.conv = sl.value; all = cur.conv === 'all'; } }
+      if (sl) { sl.innerHTML = on ? options(ch, box.__szBar || '') : ''; if (on) { sl.selectedIndex = startAt(ch, sl); cur.conv = sl.value; all = cur.conv === 'all'; } }
       var br = q('[data-szg-brand]');
       if (br) br.textContent = on ? ch.brand : '';
       if (pk) pk.hidden = !on;
@@ -328,7 +339,9 @@
       var bs = ub.querySelectorAll('[data-szg-unit]');
       for (var u = 0; u < bs.length; u++) bs[u].classList.toggle('is-on', bs[u].getAttribute('data-szg-unit') === cur.unit);
     }
+    var rep = repeats(ch);
     var h = '<thead><tr>' + ch.cols.map(function (c, i) {
+      if (rep && !i) return '';
       var t = i === 1 ? (T.label_col || c) : ch.product ? colName(ch, c) : c;
       if (ch.units[i]) t = colName(ch, c) + ' (' + unitLabel() + ')';
       return '<th scope="col">' + esc(t) + '</th>';
@@ -338,6 +351,7 @@
       var key = norm(r.label), on = cur.sel && key === cur.sel;
       if (on) picked = r;
       h += '<tr data-szg-row="' + esc(key) + '"' + (on ? ' class="is-on"' : '') + '>' + ch.cols.map(function (c, i) {
+        if (rep && !i) return '';
         var v = r.cells[i] == null ? '' : r.cells[i];
         if (ch.units[i] && v) v = conv(v, ch.units[i], cur.unit);
         return '<td>' + val(v) + '</td>';
