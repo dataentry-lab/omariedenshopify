@@ -781,9 +781,9 @@ html.od-gutter { scrollbar-gutter: stable; background-color: #dbd9cc; }
   [data-select-options] { animation: none !important; }
 }
 
-/* product page from 769 to 1440px (30 Dec 2026): photo and details share the screen; they were laid out for 1440px and more, so on tablets and
+/* product page from 769 to 1439px (30 Dec 2026): photo and details share the screen; they were laid out for 1440px and more, so on tablets and
    small laptops the sizes and the button stood outside. The page itself is made narrow in od-menu.css (._YouMayLike_drley_30). */
-@media only screen and (min-width: 769px) and (max-width: 1440px) {
+@media only screen and (min-width: 769px) and (max-width: 1439px) {
   ._ProductDetailslArea_drley_46 { padding-left: 40px !important; padding-right: 40px !important; }
   ._ProductMedia_1cnez_30, ._ProductMedia_1cnez_30 ._ProductGallery_1cnez_184, ._ProductDetails_1fx6h_36 { min-width: 0 !important; }
   ._ProductDetails_1fx6h_36 ._Grid_1fx6h_59 { grid-template-columns: minmax(0, 1fr); padding-inline: 40px 0 !important; }
