@@ -780,3 +780,19 @@ html.od-gutter { scrollbar-gutter: stable; background-color: #dbd9cc; }
   [data-modal]:not([data-side-menu], [data-quick-add]), [data-modal-backdrop], .od-unfold[data-accordion-content] { transition: none !important; }
   [data-select-options] { animation: none !important; }
 }
+
+/* product page from 769 to 1440px (30 Dec 2026): photo and details share the screen; they were laid out for 1440px and more, so on tablets and
+   small laptops the sizes and the button stood outside. The page itself is made narrow in od-menu.css (._YouMayLike_drley_30). */
+@media only screen and (min-width: 769px) and (max-width: 1440px) {
+  ._ProductDetailslArea_drley_46 { padding-left: 40px !important; padding-right: 40px !important; }
+  ._ProductMedia_1cnez_30, ._ProductMedia_1cnez_30 ._ProductGallery_1cnez_184, ._ProductDetails_1fx6h_36 { min-width: 0 !important; }
+  ._ProductDetails_1fx6h_36 ._Grid_1fx6h_59 { grid-template-columns: minmax(0, 1fr); padding-inline: 40px 0 !important; }
+  ._ProductDetails_1fx6h_36 ._Grid_1fx6h_59 > * { min-width: 0; }
+  ._ProductDetails_1fx6h_36 ._CartSection_1fx6h_74 ._btn_1f12h_30 { min-width: 0 !important; flex: 1 1 0; }
+}
+@media only screen and (min-width: 769px) and (max-width: 1100px) {
+  ._ProductDetailslArea_drley_46 { padding-left: 8px !important; padding-right: 8px !important; }
+  ._ProductDetails_1fx6h_36 ._Grid_1fx6h_59 { padding-inline: 20px 0 !important; }
+  ._ProductMedia_1cnez_30 { gap: 10px; }
+  ._ProductMedia_1cnez_30 ._ProductThumbnail_1cnez_107 { min-width: 62px; }
+}
